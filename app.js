@@ -1,7 +1,7 @@
 import { setupInventory } from './inventory.js?v=3';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, withPageCount, yearStats } from './model.js?v=5';
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=3';
-import { findIsbnPageCounts, findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=5';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=5';
+import { safeCover } from './inventory-model.js?v=3';
+import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=6';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js?v=4';
@@ -28,7 +28,8 @@ let searchResults = [];
 let noticeTimer;
 let storageProblem = false;
 let storageRaw;
-let statusFilter = 'reading';
+const defaultStatusFilter = 'finished';
+let statusFilter = defaultStatusFilter;
 let pendingSpine;
 function loadStorage() {
   storageRaw = undefined;
@@ -205,7 +206,6 @@ function render(animated) {
     ? amount.format(allPages) : '—');
   $('missing-pages').hidden = !stats.missingPages;
   $('missing-pages').textContent = amount.format(stats.missingPages) + ' kitabın sayfa bilgisi eksik';
-  $('update-reading-pages').hidden = !library.books.some(book => book.finishedOn && !book.pages);
   $('goal-value').textContent = stats.goal ? amount.format(stats.finished.length) + ' / ' + amount.format(stats.goal) : '—';
   const meter = $('goal-progress');
   meter.hidden = !stats.goal;
@@ -416,17 +416,17 @@ function updateFilterTrigger() {
   filterTrigger.setAttribute('aria-label', name);
   filterTrigger.title = name;
   filterPanel.toggleAttribute('data-filtered', Boolean(statusFilter));
+  for (const option of filterOptions.children) option.setAttribute('aria-pressed', String(option.value === statusFilter));
 }
 for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice', 'İki kere okudum']]) {
   const option = action(label, () => {
     statusFilter = value;
-    for (const item of filterOptions.children) item.setAttribute('aria-pressed', String(item === option));
     updateFilterTrigger();
     filterPanel.open = false;
     filterTrigger.focus({ preventScroll: true });
     renderBookList();
   }, 'filter-option');
-  option.setAttribute('aria-pressed', String(value === statusFilter));
+  option.value = value;
   filterOptions.append(option);
 }
 updateFilterTrigger();
@@ -442,8 +442,11 @@ for (const tab of pageTabs) {
     const showBooks = !$('books-view').hidden;
     $('main-title').textContent = tab.textContent.trim();
     if (!$('owned-view').hidden) inventory.render();
-    if (showBooks) renderBookList();
-    else if (pendingSpine) render();
+    if (showBooks) {
+      statusFilter = defaultStatusFilter;
+      updateFilterTrigger();
+      renderBookList();
+    } else if (pendingSpine) render();
     window.scrollTo(0, 0);
   });
 }
@@ -494,58 +497,6 @@ $('reload-page').addEventListener('click', () => location.reload());
 $('backup-open').addEventListener('click', () => {
   closeUserMenu();
   $('backup').showModal();
-});
-function isbnOf(book) {
-  try { return canonicalIsbn(book.isbn); }
-  catch { return ''; }
-}
-
-$('update-reading-pages').addEventListener('click', async event => {
-  const button = event.currentTarget;
-  const targetKey = storageKey;
-  const pending = new Map(library.books.filter(book => book.finishedOn && !book.pages)
-    .map(book => [book.id, isbnOf(book)]));
-  const isbns = new Set([...pending.values()].filter(Boolean));
-  closeUserMenu();
-  if (!isbns.size) {
-    notice('Baskı bilgisi bulunamadı. Sayfa sayısını kitap düzenleme ekranından girebilirsin.');
-    return;
-  }
-  button.disabled = true;
-  notice('Baskıların sayfa sayıları aranıyor…');
-  let updated = 0;
-  function applyCounts(counts) {
-    if (storageKey !== targetKey) return;
-    let changed = 0;
-    const books = library.books.map(book => {
-      const isbn = pending.get(book.id);
-      if (!isbn || !book.finishedOn || isbnOf(book) !== isbn || ($('editor').open && editing?.id === book.id)) return book;
-      const next = withPageCount(book, counts.get(isbn));
-      if (next !== book) changed++;
-      return next;
-    });
-    if (!changed) return;
-    commit({ ...library, books });
-    updated += changed;
-    render();
-  }
-  try {
-    const ownedCounts = new Map();
-    for (const book of library.owned) {
-      if (!book.isbn || !book.pages) continue;
-      if (!ownedCounts.has(book.isbn)) ownedCounts.set(book.isbn, book.pages);
-      else if (ownedCounts.get(book.isbn) !== book.pages) ownedCounts.set(book.isbn, null);
-    }
-    applyCounts(ownedCounts);
-    const remaining = library.books.filter(book => !book.pages && pending.get(book.id) && pending.get(book.id) === isbnOf(book));
-    await findIsbnPageCounts(remaining.map(isbnOf), AbortSignal.timeout(45_000), { onBatch: applyCounts });
-    if (storageKey !== targetKey) return;
-    notice(updated ? updated + ' kitabın sayfa sayısı eklendi.'
-      : 'Doğrulanmış sayfa sayısı bulunamadı. Kitap düzenleme ekranından girebilirsin.');
-  } catch {
-    if (storageKey === targetKey) notice(updated ? updated + ' kitabın sayfa sayısı eklendi. Kalanlar için tekrar deneyebilirsin.'
-      : 'Sayfa sayıları alınamadı. Biraz sonra tekrar dene.');
-  } finally { button.disabled = false; }
 });
 $('download').addEventListener('click', () => {
   const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });
