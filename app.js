@@ -17,7 +17,8 @@ let searchResults = [];
 let noticeTimer;
 let storageProblem = false;
 let storageRaw;
-let statusFilter = '';
+let statusFilter = 'reading';
+let pendingSpine;
 try {
   storageRaw = localStorage.getItem(storageKey);
   if (storageRaw) library = readLibrary(JSON.parse(storageRaw));
@@ -93,30 +94,26 @@ function listRow(book, description, label, click, symbol) {
   item.append(cover(book), copy, button);
   return item;
 }
-function libraryRow(book, showStatus) {
+function libraryRow(book) {
   const page = lastPage(book);
   const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
     : page ? amount.format(page) + ' sayfa' : '';
-  return listRow(book, [book.author, showStatus && states[book.status], progress].filter(Boolean).join(' · '),
+  return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
-function renderBookLists() {
-  const archive = $('book-archive');
-  const books = [...library.books].reverse();
-  const reading = archive.open ? [] : books.filter(book => book.status === 'reading');
-  $('reading-now').hidden = !reading.length;
-  $('reading-books').replaceChildren(...reading.map(book => libraryRow(book, false)));
-  if (!archive.open) {
-    $('books').replaceChildren();
-    return;
-  }
+function renderBookList() {
+  const books = library.books;
   const shown = statusFilter ? books.filter(book => book.status === statusFilter) : books;
-  $('archive-status').textContent = [states[statusFilter], amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
+  $('books-status').textContent = [states[statusFilter], amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
-  $('empty-books').textContent = books.length ? 'Bu durumda kayıtlı kitap yok.' : 'Kitap ekleyerek okumalarını kaydetmeye başla.';
-  $('books').replaceChildren(...shown.map(book => libraryRow(book, true)));
+  $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
+    : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
+  $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
 }
 function render(animated) {
+  if (animated) pendingSpine = animated;
+  const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
+  if (arriving) pendingSpine = undefined;
   const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
   for (const book of library.books) {
     if (book.finishedOn) years.add(book.finishedOn.slice(0, 4));
@@ -139,7 +136,7 @@ function render(animated) {
   shelf.toggleAttribute('data-overlap', finished.length > 3);
   shelf.replaceChildren(...finished.map((book, i) => {
     const item = make('li');
-    const spine = action('', () => openEditor(book), 'spine' + (animated === book.id ? ' arriving' : ''));
+    const spine = action('', () => openEditor(book), 'spine' + (arriving === book.id ? ' arriving' : ''));
     spine.title = book.title;
     spine.setAttribute('aria-label', book.title + ' · ' + (book.author || 'okudum'));
     spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
@@ -152,7 +149,7 @@ function render(animated) {
     item.append(spine);
     return item;
   }));
-  renderBookLists();
+  if (!$('books-view').hidden) renderBookList();
 }
 function resetSearch() {
   controller?.abort();
@@ -290,26 +287,41 @@ $('year').addEventListener('change', event => { year = event.target.value; rende
 const filterPanel = $('status-filter');
 const filterTrigger = $('filter-trigger');
 const filterOptions = $('filter-options');
+function updateFilterTrigger() {
+  const name = statusFilter ? 'Okuma durumuna göre filtrele · ' + states[statusFilter] : 'Okuma durumuna göre filtrele';
+  filterTrigger.setAttribute('aria-label', name);
+  filterTrigger.title = name;
+  filterPanel.toggleAttribute('data-filtered', Boolean(statusFilter));
+}
 for (const [value, label] of [['', 'Tümü'], ...Object.entries(states)]) {
   const option = action(label, () => {
     statusFilter = value;
     for (const item of filterOptions.children) item.setAttribute('aria-pressed', String(item === option));
-    const name = value ? 'Okuma durumuna göre filtrele · ' + label : 'Okuma durumuna göre filtrele';
-    filterTrigger.setAttribute('aria-label', name);
-    filterTrigger.title = name;
-    filterPanel.toggleAttribute('data-filtered', Boolean(value));
+    updateFilterTrigger();
     filterPanel.open = false;
     filterTrigger.focus({ preventScroll: true });
-    renderBookLists();
+    renderBookList();
   }, 'filter-option');
-  option.setAttribute('aria-pressed', String(!value));
+  option.setAttribute('aria-pressed', String(value === statusFilter));
   filterOptions.append(option);
 }
-$('book-archive').addEventListener('toggle', event => {
-  if (event.target !== event.currentTarget) return;
-  if (!event.currentTarget.open) filterPanel.open = false;
-  renderBookLists();
-});
+updateFilterTrigger();
+const pageTabs = document.querySelectorAll('.page-tabs button');
+for (const tab of pageTabs) {
+  tab.addEventListener('click', () => {
+    if (tab.getAttribute('aria-pressed') === 'true') return;
+    filterPanel.open = false;
+    for (const button of pageTabs) {
+      button.setAttribute('aria-pressed', String(button === tab));
+      $(button.getAttribute('aria-controls')).hidden = button !== tab;
+    }
+    const showBooks = !$('books-view').hidden;
+    $('main-title').textContent = showBooks ? 'Kitaplarım' : 'Kitaplığım';
+    if (showBooks) renderBookList();
+    else if (pendingSpine) render();
+    window.scrollTo(0, 0);
+  });
+}
 filterPanel.addEventListener('keydown', event => {
   if (event.key === 'Escape' && filterPanel.open) {
     event.preventDefault();
