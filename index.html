@@ -203,12 +203,10 @@
   </dialog>
   <dialog id="backup" aria-labelledby="backup-title">
     <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <p id="backup-info" class="muted">Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.</p>
-    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
-    <div class="actions"><input type="file" id="reading-csv" accept=".csv,text/csv" hidden><button type="button" class="quiet" id="reading-csv-open">1000Kitap CSV aktar</button></div>
+    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
   <dialog id="reading-import" aria-labelledby="reading-import-title">
-    <div class="dialog-heading"><h2 id="reading-import-title">1000Kitap okuma kayıtları</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-heading"><h2 id="reading-import-title">Okuma kayıtları</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
     <p id="reading-import-summary"></p>
     <p class="muted" id="reading-import-detail"></p>
     <p class="muted" id="reading-import-progress" role="status" hidden>Kapaklar aranıyor…</p>
@@ -226,6 +224,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=15"></script>
+  <script type="module" src="./app.js?v=16"></script>
 </body>
 </html>

@@ -533,6 +533,10 @@ $('backup-file').addEventListener('change', async event => {
   event.target.value = '';
   if (!file) return;
   const targetKey = storageKey;
+  if (/\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && file.type === 'text/csv')) {
+    await previewReadingCsv(file, targetKey);
+    return;
+  }
   try {
     if (file.size > 15_000_000) throw new Error('Yedek dosyası 15 MB sınırını aşıyor.');
     const next = readLibrary(JSON.parse(await file.text()));
@@ -549,15 +553,10 @@ $('backup-file').addEventListener('change', async event => {
     notice('Kitaplık yedekten açıldı.');
   } catch (error) { $('backup').close(); notice(error instanceof SyntaxError ? 'Yedek dosyası okunamadı.' : error.message); }
 });
-$('reading-csv-open').addEventListener('click', () => $('reading-csv').click());
 let readingImport;
 let coverLookup;
 $('reading-import').addEventListener('close', () => coverLookup?.abort());
-$('reading-csv').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file) return;
-  const targetKey = storageKey;
+async function previewReadingCsv(file, targetKey) {
   try {
     if (file.size > 8 * 1024 * 1024) throw new Error('8 MB veya daha küçük bir CSV dosyası seç.');
     const parsed = readReadingCsv(await file.text());
@@ -578,7 +577,7 @@ $('reading-csv').addEventListener('change', async event => {
     $('backup').close();
     $('reading-import').showModal();
   } catch (error) { notice(error.message); }
-});
+}
 $('reading-import-save').addEventListener('click', async () => {
   if (!readingImport || readingImport.targetKey !== storageKey || !$('reading-import').open) return;
   const pending = readingImport;
@@ -688,9 +687,6 @@ setupAccount({ notice, closeUserMenu, onSession(id, client) {
   storageKey = nextKey;
   loadStorage();
   render();
-  $('backup-info').textContent = id
-    ? 'Kitapların ve ilerlemen hesabınla eşitlenir. Ayrıca JSON yedeği indirebilirsin.'
-    : 'Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.';
   sync.connect(id, client);
 } });
 import('/hesap/portrait.js?v=1').then(({ bindPortraits }) => bindPortraits(document.querySelectorAll('[data-dc-portrait]'))).catch(() => {});
