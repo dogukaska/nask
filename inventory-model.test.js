@@ -4,6 +4,19 @@ import { blankLibrary, readLibrary, saveBook } from './model.js';
 import { importOwned, safeCover } from './inventory-model.js';
 import { mergeLibraries } from './sync.js';
 
+test('CSV cover corrections update only the matching previous cover', () => {
+  const previousCover = 'https://i.idefix.com/cache/600x600-0/originals/example.jpg';
+  const cover = 'https://i.dr.com.tr/cache/180x245-0/originals/0000000291905-1.jpg';
+  const { next: library } = importOwned(blankLibrary(), [{ title: 'Kitap', cover: previousCover, shelf: 'Roman' }]);
+  const replacement = { title: 'Kitap', cover, previousCover };
+  const updated = importOwned(library, [replacement]);
+  assert.equal(updated.updated, 1);
+  assert.deepEqual(updated.next.owned, [{ ...library.owned[0], cover }]);
+  assert.equal(importOwned(updated.next, [replacement]).skipped, 1);
+  assert.equal(importOwned(blankLibrary(), [replacement]).skipped, 1);
+  assert.equal(importOwned(library, [{ ...replacement, previousCover: '' }]).skipped, 1);
+});
+
 test('İdefix catalog images survive backup validation on the verified CDN paths', () => {
   const cover = 'https://image03.idefix.com/resize/216/0/product/183504/benim-adim-kirmizi-64366760a9f53.jpg';
   const library = importOwned(blankLibrary(), [{ title: 'Benim Adım Kırmızı', cover }]).next;

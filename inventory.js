@@ -1,6 +1,6 @@
-import { canonicalIsbn, importOwned, ownedBook, ownedIdentity, readInventory } from './inventory-model.js?v=3';
+import { canonicalIsbn, importOwned, ownedBook, ownedIdentity, readInventory } from './inventory-model.js?v=4';
 import { searchBooks } from './catalog.js?v=2';
-import { bindOwnedCsv } from './owned-csv.js?v=3';
+import { bindOwnedCsv } from './owned-csv.js?v=4';
 
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
