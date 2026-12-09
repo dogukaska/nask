@@ -15,6 +15,7 @@ export function canonicalIsbn(value) {
 }
 
 const catalogCoverPaths = new Map([
+  ['https://cdn.kobo.com', /^\/book-images\/Images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/\d{1,4}\/\d{1,4}\/False\/image\.jpg$/i],
   ['https://s3.cloud.ngn.com.tr', /^\/kitantik\/images\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+(?:-thumb)?\.(?:jpe?g|png|webp)$/i],
   ['https://i.dr.com.tr', /^\/cache\/.+\.(?:jpe?g|png|webp)$/i],
   ['https://static.nadirkitap.com', /^\/fotograf\/\d+\/\d+\/[^/]+\.(?:jpe?g|png|webp)$/i],

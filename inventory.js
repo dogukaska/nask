@@ -1,6 +1,6 @@
-import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=6';
-import { searchBookCatalogs } from './catalog.js?v=8';
-import { bindOwnedCsv } from './owned-csv.js?v=5';
+import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=7';
+import { searchBookCatalogs } from './catalog.js?v=9';
+import { bindOwnedCsv } from './owned-csv.js?v=6';
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 
 const $ = id => document.getElementById(id);

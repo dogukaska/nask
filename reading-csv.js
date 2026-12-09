@@ -1,6 +1,6 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=6';
-import { readLibrary, today, validDate, withPageCount } from './model.js?v=7';
-import { readCsvRecords } from './owned-csv.js?v=5';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=7';
+import { readLibrary, today, validDate, withPageCount } from './model.js?v=8';
+import { readCsvRecords } from './owned-csv.js?v=6';
 
 const idColumn = '1000Kitap v1 Book Id';
 const rereadCollection = 'iki defa okuduklarım';
@@ -41,6 +41,13 @@ export function readReadingCsv(source, maxDate = today()) {
       const rawCover = get(cells, 'Cover');
       const suppliedCover = safeCover(rawCover);
       if (rawCover && !suppliedCover) errors.push(line + '. satır: Kapak adresi desteklenmiyor.');
+      const rawPrevious = get(cells, 'Previous Cover');
+      if (rawPrevious) {
+        const previousCover = safeCover(rawPrevious);
+        if (!previousCover || !suppliedCover) throw new Error('Kapak değişimi için iki geçerli kapak adresi gir.');
+        rows.push({ id, title, isbn, previousCover, suppliedCover });
+        continue;
+      }
       const readings = JSON.parse(get(cells, 'Readings') || '[]');
       if (!Array.isArray(readings) || readings.some(row => !Array.isArray(row))) {
         throw new Error('Okuma kayıtları geçersiz.');
@@ -51,7 +58,11 @@ export function readReadingCsv(source, maxDate = today()) {
     }
   }
   const books = [];
-  for (const { id, title, author, isbn, readings, line, suppliedCover, pages } of rows) {
+  for (const { id, title, author, isbn, readings, line, suppliedCover, pages, previousCover } of rows) {
+    if (previousCover) {
+      books.push({ id: '1000kitap-' + id, title, isbn, cover: suppliedCover, previousCover });
+      continue;
+    }
     const relevant = readings.filter(([status]) => status === 1 || status === 3);
     const events = relevant.map(([status, , date]) => ({ status, date: typeof date === 'string' ? date.slice(0, 10) : '' }));
     if (events.some(({ date }) => !validDate(date) || date <= '1970-01-01' || date > maxDate)) {
@@ -85,6 +96,16 @@ export function importReadingBooks(library, books) {
   let added = 0;
   let updated = 0;
   for (const book of books) {
+    if (book.previousCover) {
+      const position = ids.get(book.id);
+      const existing = next[position];
+      if (existing?.cover === book.previousCover && existing.title === book.title && existing.isbn === book.isbn
+          && book.cover !== existing.cover) {
+        next[position] = { ...existing, cover: book.cover };
+        updated++;
+      }
+      continue;
+    }
     const index = ids.get(book.id) ?? (book.isbn ? isbns.get(book.isbn) : undefined);
     if (index === undefined) {
       ids.set(book.id, next.length);

@@ -74,6 +74,22 @@ test('an explicit catalog cover updates the same imported record without modifyi
   assert.deepEqual(result.next.books[0], { ...original.books[0], cover: url });
 });
 
+test('a cover-only correction requires the matching ID, title, ISBN and previous cover', () => {
+  const record = row(1, 'Kitap', '9780306406157', [event(1, '2025-04-02')]);
+  const initial = importReadingBooks(blankLibrary(), readReadingCsv(csv([record])).books).next;
+  const cover = 'https://img.kitapyurdu.com/v1/getImage/fn:123/wi:150/wh:1';
+  const correctionCsv = csv([row(1, 'Kitap', '9780306406157', [])])
+    .replace('"Collection"\r\n', '"Collection","Cover","Previous Cover"\r\n') + ',"' + cover + '","' + initial.books[0].cover + '"';
+  const parsed = readReadingCsv(correctionCsv);
+  assert.deepEqual(parsed.errors, []);
+  const patched = importReadingBooks(initial, parsed.books);
+  assert.equal(patched.updated, 1);
+  assert.deepEqual(patched.next.books[0], { ...initial.books[0], cover });
+  assert.equal(importReadingBooks(patched.next, parsed.books).updated, 0);
+  assert.equal(importReadingBooks(blankLibrary(), parsed.books).added, 0);
+  assert.equal(importReadingBooks(initial, [{ ...parsed.books[0], isbn: '' }]).updated, 0);
+});
+
 test('CSV page counts repair both old imports and new imports without counting paused books', () => {
   const source = csv([
     row(1, 'Tekrar okunan kitap', '', [event(1, '2025-06-01'), event(1, '2026-02-04')]),

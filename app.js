@@ -1,12 +1,12 @@
-import { setupInventory } from './inventory.js?v=9';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=7';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=6';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=8';
+import { setupInventory } from './inventory.js?v=10';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=8';
+import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=7';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=9';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=6';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=7';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=5';
+import { createSync } from './sync.js?v=7';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=8';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=6';
 
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 import { bindShelf } from './shelf.js';
@@ -675,8 +675,12 @@ async function previewReadingCsv(file, targetKey) {
     readingImport = { ...parsed, targetKey };
     const finished = parsed.books.filter(book => book.status === 'finished').length;
     const twice = parsed.books.filter(book => book.readTwice).length;
-    $('reading-import-summary').textContent = finished + ' okunan kitap (' + twice + ' iki kere okunan), '
-      + (parsed.books.length - finished) + ' yarıda bırakılan kitap.';
+    const paused = parsed.books.filter(book => book.status === 'paused').length;
+    const coverChanges = parsed.books.filter(book => book.previousCover).length;
+    const summary = finished || paused ? finished + ' okunan kitap (' + twice + ' iki kere okunan), '
+      + paused + ' yarıda bırakılan kitap.' : '';
+    $('reading-import-summary').textContent = [summary, coverChanges ? coverChanges + ' kapak güncellemesi.' : '']
+      .filter(Boolean).join(' ');
     const undated = parsed.books.filter(book => book.status === 'finished' && !book.finishedOn).length;
     $('reading-import-detail').textContent = 'Mevcut kayıtların korunur. '
       + (undated ? undated + ' tarihsiz kitap Okuma Listem’de görünür. ' : '')
