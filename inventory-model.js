@@ -13,10 +13,25 @@ export function canonicalIsbn(value) {
   }
   throw new Error('Geçerli bir ISBN-10 veya ISBN-13 gir.');
 }
+
+const catalogCoverPaths = new Map([
+  ['https://i.dr.com.tr', /^\/cache\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://static.nadirkitap.com', /^\/fotograf\/\d+\/\d+\/[^/]+\.(?:jpe?g|png|webp)$/i],
+  ['https://metiskitap.blob.core.windows.net', /^\/catalog\/\d+$/],
+  ['https://ayrintiyayingrubu.com', /^\/images\/thumbs\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://www.ithakiyayingrubu.com', /^\/images\/thumbs\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://www.canyayinlari.com', /^\/productimages\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://wwwithakiyayingrubucom.sm.mncdn.com', /^\/wwwithakiyayingrubucom-pictures\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://d3g3ru9u2lc58p.cloudfront.net', /^\/fit-in\/\d+x\d+\/images\/products\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://everestyayinlari.com', /^\/media\/catalog\/product\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://iletisim.com.tr', /^\/Images\/UserFiles\/Images\/Spot\/.+\.(?:jpe?g|png|webp)$/i],
+]);
+
 export function safeCover(value) {
   try {
     const url = new URL(value);
     if (url.username || url.password) return '';
+    if (catalogCoverPaths.get(url.origin)?.test(url.pathname)) return url.href;
     if (url.origin === 'https://i.idefix.com' && url.pathname.startsWith('/cache/')) return url.href;
     if (url.protocol === 'https:' && !url.port && /^image0[1-9]\.idefix\.com$/.test(url.hostname)
         && /^\/resize\/\d{1,4}\/\d{1,4}\/(?:cache|product)\//.test(url.pathname)) return url.href;
@@ -73,8 +88,14 @@ export function importOwned(library, rows) {
     const book = ownedBook(row);
     const identity = ownedIdentity(book);
     const index = known.get(identity);
+    const previousCover = safeCover(row.previousCover);
+    if (row.previousCover && (!previousCover || !book.cover || index === undefined
+        || owned[index].cover !== previousCover)) {
+      skipped++;
+      continue;
+    }
     if (index !== undefined) {
-      if (!owned[index].cover && book.cover) {
+      if (book.cover && owned[index].cover !== book.cover && (!owned[index].cover || previousCover)) {
         owned[index] = { ...owned[index], cover: book.cover };
         updated++;
       } else skipped++;

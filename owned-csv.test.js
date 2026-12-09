@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readOwnedCsv, writeOwnedCsv } from './owned-csv.js';
 
+test('cover correction requires two supported catalog addresses', () => {
+  const previousCover = 'https://i.idefix.com/cache/old.jpg';
+  const cover = 'https://static.nadirkitap.com/fotograf/62475/50/book.jpg';
+  const input = 'Kitap adı;Kapak adresi;Önceki kapak adresi\n';
+  const { rows, errors } = readOwnedCsv(input + 'Kitap;' + cover + ';' + previousCover + '\nDiğer;;' + previousCover);
+  assert.equal(rows[0].previousCover, previousCover);
+  assert.equal(rows[0].cover, cover);
+  assert.equal(errors.length, 1);
+});
+
 const row = {
   title: 'Gül; "Kırmızı"\nGül', author: 'İpek, Can', publisher: '=1+2', pages: 123,
   isbn: '9780306406157', cover: 'https://covers.openlibrary.org/b/id/5-M.jpg', shelf: "'Mitoloji",

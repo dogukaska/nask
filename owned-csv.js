@@ -1,4 +1,4 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=3';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=4';
 
 const columns = [
   ['title', 'Kitap adı', ['başlık', 'kitap', 'ad'], 250],
@@ -14,7 +14,8 @@ const maxBooks = 10000;
 const maxBytes = 8 * 1024 * 1024;
 const labelKey = value => value.trim().toLocaleLowerCase('tr').normalize('NFD')
   .replace(/\p{Mark}/gu, '').replaceAll('ı', 'i');
-const headerKeys = new Map(columns.flatMap(([key, name, aliases]) =>
+const inputColumns = [...columns, ['previousCover', 'Önceki kapak adresi', [], 2048]];
+const headerKeys = new Map(inputColumns.flatMap(([key, name, aliases]) =>
   [key, name, ...aliases].map(alias => [labelKey(alias), key])));
 
 // The guard is reversible even for titles that originally started with an apostrophe.
@@ -81,14 +82,20 @@ function readBook(cells, keys) {
     book[key] = (value.startsWith("'") && needsGuard(value.slice(1)) ? value.slice(1) : value).trim();
   });
   if (!book.title) throw new Error('Kitap adı eksik.');
-  for (const [key, name, , limit] of columns) {
-    if (book[key].length > limit) throw new Error(name + ' en fazla ' + limit + ' karakter olabilir.');
+  for (const [key, name, , limit] of inputColumns) {
+    if (book[key]?.length > limit) throw new Error(name + ' en fazla ' + limit + ' karakter olabilir.');
   }
   book.isbn = canonicalIsbn(book.isbn);
   if (book.pages && (!/^\d+$/.test(book.pages) || Number(book.pages) < 1 || Number(book.pages) > 100000)) {
     throw new Error('Sayfa sayısı 1 ile 100.000 arasında olmalı.');
   }
-  if (book.cover && !safeCover(book.cover)) throw new Error('Open Library, Kitapyurdu veya İdefix kapak adresi gir.');
+  if (book.cover && !safeCover(book.cover)) throw new Error('Desteklenen bir kapak adresi gir.');
+  if (book.previousCover) {
+    book.previousCover = safeCover(book.previousCover);
+    if (!book.previousCover || !book.cover) throw new Error('Kapak değişimi için önceki ve yeni kapak adresini gir.');
+  } else {
+    delete book.previousCover;
+  }
   book.pages = book.pages ? Number(book.pages) : null;
   return book;
 }
