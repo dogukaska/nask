@@ -27,6 +27,25 @@ const catalogCoverPaths = new Map([
   ['https://iletisim.com.tr', /^\/Images\/UserFiles\/Images\/Spot\/.+\.(?:jpe?g|png|webp)$/i],
 ]);
 
+export const searchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
+  .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+export function localBookMatches(books, query, limit = Infinity) {
+  let isbn;
+  try { isbn = canonicalIsbn(query); } catch {}
+  const words = searchKey(query).split(' ').filter(Boolean);
+  if (!words.length) return [];
+  const matches = [];
+  for (const book of books) {
+    const text = searchKey([book.title, book.author, book.isbn].join(' '));
+    let exactIsbn = false;
+    try { exactIsbn = Boolean(isbn && isbn === canonicalIsbn(book.isbn)); } catch {}
+    if (isbn ? exactIsbn : words.every(word => text.includes(word))) matches.push(book);
+    if (matches.length >= limit) break;
+  }
+  return matches;
+}
+
 export function safeCover(value) {
   try {
     const url = new URL(value);

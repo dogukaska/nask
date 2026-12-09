@@ -1,3 +1,5 @@
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=5';
+
 const base = 'https://openlibrary.org';
 const covers = 'https://covers.openlibrary.org';
 const fields = 'key,title,author_name,cover_i';
@@ -142,4 +144,48 @@ export async function searchEditions(book, signal, onlyTurkish = false) {
       || Number(b.languages?.some(x => x.key === '/languages/tur') ?? false)
       - Number(a.languages?.some(x => x.key === '/languages/tur') ?? false))
     .map(row => edition(row, book));
+}
+
+async function searchGoogleBooks(query, signal) {
+  let isbn = '';
+  try { isbn = canonicalIsbn(query); } catch {}
+  const params = new URLSearchParams({
+    q: isbn ? 'isbn:' + isbn : query,
+    maxResults: 10,
+    printType: 'books',
+    fields: 'items(id,volumeInfo(title,authors,publisher,pageCount,industryIdentifiers,imageLinks))',
+  });
+  const response = await fetch('https://www.googleapis.com/books/v1/volumes?' + params, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(6500)]),
+  });
+  if (!response.ok) throw new Error('Google Books kataloğuna ulaşılamadı.');
+  const data = await response.json();
+  return (data.items ?? []).flatMap(({ id, volumeInfo: book }) => {
+    if (!book?.title) return [];
+    const codes = (book.industryIdentifiers ?? []).flatMap(({ identifier }) => {
+      try { return [canonicalIsbn(identifier)].filter(Boolean); } catch { return []; }
+    });
+    if (isbn && !codes.includes(isbn)) return [];
+    const thumbnail = (book.imageLinks?.thumbnail ?? '').replace(/^http:/, 'https:');
+    return [{
+      title: book.title, author: book.authors?.join(', ') || '', publisher: book.publisher || '',
+      isbn: isbn || codes[0] || '',
+      pages: Number.isSafeInteger(book.pageCount) && book.pageCount > 0 && book.pageCount <= 100000 ? book.pageCount : null,
+      cover: safeCover(thumbnail), edition: 'google-books:' + id, source: 'Google Books',
+    }];
+  });
+}
+
+export async function searchBookCatalogs(query, signal) {
+  const [open, google] = await Promise.allSettled([
+    searchBooks(query, signal), searchGoogleBooks(query, signal),
+  ]);
+  signal.throwIfAborted();
+  if (!(open.value?.length || google.value?.length) && (open.status === 'rejected' || google.status === 'rejected')) {
+    throw new Error('Kataloğun bir bölümüne ulaşılamadı. Yeniden deneyebilir veya elle ekleyebilirsin.');
+  }
+  const published = (open.value ?? []).map(book => ({ ...book, source: 'Open Library' }));
+  const additional = (google.value ?? []).filter(book => !book.isbn
+    || !published.some(other => other.isbn === book.isbn && (other.pages || !book.pages)));
+  return [...published, ...additional];
 }

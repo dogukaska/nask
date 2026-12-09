@@ -1,17 +1,15 @@
-import { canonicalIsbn, importOwned, ownedBook, ownedIdentity, readInventory } from './inventory-model.js?v=4';
-import { searchBooks } from './catalog.js?v=2';
+import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory } from './inventory-model.js?v=5';
+import { searchBookCatalogs } from './catalog.js?v=7';
 import { bindOwnedCsv } from './owned-csv.js?v=4';
 
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
 const byName = (a, b) => a.localeCompare(b, 'tr');
-const searchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
-  .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
 const pageSize = 50;
 const coverCacheSize = pageSize * 3;
 
-export function setupInventory({ getLibrary, commit, listRow, notice }) {
+export function setupInventory({ getLibrary, commit, listRow, notice, isReading, onReadingScan }) {
   let editing;
   let filter = '*';
   let camera;
@@ -242,20 +240,30 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
     $('scan-video').hidden = true;
     $('scan-status').textContent = 'Barkod okundu. Kitap aranıyor…';
     $('query').value = isbn;
-    const existing = getLibrary().owned.find(book => book.isbn === isbn);
+    const library = getLibrary();
+    const reading = isReading();
+    if (reading) {
+      const [existing] = localBookMatches(library.books, isbn, 1);
+      if (existing) { onReadingScan(existing); return; }
+    }
+    const existing = reading ? null : library.owned.find(book => book.isbn === isbn);
     if (existing) {
       $('finder').close();
       stopScan();
       notice(existing.title + ' zaten kütüphanende.');
       return;
     }
-    let book;
-    try { [book] = await searchBooks(isbn, signal); }
+    let [book] = localBookMatches(reading ? library.owned : library.books, isbn, 1);
+    try { if (!book) [book] = await searchBookCatalogs(isbn, signal); }
     catch {
-      if (!signal.aborted) edit({ isbn }, 'Kataloğa ulaşılamadı. ISBN alana yazıldı, kitap bilgilerini girebilirsin.');
-      return;
+      if (signal.aborted) return;
     }
     if (signal.aborted || !$('finder').open) return;
+    if (reading) {
+      onReadingScan({ ...book, id: undefined, isbn, status: 'finished' });
+      if (!book) notice('Bu ISBN için künye bulunamadı. Kitap bilgilerini girebilirsin.');
+      return;
+    }
     if (!book) { edit({ isbn }, 'Katalogda bu ISBN bulunamadı. Kitap bilgilerini girebilirsin.'); return; }
     try {
       const { added } = saveRows([{ ...book, isbn, shelf: selectedShelf() }]);

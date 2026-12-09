@@ -171,6 +171,7 @@
       <label class="field">Kitap adı<input id="book-title" required maxlength="250"></label>
       <label class="field">Yazar<input id="author" maxlength="200"></label>
       <label class="field">Yayınevi<input id="publisher" maxlength="160"></label>
+      <label class="field">ISBN<input id="book-isbn" maxlength="25" spellcheck="false"></label>
       <div class="fields">
         <label class="field">Toplam sayfa<input id="book-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
         <label class="field">Okuma durumu<select id="status"><option value="planned">Okuyacağım</option><option value="reading">Okuyorum</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
@@ -239,6 +240,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=22"></script>
+  <script type="module" src="./app.js?v=23"></script>
 </body>
 </html>

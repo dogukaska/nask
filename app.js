@@ -1,7 +1,7 @@
-import { setupInventory } from './inventory.js?v=5';
+import { setupInventory } from './inventory.js?v=6';
 import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=6';
-import { safeCover } from './inventory-model.js?v=4';
-import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=6';
+import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=5';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=7';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js?v=5';
@@ -173,7 +173,20 @@ function libraryRow(book) {
   return listRow(book, [book.author, status, dateLabel, note, progress].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
-const inventory = setupInventory({ getLibrary: () => library, commit, listRow, notice });
+const inventory = setupInventory({
+  getLibrary: () => library, commit, listRow, notice,
+  isReading: () => $('owned-view').hidden, onReadingScan: openEditor,
+});
+function localSearch(query) {
+  const reading = $('owned-view').hidden;
+  const fromOwned = localBookMatches(library.owned, query, 12).map(book => ({
+    ...book, id: reading ? undefined : book.id, source: 'Kütüphanem', local: true,
+  }));
+  const fromReading = localBookMatches(library.books, query, 12).map(book => ({
+    ...book, id: reading ? book.id : undefined, source: 'Okuma Listem', local: true,
+  }));
+  return reading ? [...fromOwned, ...fromReading] : [...fromReading, ...fromOwned];
+}
 function chooseBook(book) {
   if ($('owned-view').hidden) openEditor(book);
   else inventory.edit(book);
@@ -271,11 +284,15 @@ function resetSearch() {
   $('search-status').textContent = 'Kitabı ara, ardından kendi baskını seç.';
   $('search-back').hidden = true;
 }
-function showResults() {
+function showResults(message) {
   $('search-back').hidden = true;
-  $('search-status').textContent = searchResults.length ? 'Baskıları görmek için kitabı seç.' : 'Kitap bulunamadı. Başka bir ad dene veya elle ekle.';
-  $('results').replaceChildren(...searchResults.map(book => listRow(book, book.author,
-    book.edition ? 'Seç' : 'Baskıları gör', () => book.edition ? chooseBook(book) : openEditions(book))));
+  $('search-status').textContent = message ?? (searchResults.length ? '' : 'Kitap bulunamadı. Başka bir ad dene veya elle ekle.');
+  $('results').replaceChildren(...searchResults.map(book => {
+    const ready = book.local || Boolean(book.edition);
+    const description = [book.author, book.publisher, book.pages ? amount.format(book.pages) + ' sayfa' : '', book.source]
+      .filter(Boolean).join(' · ');
+    return listRow(book, description, ready ? 'Seç' : 'Baskıları gör', () => ready ? chooseBook(book) : openEditions(book));
+  }));
 }
 async function catalogRequest(label, run, then) {
   controller?.abort();
@@ -337,6 +354,7 @@ function openEditor(book = {}) {
   $('book-title').value = book.title || '';
   $('author').value = book.author || '';
   $('publisher').value = book.publisher || '';
+  $('book-isbn').value = book.isbn || '';
   $('status').value = book.status || 'planned';
   $('book-pages').value = book.pages ?? '';
   $('current-page').value = existing ? lastPage(existing) : '';
@@ -353,7 +371,7 @@ function openEditor(book = {}) {
 
 $('add').addEventListener('click', () => {
   resetSearch();
-  $('owned-scan').hidden = $('owned-view').hidden;
+  $('owned-scan').hidden = false;
   searchResults = [];
   const query = $('query');
   query.value = '';
@@ -367,14 +385,24 @@ $('search-form').addEventListener('submit', event => {
   const query = $('query').value.trim();
   if (query.length < 2) return;
   $('search-back').hidden = true;
-  catalogRequest('Açık katalog aranıyor…', signal => searchBooks(query, signal), results => {
-    searchResults = results;
+  const local = localSearch(query);
+  catalogRequest('Kataloglar aranıyor…', signal => searchBookCatalogs(query, signal), results => {
+    searchResults = [...local, ...results];
     showResults();
   });
+  if (local.length) {
+    searchResults = local;
+    showResults('Kataloglar aranıyor…');
+  }
 });
 $('search-back').addEventListener('click', () => { controller?.abort(); showResults(); });
-$('manual').addEventListener('click', () => $('owned-view').hidden
-  ? openEditor({ title: $('query').value.trim() }) : inventory.manual($('query').value.trim()));
+$('manual').addEventListener('click', () => {
+  const query = $('query').value.trim();
+  if (!$('owned-view').hidden) { inventory.manual(query); return; }
+  let isbn;
+  try { isbn = canonicalIsbn(query); } catch {}
+  openEditor(isbn ? { isbn } : { title: query });
+});
 $('status').addEventListener('change', editorFields);
 $('read-twice').addEventListener('change', editorFields);
 $('book-pages').addEventListener('input', editorFields);
@@ -382,7 +410,9 @@ $('book-form').addEventListener('submit', event => {
   event.preventDefault();
   try {
     const status = $('status').value;
-    const next = saveBook(library, { ...editing, title: $('book-title').value, author: $('author').value,
+    const enteredIsbn = $('book-isbn').value;
+    const isbn = enteredIsbn === editing.isbn ? editing.isbn : canonicalIsbn(enteredIsbn);
+    const next = saveBook(library, { ...editing, isbn, title: $('book-title').value, author: $('author').value,
       publisher: $('publisher').value, pages: $('book-pages').value, status,
       readTwice: $('read-twice').checked, firstFinishedOn: $('first-finish').disabled ? '' : $('first-finish').value,
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
