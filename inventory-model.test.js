@@ -59,6 +59,15 @@ test('Nûbihar cover images survive inventory backup validation', () => {
   assert.equal(safeCover(cover.replace('www.nubihar.com', 'www.nubihar.com.example.org')), '');
 });
 
+test('Dergi Kapında and Alakarga covers use their public image paths', () => {
+  const journal = 'https://www.dergikapinda.com/idea/lc/23/myassets/products/253/sakin-yurt-1-sayi-ocak-subat-2022-788.jpeg?revision=1770815649';
+  const book = 'https://alakarga.com.tr/books/full/6688432.jpg';
+  assert.equal(safeCover(journal), journal);
+  assert.equal(safeCover(book), book);
+  assert.equal(safeCover(journal.replace('/products/', '/custom/')), '');
+  assert.equal(safeCover(book.replace('/full/', '/private/')), '');
+});
+
 test('renaming and merging shelves only changes assignments of books in the source shelf', () => {
   const library = importOwned(blankLibrary(), [
     { title: 'Birinci kitap', shelf: 'Öykü,Deneme' },
