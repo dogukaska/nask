@@ -1,5 +1,5 @@
 import { canonicalIsbn } from './inventory-model.js';
-import { readLibrary, today, validDate } from './model.js?v=2';
+import { readLibrary, today, validDate } from './model.js?v=3';
 import { readCsvRecords } from './owned-csv.js?v=2';
 
 const idColumn = '1000Kitap v1 Book Id';

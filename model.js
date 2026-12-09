@@ -1,4 +1,4 @@
-import { readInventory } from './inventory-model.js';
+import { readInventory, safeCover } from './inventory-model.js?v=2';
 export const states = {
   planned: 'Okuyacağım', reading: 'Okuyorum', finished: 'Okudum', paused: 'Yarıda bıraktım',
 };
@@ -21,13 +21,6 @@ const count = (raw, allowZero = false) => {
   }
   return value;
 };
-function coverUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.origin === 'https://covers.openlibrary.org' ? url.href : '';
-  } catch { return ''; }
-}
-
 export function readLibrary(value) {
   if (value?.version !== 1 || !Array.isArray(value.books) || value.books.length > 10000
       || !value.goals || typeof value.goals !== 'object' || Array.isArray(value.goals)) {
@@ -53,7 +46,7 @@ export function readLibrary(value) {
       return { date: entry.date, pages: count(entry.pages) };
     }).sort((a, b) => a.date.localeCompare(b.date));
     const parsed = { id: book.id, key: text(book.key, 90), title: text(book.title, 250), author: text(book.author, 200),
-      publisher: text(book.publisher, 160), edition: text(book.edition, 90), isbn: text(book.isbn, 25), cover: coverUrl(book.cover),
+      publisher: text(book.publisher, 160), edition: text(book.edition, 90), isbn: text(book.isbn, 25), cover: safeCover(book.cover),
       pages, status: book.status, finishedOn: book.finishedOn || '', log };
     if (book.status === 'finished' && book.readTwice === true) {
       const first = book.firstFinishedOn;

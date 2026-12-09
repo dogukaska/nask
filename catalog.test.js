@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { searchBooks, searchEditions } from './catalog.js';
+import { findReadingCovers, searchBooks, searchEditions } from './catalog.js';
 
 test('Türkçe baskı sonuç kartında görünür ve ilk 50 baskının dışında da seçilebilir', async t => {
   const work = '/works/OL16064734W', key = '/books/OL32609627M';
@@ -25,4 +25,29 @@ test('Türkçe baskı sonuç kartında görünür ve ilk 50 baskının dışınd
   assert.equal(tr.isbn, '9754709610');
   assert.equal(tr.cover, book.cover);
   assert.equal(en.cover, '');
+});
+
+test('title-based cover recovery uses Turkish editions and a matching Google volume', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    const parsed = new URL(url);
+    if (parsed.hostname === 'www.googleapis.com') return Response.json({ items: [
+      { volumeInfo: { title: 'Öyküler', authors: ['Başka Yazar'], language: 'tr',
+        imageLinks: { thumbnail: 'http://books.google.com/books/content?id=wrong&img=1' } } },
+      { volumeInfo: { title: 'Öyküler', authors: ['Ayşe Can'], language: 'tr',
+        imageLinks: { thumbnail: 'http://books.google.com/books/content?id=correct&img=1&edge=curl' } } },
+    ] });
+    if (parsed.pathname.endsWith('/editions.json')) return Response.json({ entries: [
+      { title: 'Bir Roman', languages: [{ key: '/languages/tur' }], covers: [330] },
+    ] });
+    return Response.json({ docs: [
+      { key: '/works/OL400W', title: 'Bir Roman', author_name: ['Bir Yazar'],
+        editions: { docs: [{ title: 'Bir Roman', language: ['tur'] }] } },
+    ] });
+  });
+  const covers = await findReadingCovers([
+    { id: 'roman', title: 'Bir Roman', author: 'Bir Yazar' },
+    { id: 'oyku', title: 'Öyküler', author: 'Ayşe Can' },
+  ], new AbortController().signal, { moreSources: true });
+  assert.match(covers.get('roman'), /\/330-M/);
+  assert.equal(covers.get('oyku'), 'https://books.google.com/books/content?id=correct&img=1');
 });
