@@ -1,5 +1,4 @@
 import { setupInventory } from './inventory.js';
-import { importOwned, readInventory } from './inventory-model.js';
 import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
 import { searchBooks, searchEditions } from './catalog.js?v=2';
 import { setupUserMenu } from './user-menu.js';
@@ -512,31 +511,6 @@ for (const button of themeButtons) {
     try { localStorage.setItem('okuma-rafi-tema', theme); } catch {}
   });
 }
-function readGuestLibrary() {
-  try { return readLibrary(JSON.parse(localStorage.getItem(guestKey))); }
-  catch { return blankLibrary(); }
-}
-function updateGuestOffer() {
-  const guest = readGuestLibrary();
-  $('sync-copy-guest').hidden = storageKey === guestKey || !guest.books.length && !guest.owned.length && !guest.shelves.length && !Object.keys(guest.goals).length;
-}
-$('sync-copy-guest').addEventListener('click', () => {
-  if (storageKey === guestKey) return;
-  const guest = readGuestLibrary();
-  if (!confirm('Bu cihazdaki misafir kayıtları hesabına eklenecek. Hesabında zaten bulunan kayıtlar korunacak. Devam edilsin mi?')) return;
-  try {
-    const ids = new Set(library.books.map(book => book.id));
-    const { next } = importOwned(library, guest.owned);
-    commit(readLibrary({
-      ...next, ...readInventory({ ...next, shelves: [...new Set([...next.shelves, ...guest.shelves])] }),
-      books: [...library.books, ...guest.books.filter(book => !ids.has(book.id))],
-      goals: { ...guest.goals, ...library.goals },
-    }));
-    closeUserMenu();
-    render();
-    notice('Misafir kayıtları hesabına eklendi.');
-  } catch (error) { notice(error.message); }
-});
 $('sync-review').addEventListener('click', () => {
   closeUserMenu();
   $('sync-conflict').showModal();
@@ -562,7 +536,6 @@ function refreshSync() {
 }
 for (const id of editDialogs) $(id).addEventListener('close', refreshSync);
 window.addEventListener('storage', event => {
-  if (event.key === guestKey) updateGuestOffer();
   if (event.key === storageKey) refreshSync();
 });
 for (const event of ['pageshow', 'focus', 'online', 'offline']) window.addEventListener(event, refreshSync);
@@ -578,7 +551,6 @@ setupAccount({ notice, closeUserMenu, onSession(id, client) {
   storageKey = nextKey;
   loadStorage();
   render();
-  updateGuestOffer();
   $('backup-info').textContent = id
     ? 'Kitapların ve ilerlemen hesabınla eşitlenir. Ayrıca JSON yedeği indirebilirsin.'
     : 'Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.';
