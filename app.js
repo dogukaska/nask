@@ -1,5 +1,5 @@
 import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
-import { searchBooks, searchEditions } from './catalog.js';
+import { searchBooks, searchEditions } from './catalog.js?v=2';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js';
 
