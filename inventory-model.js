@@ -13,10 +13,13 @@ export function canonicalIsbn(value) {
   }
   throw new Error('Geçerli bir ISBN-10 veya ISBN-13 gir.');
 }
-function safeCover(value) {
+export function safeCover(value) {
   try {
     const url = new URL(value);
-    return url.origin === 'https://covers.openlibrary.org' ? url.href : '';
+    if (url.username || url.password) return '';
+    if (url.origin === 'https://i.idefix.com' && url.pathname.startsWith('/cache/')) return url.href;
+    if (url.origin === 'https://covers.openlibrary.org') return url.href;
+    return url.origin === 'https://img.kitapyurdu.com' && url.pathname.startsWith('/v1/getImage/') ? url.href : '';
   } catch { return ''; }
 }
 export function ownedBook(book) {
@@ -58,18 +61,28 @@ export function ownedIdentity(book) {
   return book.isbn || JSON.stringify([book.title, book.author, book.publisher].map(fold));
 }
 export function importOwned(library, rows) {
-  const known = new Set(library.owned.map(ownedIdentity));
-  const ids = new Set(library.owned.map(book => book.id));
-  const additions = [];
+  const owned = [...library.owned];
+  const known = new Map(owned.map((book, index) => [ownedIdentity(book), index]));
+  const ids = new Set(owned.map(book => book.id));
+  let added = 0, updated = 0, skipped = 0;
   for (const row of rows) {
     const book = ownedBook(row);
     const identity = ownedIdentity(book);
-    if (known.has(identity) || (row.id && ids.has(row.id))) continue;
+    const index = known.get(identity);
+    if (index !== undefined) {
+      if (!owned[index].cover && book.cover) {
+        owned[index] = { ...owned[index], cover: book.cover };
+        updated++;
+      } else skipped++;
+      continue;
+    }
+    if (row.id && ids.has(row.id)) { skipped++; continue; }
     if (ids.has(book.id)) book.id = crypto.randomUUID();
-    known.add(identity);
+    known.set(identity, owned.length);
     ids.add(book.id);
-    additions.push(book);
+    owned.push(book);
+    added++;
   }
-  const inventory = readInventory({ shelves: library.shelves, owned: [...library.owned, ...additions] });
-  return { next: { ...library, ...inventory }, added: additions.length, skipped: rows.length - additions.length };
+  const inventory = readInventory({ shelves: library.shelves, owned });
+  return { next: { ...library, ...inventory }, added, updated, skipped };
 }

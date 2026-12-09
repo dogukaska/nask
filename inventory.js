@@ -29,10 +29,10 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
       listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '), 'Kitabı düzenle', () => edit(book), '#i-pencil')));
   }
   function saveRows(rows) {
-    const { next, added, skipped } = importOwned(getLibrary(), rows);
-    if (added) commit(next);
+    const { next, added, updated, skipped } = importOwned(getLibrary(), rows);
+    if (added || updated) commit(next);
     render();
-    return { added, skipped };
+    return { added, updated, skipped };
   }
   const resetCsv = bindOwnedCsv($('owned-csv'), {
     getBooks: () => getLibrary().owned, importRows: saveRows, notify: notice,

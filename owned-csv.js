@@ -1,4 +1,4 @@
-import { canonicalIsbn } from './inventory-model.js';
+import { canonicalIsbn, safeCover } from './inventory-model.js';
 
 const columns = [
   ['title', 'Kitap adı', ['başlık', 'kitap', 'ad'], 250],
@@ -87,13 +87,7 @@ function readBook(cells, keys) {
   if (book.pages && (!/^\d+$/.test(book.pages) || Number(book.pages) < 1 || Number(book.pages) > 100000)) {
     throw new Error('Sayfa sayısı 1 ile 100.000 arasında olmalı.');
   }
-  if (book.cover) {
-    let url;
-    try { url = new URL(book.cover); } catch {}
-    if (url?.origin !== 'https://covers.openlibrary.org') {
-      throw new Error('Kapak adresi covers.openlibrary.org üzerinde olmalı.');
-    }
-  }
+  if (book.cover && !safeCover(book.cover)) throw new Error('Open Library, Kitapyurdu veya İdefix kapak adresi gir.');
   book.pages = book.pages ? Number(book.pages) : null;
   return book;
 }
@@ -168,7 +162,7 @@ export function bindOwnedCsv(container, { getBooks, importRows, notify }) {
       if (current !== sequence) return;
       const { rows, errors } = readOwnedCsv(contents);
       pending = rows;
-      find('[data-summary]').textContent = rows.length + ' kitap kaydı okundu. Kütüphanendeki tekrarlar atlanır.';
+      find('[data-summary]').textContent = rows.length + ' kitap kaydı okundu. Kayıtlı kitapların eksik kapakları tamamlanır.';
       fillList('[data-sample]', rows.slice(0, 3).map(row => [row.title, row.author, row.shelf].filter(Boolean).join(' · ')));
       find('[data-errors]').textContent = errors.length ? errors.length + ' hatalı satır atlanacak.' : '';
       fillList('[data-messages]', errors.slice(0, 5));
@@ -186,7 +180,7 @@ export function bindOwnedCsv(container, { getBooks, importRows, notify }) {
       const result = await importRows(pending);
       if (current !== sequence) return;
       reset();
-      notify(result.added + ' kitap eklendi, ' + result.skipped + ' tekrar atlandı.');
+      notify(result.added + ' kitap eklendi, ' + (result.updated || 0) + ' eksik kapak tamamlandı, ' + result.skipped + ' tekrar atlandı.');
     } catch (error) {
       if (current === sequence) { confirm.disabled = false; notify(error.message); }
     }
