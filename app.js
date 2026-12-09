@@ -1,4 +1,4 @@
-import { setupInventory } from './inventory.js?v=4';
+import { setupInventory } from './inventory.js?v=5';
 import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=6';
 import { safeCover } from './inventory-model.js?v=4';
 import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=6';
@@ -15,6 +15,7 @@ const guestKey = 'okuma-rafi-v1';
 let storageKey = guestKey;
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
+const percent = new Intl.NumberFormat('tr-TR', { style: 'percent' });
 const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC' });
 const bookColors = ['#2f5b61', '#854435', '#475577', '#6d4a68', '#426347',
   '#785c32', '#315778', '#753e50', '#4f625a', '#66513e'];
@@ -208,9 +209,14 @@ function render(animated) {
   $('missing-pages').textContent = amount.format(stats.missingPages) + ' kitabın sayfa bilgisi eksik';
   $('goal-value').textContent = stats.goal ? amount.format(stats.finished.length) + ' / ' + amount.format(stats.goal) : '—';
   const meter = $('goal-progress');
-  meter.hidden = !stats.goal;
   meter.max = stats.goal || 1;
   meter.value = Math.min(stats.finished.length, stats.goal);
+  const goalMeter = $('goal-meter');
+  const fraction = meter.value / meter.max;
+  goalMeter.hidden = !stats.goal;
+  goalMeter.style.setProperty('--goal-fill', fraction * 100 + '%');
+  goalMeter.toggleAttribute('data-complete', fraction === 1);
+  $('goal-percent').textContent = percent.format(fraction);
   const dateInYear = book => finishDates(book).find(date => date.startsWith(year + '-'));
   const finished = stats.finished.sort((a, b) => (a.shelfIndex ?? Infinity) - (b.shelfIndex ?? Infinity)
     || dateInYear(a).localeCompare(dateInYear(b)));
