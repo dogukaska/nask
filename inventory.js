@@ -8,17 +8,25 @@ const byName = (a, b) => a.localeCompare(b, 'tr');
 const searchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
   .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
+const pageSize = 50;
+const coverCacheSize = pageSize * 3;
 
 export function setupInventory({ getLibrary, commit, listRow, notice }) {
   let editing;
   let filter = '*';
   let camera;
+  let page = 1;
+  let indexedBooks;
+  let sortedBooks = [];
+  const searchTexts = new WeakMap();
+  const rowCache = new Map();
+  const pagers = [...document.querySelectorAll('[data-owned-pages]')];
   const selectedShelf = () => filter.startsWith(':') ? filter.slice(1) : '';
 
   function render() {
     const { shelves } = getLibrary();
     const names = [...shelves].sort(byName);
-    if (filter.startsWith(':') && !names.includes(selectedShelf())) filter = '*';
+    if (filter.startsWith(':') && !names.includes(selectedShelf())) { filter = '*'; page = 1; }
     const selector = $('owned-filter');
     selector.replaceChildren(new Option('Tüm raflar', '*'), new Option('Henüz rafa konmamış', ''),
       ...names.map(name => new Option(name, ':' + name)));
@@ -26,21 +34,97 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
     $('shelf-names').replaceChildren(...names.map(name => new Option(name, name)));
     renderBooks();
   }
+  function rowFor(book) {
+    let entry = rowCache.get(book.id);
+    if (!entry || ['title', 'author', 'shelf', 'cover'].some(key => entry.book[key] !== book[key])) {
+      const added = { book };
+      added.node = listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '),
+        'Kitabı düzenle', () => edit(added.book), '#i-pencil');
+      entry = added;
+    }
+    entry.book = book;
+    rowCache.delete(book.id);
+    rowCache.set(book.id, entry);
+    if (rowCache.size > coverCacheSize) rowCache.delete(rowCache.keys().next().value);
+    return entry.node;
+  }
+  function renderPagers(last) {
+    const start = Math.max(1, Math.min(page - 1, last - 3));
+    const middle = Array.from({ length: Math.min(4, last) }, (_, i) => start + i);
+    const numbers = [...new Set([1, ...middle, last])];
+    for (const pager of pagers) {
+      const button = (label, destination) => {
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.textContent = label;
+        control.dataset.page = destination;
+        return control;
+      };
+      const previous = button('‹', page - 1);
+      previous.setAttribute('aria-label', 'Önceki sayfa');
+      previous.disabled = page === 1;
+      const next = button('›', page + 1);
+      next.setAttribute('aria-label', 'Sonraki sayfa');
+      next.disabled = page === last;
+      const controls = [previous];
+      numbers.forEach((number, i) => {
+        if (i > 0 && number - numbers[i - 1] > 1) {
+          const gap = document.createElement('span');
+          gap.textContent = '…';
+          gap.setAttribute('aria-hidden', 'true');
+          controls.push(gap);
+        }
+        const control = button(number.toLocaleString('tr'), number);
+        control.setAttribute('aria-label', number + '. sayfa');
+        if (number === page) control.setAttribute('aria-current', 'page');
+        controls.push(control);
+      });
+      pager.replaceChildren(...controls, next);
+      pager.hidden = last === 1;
+    }
+  }
   function renderBooks() {
     const { owned } = getLibrary();
+    if (owned !== indexedBooks) {
+      indexedBooks = owned;
+      sortedBooks = [...owned].sort((a, b) => byName(a.title, b.title));
+    }
     const query = searchKey($('owned-search').value);
     const terms = query ? query.split(' ') : [];
-    const shown = owned.filter(book => {
+    const shown = sortedBooks.filter(book => {
       if (filter !== '*' && book.shelf !== selectedShelf()) return false;
       if (!terms.length) return true;
-      const text = searchKey(book.title + ' ' + book.author);
+      let text = searchTexts.get(book);
+      if (text === undefined) {
+        text = searchKey(book.title + ' ' + book.author);
+        searchTexts.set(book, text);
+      }
       return terms.every(term => text.includes(term));
     });
-    $('owned-count').textContent = shown.length ? shown.length.toLocaleString('tr') + ' kitap'
+    const last = Math.max(1, Math.ceil(shown.length / pageSize));
+    page = Math.min(page, last);
+    const offset = (page - 1) * pageSize;
+    const range = last > 1 ? ' · ' + (offset + 1).toLocaleString('tr') + '–'
+      + Math.min(offset + pageSize, shown.length).toLocaleString('tr') : '';
+    $('owned-count').textContent = shown.length ? shown.length.toLocaleString('tr') + ' kitap' + range
       : query ? 'Eşleşen kitap bulunamadı.'
       : filter === '*' ? 'Sahip olduğun ilk kitabı + ile ekleyebilirsin.' : 'Bu rafta henüz kitap yok.';
-    $('owned-books').replaceChildren(...[...shown].sort((a, b) => byName(a.title, b.title)).map(book =>
-      listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '), 'Kitabı düzenle', () => edit(book), '#i-pencil')));
+    $('owned-books').replaceChildren(...shown.slice(offset, offset + pageSize).map(rowFor));
+    renderPagers(last);
+  }
+  for (const pager of pagers) {
+    pager.addEventListener('click', event => {
+      const control = event.target.closest('button[data-page]');
+      if (!control || control.disabled || control.hasAttribute('aria-current')) return;
+      page = Number(control.dataset.page);
+      renderBooks();
+      pagers[0].querySelector('[aria-current="page"]').focus({ preventScroll: true });
+      $('owned-count').scrollIntoView({ block: 'start' });
+    });
+  }
+  function showFirstPage() {
+    page = 1;
+    renderBooks();
   }
   function saveRows(rows) {
     const { next, added, updated, skipped } = importOwned(getLibrary(), rows);
@@ -67,17 +151,17 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
       $('owned-filter').value = filter;
       search.focus({ preventScroll: true });
     }
-    renderBooks();
+    showFirstPage();
   });
-  search.addEventListener('input', renderBooks);
+  search.addEventListener('input', showFirstPage);
   search.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     showSearch(false);
-    renderBooks();
+    showFirstPage();
     searchToggle.focus({ preventScroll: true });
   });
-  $('owned-filter').addEventListener('change', event => { filter = event.target.value; renderBooks(); });
+  $('owned-filter').addEventListener('change', event => { filter = event.target.value; showFirstPage(); });
   $('new-shelf').addEventListener('click', () => {
     $('shelf-name').value = '';
     $('shelf-error').hidden = true;
@@ -92,6 +176,7 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
       if (library.shelves.some(value => sameName(value, name))) throw new Error('Bu isimde bir raf zaten var.');
       commit({ ...library, ...readInventory({ ...library, shelves: [...library.shelves, name] }) });
       filter = ':' + name;
+      page = 1;
       $('shelf-editor').close();
       render();
     } catch (error) { showError('shelf-error', error.message); }
@@ -124,7 +209,11 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
       const inventory = readInventory({ ...library, owned });
       commit({ ...library, ...inventory });
       const savedShelf = inventory.owned.find(row => row.id === book.id).shelf;
-      if (filter !== '*') filter = savedShelf ? ':' + savedShelf : '';
+      if (filter !== '*') {
+        const nextFilter = savedShelf ? ':' + savedShelf : '';
+        if (nextFilter !== filter) page = 1;
+        filter = nextFilter;
+      }
       $('owned-editor').close();
       render();
       notice('Kitap kütüphanene kaydedildi.');
@@ -191,7 +280,18 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
     }
   });
   $('finder').addEventListener('close', stopScan);
-  function reset() { stopScan(); filter = '*'; showSearch(false); resetCsv(); }
+  function reset() {
+    stopScan();
+    filter = '*';
+    page = 1;
+    indexedBooks = undefined;
+    sortedBooks = [];
+    rowCache.clear();
+    $('owned-books').replaceChildren();
+    for (const pager of pagers) { pager.replaceChildren(); pager.hidden = true; }
+    showSearch(false);
+    resetCsv();
+  }
   function manual(query) {
     let isbn;
     try { isbn = canonicalIsbn(query); } catch {}

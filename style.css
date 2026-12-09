@@ -96,7 +96,16 @@ input, select { background: var(--surface); padding: 8px 10px; min-height: 42px;
 .metric span { display: block; color: var(--muted); font-size: .8rem; }
 .metric strong { display: block; font-family: Georgia, serif; font-size: 1.45rem; font-weight: 500; overflow-wrap: anywhere; }
 .goal { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
-.goal progress { width: 100%; height: 6px; accent-color: var(--accent); }
+.goal-meter { display: flex; flex: 1 0 100%; align-items: center; gap: 9px; --goal-tone: var(--accent); }
+.goal-track { position: relative; flex: 1; height: 9px; overflow: hidden; border-radius: 1rem;
+  background: color-mix(in srgb, var(--goal-tone) 13%, var(--surface)); }
+.goal-track .goal-fill { height: 100%; width: var(--goal-fill, 0%); border-radius: inherit;
+  background: linear-gradient(90deg, var(--goal-tone), color-mix(in srgb, var(--goal-tone) 68%, #cfaa75));
+  transition: width .55s cubic-bezier(.2,.75,.25,1); }
+.goal-meter .goal-percent { color: var(--goal-tone); font-size: .73rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.goal-meter[data-complete] { --goal-tone: light-dark(#3f6d4e, #a2d1ae); }
+@starting-style { .goal-track .goal-fill { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .goal-track .goal-fill { transition: none; } }
 .library { margin-bottom: 29px; }
 .library-heading { padding-block: 5px; border-bottom: 1px solid var(--line); }
 .page-tabs {

@@ -11,9 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=14">
+  <link rel="stylesheet" href="./style.css?v=15">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=2">
+  <link rel="stylesheet" href="./inventory.css?v=3">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -95,7 +95,11 @@
           <button class="quiet icon-action" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle" title="Yıllık hedefi düzenle">
             <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
           </button>
-          <progress id="goal-progress" aria-label="Yıllık kitap hedefi" hidden></progress>
+          <div class="goal-meter" id="goal-meter" hidden>
+            <progress class="sr-only" id="goal-progress" aria-label="Yıllık kitap hedefi"></progress>
+            <span class="goal-track" aria-hidden="true"><span class="goal-fill"></span></span>
+            <span class="goal-percent" id="goal-percent" aria-hidden="true"></span>
+          </div>
         </div>
       </section>
     </div>
@@ -128,7 +132,9 @@
         <input id="owned-search" type="search" placeholder="Kitap veya yazar adı" autocomplete="off">
       </label>
       <p class="muted" id="owned-count" role="status"></p>
+      <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları" hidden></nav>
       <ul id="owned-books"></ul>
+      <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları, liste sonu" hidden></nav>
       <div id="owned-csv"></div>
     </section>
   </main>
@@ -233,6 +239,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=21"></script>
+  <script type="module" src="./app.js?v=22"></script>
 </body>
 </html>
