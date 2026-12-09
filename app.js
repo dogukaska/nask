@@ -142,48 +142,64 @@ function cover(book, className = 'cover', color = colorFor(book)) {
   return jacket;
 }
 const coverPreview = $('cover-preview');
-function openCoverPreview(book, url) {
+function openCoverPreview(book, thumbnail) {
+  const frame = $('cover-preview-frame');
+  const jacket = cover({ ...book, cover: '' }, 'cover-preview-jacket');
+  const photo = thumbnail.querySelector('.cover-photo.ready');
+  const ratio = photo ? Math.max(.45, Math.min(1.65, photo.naturalWidth / photo.naturalHeight)) : 2 / 3;
+  coverPreview.style.setProperty('--cover-ratio', ratio);
+  coverPreview.setAttribute('aria-label', book.title + ' kitap kapağı');
+  if (photo) jacket.append(photo.cloneNode());
+  frame.replaceChildren(jacket);
+  const start = thumbnail.getBoundingClientRect();
+  coverPreview.showModal();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const end = frame.getBoundingClientRect();
+    frame.animate([
+      { transform: `translate(${start.left - end.left}px, ${start.top - end.top}px)
+        scale(${start.width / end.width}, ${start.height / end.height})` },
+      { transform: 'none' },
+    ], { duration: 290, easing: 'cubic-bezier(.22, .76, .3, 1)' });
+  }
+
+  const url = safeCover(book.cover);
+  if (!url) return;
   const original = new URL(url);
   const large = new URL(url);
   if (original.origin === 'https://covers.openlibrary.org') {
     original.searchParams.set('default', 'false');
     large.searchParams.set('default', 'false');
     large.pathname = large.pathname.replace(/-[SM](?=\.[a-z]+$)/i, '-L');
+  } else if (original.origin === 'https://img.kitapyurdu.com') {
+    large.pathname = large.pathname.replace(/\/wi:(\d+)\//, (size, width) => width < 600 ? '/wi:600/' : size);
+  } else if (/^image0[1-9]\.idefix\.com$/.test(original.hostname)) {
+    large.pathname = large.pathname.replace(/^\/resize\/(\d+)\/0\//, (size, width) => width < 600 ? '/resize/600/0/' : size);
   }
-  const image = make('img');
-  const status = $('cover-preview-status');
-  const frame = $('cover-preview-frame');
-  const onFailure = () => {
-    if (image.parentNode !== frame) return;
-    if (image.src !== original.href) {
-      image.src = original.href;
-      return;
-    }
-    image.remove();
-    status.textContent = 'Kapak görseli yüklenemedi.';
-    status.hidden = false;
-  };
-  image.hidden = true;
-  image.alt = book.title + ' kitap kapağı';
+  const image = make('img', '', 'cover-photo ready');
+  image.alt = '';
   image.referrerPolicy = 'no-referrer';
-  image.addEventListener('error', onFailure);
+  const useOriginal = () => {
+    if (!photo && jacket.parentNode === frame && image.src !== original.href) image.src = original.href;
+  };
+  image.addEventListener('error', useOriginal);
   image.addEventListener('load', () => {
-    if (image.parentNode !== frame) return;
-    if (image.naturalWidth < 16 || image.naturalHeight < 20) onFailure();
+    if (jacket.parentNode !== frame) return;
+    if (image.naturalWidth < 16 || image.naturalHeight < 20) useOriginal();
     else {
-      image.hidden = false;
-      status.hidden = true;
+      jacket.querySelector('img')?.remove();
+      jacket.append(image);
     }
   });
-  $('cover-preview-title').textContent = book.title;
-  status.textContent = 'Kapak yükleniyor…';
-  status.hidden = false;
-  frame.replaceChildren(image);
   image.src = large.href;
-  coverPreview.showModal();
 }
+coverPreview.addEventListener('click', event => {
+  if (event.target === coverPreview) coverPreview.close();
+});
 coverPreview.addEventListener('close', () => {
-  if (!coverPreview.open) $('cover-preview-frame').replaceChildren();
+  if (coverPreview.open) return;
+  const frame = $('cover-preview-frame');
+  frame.getAnimations().forEach(animation => animation.cancel());
+  frame.replaceChildren();
 });
 function listRow(book, description, label, click, symbol, previewCover = false) {
   const item = make('li', '', 'book-row');
@@ -203,9 +219,8 @@ function listRow(book, description, label, click, symbol, previewCover = false) 
     button.title = label;
   }
   const jacket = cover(book);
-  const url = previewCover && safeCover(book.cover);
-  if (url) {
-    const preview = action('', () => openCoverPreview(book, url), 'cover-preview-trigger');
+  if (previewCover) {
+    const preview = action('', () => openCoverPreview(book, jacket), 'cover-preview-trigger');
     preview.setAttribute('aria-label', 'Kapağı büyüt · ' + book.title);
     preview.setAttribute('aria-haspopup', 'dialog');
     preview.append(jacket);

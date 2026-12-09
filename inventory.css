@@ -14,13 +14,27 @@
 #owned-books:empty { display: none; }
 .cover-preview-trigger { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 47px;
   padding: 0; border: 0; border-radius: 5px; background: transparent; cursor: zoom-in; }
-#cover-preview { width: min(100% - 32px, 380px); padding: 14px; }
-#cover-preview .dialog-heading { align-items: start; }
-#cover-preview-title { min-width: 0; overflow-wrap: anywhere; font-size: 1.24rem; align-self: center; }
-#cover-preview [data-close] { font-size: 1.25rem; }
-#cover-preview-frame img { display: block; width: 100%; max-width: 300px; max-height: min(65dvh, 480px);
-  margin-inline: auto; object-fit: contain; }
-#cover-preview-status { text-align: center; }
+#cover-preview { --cover-ratio: .667;
+  width: min(calc(100% - 32px), 340px, calc(min(70dvh, 500px) * var(--cover-ratio)));
+  max-height: none; padding: 0; border: 0; overflow: visible; background: transparent; }
+#cover-preview::backdrop { background: rgb(15 19 21 / .78); }
+.cover-preview-close { display: grid; width: 44px; height: 44px; margin: 0 0 9px auto;
+  border-color: rgb(255 255 255 / .35); border-radius: 50%; background: rgb(38 43 46 / .55);
+  color: #fff; font-size: 1.45rem; line-height: 1; }
+.cover-preview-close:focus-visible { outline-color: #fff; }
+#cover-preview-frame { aspect-ratio: var(--cover-ratio); transform-origin: top left; }
+.cover-preview-jacket { display: block; position: relative; width: 100%; height: 100%; border-radius: 5px;
+  box-shadow: 0 12px 36px rgb(0 0 0 / .32); }
+.cover-preview-jacket .cover-design { padding: 10%; }
+.cover-preview-jacket .cover-title { font-size: clamp(1.3rem, 5vw, 2.25rem); }
+.cover-preview-jacket .cover-design[data-long-title] .cover-title { font-size: clamp(1rem, 4.3vw, 1.65rem); }
+.cover-preview-jacket .cover-author { font-size: .95rem; }
+@media (prefers-reduced-motion: no-preference) {
+  #cover-preview[open]::backdrop, #cover-preview[open] .cover-preview-close {
+    animation: cover-preview-appear 180ms ease-out both;
+  }
+  @keyframes cover-preview-appear { from { opacity: 0; } }
+}
 #scan-video { width: 100%; max-height: 32dvh; object-fit: contain; background: #16191b; border-radius: 8px; }
 #owned-scan { margin-bottom: 12px; }
 #scan-status:not(:empty) { margin-block: 8px; }
