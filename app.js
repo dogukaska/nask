@@ -1,12 +1,12 @@
-import { setupInventory } from './inventory.js?v=7';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=6';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=5';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=7';
+import { setupInventory } from './inventory.js?v=8';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=7';
+import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=6';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=8';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=5';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=6';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=4';
+import { createSync } from './sync.js?v=6';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=7';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=5';
 
 import { bindShelf } from './shelf.js';
 
@@ -142,10 +142,10 @@ function cover(book, className = 'cover', color = colorFor(book)) {
   return jacket;
 }
 const coverPreview = $('cover-preview');
-function openCoverPreview(book, thumbnail) {
+async function openCoverPreview(book, thumbnail, localCover) {
   const frame = $('cover-preview-frame');
   const jacket = cover({ ...book, cover: '' }, 'cover-preview-jacket');
-  const photo = thumbnail.querySelector('.cover-photo.ready');
+  const photo = thumbnail.querySelector('.cover-photo.ready:last-child');
   const ratio = photo ? Math.max(.45, Math.min(1.65, photo.naturalWidth / photo.naturalHeight)) : 2 / 3;
   coverPreview.style.setProperty('--cover-ratio', ratio);
   coverPreview.setAttribute('aria-label', book.title + ' kitap kapağı');
@@ -162,6 +162,13 @@ function openCoverPreview(book, thumbnail) {
     ], { duration: 290, easing: 'cubic-bezier(.22, .76, .3, 1)' });
   }
 
+  const savedCover = await localCover;
+  if (!coverPreview.open || jacket.parentNode !== frame) return;
+  if (savedCover) {
+    jacket.querySelector('img')?.remove();
+    jacket.append(deviceCoverImage(savedCover));
+    return;
+  }
   const url = safeCover(book.cover);
   if (!url) return;
   const original = new URL(url);
@@ -201,7 +208,13 @@ coverPreview.addEventListener('close', () => {
   frame.getAnimations().forEach(animation => animation.cancel());
   frame.replaceChildren();
 });
-function listRow(book, description, label, click, symbol, previewCover = false) {
+function deviceCoverImage(src) {
+  const image = make('img', '', 'cover-photo ready');
+  image.alt = '';
+  image.src = src;
+  return image;
+}
+function listRow(book, description, label, click, symbol, loadDeviceCover) {
   const item = make('li', '', 'book-row');
   const copy = make('div', '', 'book-copy');
   copy.append(make('strong', book.title));
@@ -219,8 +232,10 @@ function listRow(book, description, label, click, symbol, previewCover = false) 
     button.title = label;
   }
   const jacket = cover(book);
-  if (previewCover) {
-    const preview = action('', () => openCoverPreview(book, jacket), 'cover-preview-trigger');
+  if (loadDeviceCover) {
+    const localCover = loadDeviceCover().catch(() => undefined);
+    localCover.then(src => { if (src) jacket.append(deviceCoverImage(src)); });
+    const preview = action('', () => openCoverPreview(book, jacket, localCover), 'cover-preview-trigger');
     preview.setAttribute('aria-label', 'Kapağı büyüt · ' + book.title);
     preview.setAttribute('aria-haspopup', 'dialog');
     preview.append(jacket);
@@ -242,7 +257,7 @@ function libraryRow(book) {
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
 const inventory = setupInventory({
-  getLibrary: () => library, commit, listRow, notice,
+  getLibrary: () => library, getScope: () => storageKey, commit, listRow, notice,
   isReading: () => $('owned-view').hidden, onReadingScan: openEditor,
 });
 function localSearch(query) {

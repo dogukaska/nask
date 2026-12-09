@@ -25,6 +25,14 @@ test('İdefix catalog images survive backup validation on the verified CDN paths
   assert.equal(safeCover('https://image03.idefix.com/banner/test.jpg'), '');
 });
 
+test('Kitantik cover URLs remain valid through inventory backup and restoration', () => {
+  const cover = 'https://s3.cloud.ngn.com.tr/kitantik/images/2020-05-09/0z8kgltk9z3ymic1hyg.JPG';
+  const library = importOwned(blankLibrary(), [{ title: 'Alemdağda Var Bir Yılan', cover }]).next;
+  assert.equal(readLibrary(library).owned[0].cover, cover);
+  assert.equal(safeCover(cover.replace('/kitantik/images/', '/other/images/')), '');
+  assert.equal(safeCover(cover.replace('.JPG', '.svg')), '');
+});
+
 test('physical books and shelves survive backups independently of reading status', () => {
   const library = readLibrary({ version: 1, books: [], goals: {} });
   const result = importOwned(library, [{ title: 'Kar', isbn: '0-306-40615-2', shelf: 'Roman' },

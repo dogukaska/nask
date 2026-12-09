@@ -15,6 +15,7 @@ export function canonicalIsbn(value) {
 }
 
 const catalogCoverPaths = new Map([
+  ['https://s3.cloud.ngn.com.tr', /^\/kitantik\/images\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+(?:-thumb)?\.(?:jpe?g|png|webp)$/i],
   ['https://i.dr.com.tr', /^\/cache\/.+\.(?:jpe?g|png|webp)$/i],
   ['https://static.nadirkitap.com', /^\/fotograf\/\d+\/\d+\/[^/]+\.(?:jpe?g|png|webp)$/i],
   ['https://metiskitap.blob.core.windows.net', /^\/catalog\/\d+$/],

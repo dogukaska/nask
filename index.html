@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=15">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=5">
+  <link rel="stylesheet" href="./inventory.css?v=6">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -202,6 +202,18 @@
         <label class="field">Toplam sayfa<input id="owned-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
       </div>
       <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
+      <div class="owned-cover-controls">
+        <img id="owned-cover-image" alt="Seçtiğin kapak" hidden>
+        <div>
+          <div class="actions">
+            <button type="button" class="quiet" id="owned-cover-pick">Kapak seç</button>
+            <button type="button" class="quiet" id="owned-cover-remove" hidden>Cihazdaki kapağı kaldır</button>
+          </div>
+          <input id="owned-cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp" hidden>
+          <p class="muted">Eklediğin kapak bu tarayıcıda saklanır.</p>
+          <p class="muted" id="owned-cover-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
       <p id="owned-error" class="error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
@@ -244,6 +256,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=25"></script>
+  <script type="module" src="./app.js?v=26"></script>
 </body>
 </html>
