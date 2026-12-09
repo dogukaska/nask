@@ -1,4 +1,4 @@
-import { setupInventory } from './inventory.js?v=8';
+import { setupInventory } from './inventory.js?v=9';
 import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=7';
 import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=6';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=8';
@@ -8,6 +8,7 @@ import { createSync } from './sync.js?v=6';
 import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=7';
 import { readAccountCache, writeAccountCache } from './account-cache.js?v=5';
 
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 import { bindShelf } from './shelf.js';
 
 const $ = id => document.getElementById(id);
@@ -244,6 +245,8 @@ function listRow(book, description, label, click, symbol, loadDeviceCover) {
   item.append(copy, button);
   return item;
 }
+const readingCoverScope = () => storageKey + ':reading';
+const readingCoverEditor = bindDeviceCoverEditor($('book-form'), $('book-cover-fields'), readingCoverScope, safeCover);
 function libraryRow(book) {
   const page = lastPage(book);
   const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
@@ -254,7 +257,7 @@ function libraryRow(book) {
   const dateLabel = date ? dayLabel.format(new Date(date)) : '';
   const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
   return listRow(book, [book.author, status, dateLabel, note, progress].filter(Boolean).join(' · '),
-    'Kitabı düzenle', () => openEditor(book), '#i-pencil');
+    'Kitabı düzenle', () => openEditor(book), '#i-pencil', () => readDeviceCover(readingCoverScope(), book.id));
 }
 const inventory = setupInventory({
   getLibrary: () => library, getScope: () => storageKey, commit, listRow, notice,
@@ -331,7 +334,11 @@ function render(animated) {
     let color = colorFor(book);
     if (color === lastColor) color = (color + 1) % bookColors.length;
     lastColor = color;
-    spine.append(cover(book, 'shelf-cover', color));
+    const jacket = cover(book, 'shelf-cover', color);
+    readDeviceCover(readingCoverScope(), book.id).then(src => {
+      if (src) jacket.append(deviceCoverImage(src));
+    }).catch(() => {});
+    spine.append(jacket);
     item.append(spine);
     return item;
   }));
@@ -433,6 +440,7 @@ function openEditor(book = {}) {
   }
   if ($('finder').open) $('finder').close();
   editing = book;
+  readingCoverEditor.open(book);
   $('editor-title').textContent = existing ? 'Kitabı düzenle' : 'Kitap ekle';
   $('book-title').value = book.title || '';
   $('author').value = book.author || '';
@@ -489,8 +497,9 @@ $('manual').addEventListener('click', () => {
 $('status').addEventListener('change', editorFields);
 $('read-twice').addEventListener('change', editorFields);
 $('book-pages').addEventListener('input', editorFields);
-$('book-form').addEventListener('submit', event => {
+$('book-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (readingCoverEditor.busy()) return;
   try {
     const status = $('status').value;
     const enteredIsbn = $('book-isbn').value;
@@ -501,7 +510,7 @@ $('book-form').addEventListener('submit', event => {
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
     const book = next.books.at(-1);
     const newSpine = book.finishedOn && !editing.finishedOn;
-    commit(next);
+    if (!await readingCoverEditor.save(book.id, () => commit(next))) return;
     if (newSpine) year = book.finishedOn.slice(0, 4);
     $('editor').close();
     render(newSpine ? book.id : '');
@@ -513,9 +522,11 @@ $('book-form').addEventListener('submit', event => {
   }
 });
 $('delete-book').addEventListener('click', () => {
+  if (readingCoverEditor.busy()) return;
   if (!confirm('Bu kitabı ve okuma ilerlemesini kaldırmak istiyor musun?')) return;
   try {
     commit({ ...library, books: library.books.filter(book => book.id !== editing.id) });
+    writeDeviceCover(readingCoverScope(), editing.id, null).catch(() => {});
     $('editor').close();
     render();
   } catch (error) {

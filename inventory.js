@@ -1,7 +1,7 @@
-import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory } from './inventory-model.js?v=6';
+import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=6';
 import { searchBookCatalogs } from './catalog.js?v=8';
 import { bindOwnedCsv } from './owned-csv.js?v=5';
-import { prepareDeviceCover, readDeviceCover, writeDeviceCover } from './device-cover.js';
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
@@ -185,72 +185,13 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $(id).textContent = message;
     $(id).hidden = false;
   }
-  const coverInput = $('owned-cover-file');
-  const coverPick = $('owned-cover-pick');
-  const coverImage = $('owned-cover-image');
-  const coverRemove = $('owned-cover-remove');
-  const coverStatus = $('owned-cover-status');
-  const saveButton = $('owned-form').querySelector('[type="submit"]');
-  let coverDraft;
-  let editGeneration = 0;
-  let pickGeneration = 0;
-  let saving = false;
-  function showDeviceCover(cover) {
-    coverImage.hidden = !cover;
-    if (cover) coverImage.src = cover;
-    else coverImage.removeAttribute('src');
-    coverRemove.hidden = !cover;
-  }
-  coverPick.addEventListener('click', () => coverInput.click());
-  coverInput.addEventListener('change', async () => {
-    const file = coverInput.files[0];
-    coverInput.value = '';
-    if (!file) return;
-    const generation = editGeneration;
-    const pick = ++pickGeneration;
-    saveButton.disabled = true;
-    coverStatus.textContent = 'Kapak hazırlanıyor…';
-    try {
-      const cover = await prepareDeviceCover(file);
-      if (generation !== editGeneration || pick !== pickGeneration) return;
-      coverDraft = cover;
-      showDeviceCover(cover);
-      coverStatus.textContent = 'Yeni kapak hazır.';
-    } catch (error) {
-      if (generation === editGeneration && pick === pickGeneration) {
-        coverStatus.textContent = error.message || 'Görsel hazırlanamadı.';
-      }
-    } finally {
-      if (generation === editGeneration && pick === pickGeneration && !saving) saveButton.disabled = false;
-    }
-  });
-  coverRemove.addEventListener('click', () => {
-    pickGeneration++;
-    coverDraft = null;
-    showDeviceCover(null);
-    saveButton.disabled = saving;
-    coverStatus.textContent = 'Cihazdaki kapak kaldırılacak.';
-  });
-  $('owned-editor').addEventListener('close', () => {
-    if (!$('owned-editor').open) editGeneration++;
-  });
+  const coverEditor = bindDeviceCoverEditor($('owned-form'), $('book-cover-fields'), getScope, safeCover);
 
   function edit(book = {}, hint) {
     stopScan();
     if ($('finder').open) $('finder').close();
     editing = book;
-    const generation = ++editGeneration;
-    coverDraft = undefined;
-    coverInput.value = '';
-    coverStatus.textContent = '';
-    saveButton.disabled = false;
-    showDeviceCover(null);
-    if (book.id) {
-      readDeviceCover(getScope(), book.id).then(cover => {
-        if (generation !== editGeneration) return;
-        if (coverDraft === undefined) showDeviceCover(cover);
-      }).catch(() => {});
-    }
+    coverEditor.open(book);
     for (const key of fields) $('owned-' + key).value = book[key] ?? (key === 'shelf' ? selectedShelf() : '');
     $('owned-editor-title').textContent = book.id ? 'Kitabı düzenle' : 'Kütüphaneme ekle';
     $('owned-delete').hidden = !book.id;
@@ -260,14 +201,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   }
   $('owned-form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (saving || saveButton.disabled) return;
-    const generation = editGeneration;
-    const scope = getScope();
-    const pendingCover = coverDraft;
-    saving = true;
-    saveButton.disabled = true;
-    coverPick.disabled = true;
-    coverRemove.disabled = true;
+    if (coverEditor.busy()) return;
     try {
       const library = getLibrary();
       const book = ownedBook({ ...editing, ...Object.fromEntries(fields.map(key => [key, $('owned-' + key).value])) });
@@ -277,22 +211,8 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       if (!editing.id && library.owned.some(row => row.id === book.id)) book.id = crypto.randomUUID();
       const owned = editing.id ? library.owned.map(row => row.id === editing.id ? book : row) : [...library.owned, book];
       const inventory = readInventory({ ...library, owned });
-      if (pendingCover !== undefined) {
-        const previous = await readDeviceCover(scope, book.id);
-        if (generation !== editGeneration || scope !== getScope()) return;
-        await writeDeviceCover(scope, book.id, pendingCover);
-        try {
-          if (generation !== editGeneration || scope !== getScope() || !$('owned-editor').open) {
-            await writeDeviceCover(scope, book.id, previous);
-            return;
-          }
-          commit({ ...library, ...inventory });
-        } catch (error) {
-          await writeDeviceCover(scope, book.id, previous);
-          throw error;
-        }
-        rowCache.delete(book.id);
-      } else commit({ ...library, ...inventory });
+      if (!await coverEditor.save(book.id, () => commit({ ...library, ...inventory }))) return;
+      rowCache.delete(book.id);
       const savedShelf = inventory.owned.find(row => row.id === book.id).shelf;
       if (filter !== '*') {
         const nextFilter = savedShelf ? ':' + savedShelf : '';
@@ -303,16 +223,11 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       render();
       notice('Kitap kütüphanene kaydedildi.');
     } catch (error) {
-      if (generation === editGeneration) showError('owned-error', error.message || 'Kapak kaydedilemedi.');
-    } finally {
-      saving = false;
-      coverPick.disabled = false;
-      coverRemove.disabled = false;
-      if (generation === editGeneration) saveButton.disabled = false;
+      if ($('owned-editor').open) showError('owned-error', error.message || 'Kapak kaydedilemedi.');
     }
   });
   $('owned-delete').addEventListener('click', () => {
-    if (saving) return;
+    if (coverEditor.busy()) return;
     if (!confirm('Kitap fiziksel kütüphanenden kaldırılsın mı?')) return;
     try {
       const library = getLibrary();

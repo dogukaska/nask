@@ -39,9 +39,10 @@
 #owned-scan { margin-bottom: 12px; }
 #scan-status:not(:empty) { margin-block: 8px; }
 #owned-csv dialog { overflow-wrap: anywhere; }
-.owned-cover-controls { display: flex; align-items: start; gap: 10px; min-width: 0; }
-.owned-cover-controls > div { min-width: 0; }
-.owned-cover-controls img { display: block; width: 44px; height: 60px; object-fit: contain;
+.editor-cover-controls { display: flex; align-items: start; gap: 10px; min-width: 0; }
+.editor-cover-controls > div { min-width: 0; }
+.editor-cover-preview:empty { display: none; }
+.editor-cover-controls img { display: block; width: 44px; height: 60px; object-fit: contain;
   border-radius: 4px; flex: none; }
-.owned-cover-controls .muted { margin-top: 4px; }
-#owned-cover-status:empty { display: none; }
+.editor-cover-controls .muted { margin-top: 4px; }
+[data-cover-status]:empty { display: none; }

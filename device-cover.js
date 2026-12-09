@@ -62,3 +62,117 @@ export async function prepareDeviceCover(file) {
     URL.revokeObjectURL(url);
   }
 }
+
+export function bindDeviceCoverEditor(form, template, getScope, getCatalogCover) {
+  const dialog = form.closest('dialog');
+  const container = form.querySelector('[data-cover-editor]');
+  container.append(template.content.cloneNode(true));
+  const field = name => container.querySelector('[data-cover-' + name + ']');
+  const preview = field('preview');
+  const input = field('file');
+  const choose = field('choose');
+  const remove = field('remove');
+  const hint = field('hint');
+  const status = field('status');
+  const submit = form.querySelector('[type="submit"]');
+  let active;
+
+  function show(session, local) {
+    const src = local || session.catalog;
+    preview.replaceChildren();
+    remove.hidden = !local;
+    choose.hidden = Boolean(src);
+    hint.hidden = !local && Boolean(src);
+    if (!src) return;
+    const image = new Image();
+    image.alt = 'Kitap kapağı';
+    image.referrerPolicy = 'no-referrer';
+    preview.append(image);
+    image.addEventListener('error', () => {
+      if (active !== session || image.parentNode !== preview) return;
+      image.remove();
+      choose.hidden = false;
+      hint.hidden = false;
+    }, { once: true });
+    image.src = src;
+  }
+
+  choose.addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    input.value = '';
+    const session = active;
+    if (!file || !session || session.saving) return;
+    const request = {};
+    session.request = request;
+    submit.disabled = true;
+    status.textContent = 'Kapak hazırlanıyor…';
+    try {
+      const cover = await prepareDeviceCover(file);
+      if (active !== session || session.request !== request) return;
+      session.draft = cover;
+      show(session, cover);
+      status.textContent = 'Yeni kapak hazır.';
+    } catch (error) {
+      if (active === session && session.request === request) status.textContent = error.message;
+    } finally {
+      if (active === session && session.request === request) submit.disabled = false;
+    }
+  });
+  remove.addEventListener('click', () => {
+    if (!active || active.saving) return;
+    active.draft = null;
+    show(active);
+    status.textContent = 'Cihazdaki kapak kaldırılacak.';
+  });
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) {
+      active = undefined;
+      preview.replaceChildren();
+    }
+  });
+
+  function open(book) {
+    const session = { scope: getScope(), catalog: getCatalogCover(book.cover) };
+    active = session;
+    input.value = '';
+    status.textContent = '';
+    submit.disabled = choose.disabled = remove.disabled = false;
+    show(session);
+    if (book.id) readDeviceCover(session.scope, book.id).then(cover => {
+      if (active === session && session.draft === undefined && cover) show(session, cover);
+    }).catch(() => {});
+  }
+
+  async function save(bookId, commit) {
+    const session = active;
+    if (!session || submit.disabled) return false;
+    if (session.draft === undefined) {
+      commit();
+      return true;
+    }
+    session.saving = true;
+    submit.disabled = choose.disabled = remove.disabled = true;
+    const isCurrent = () => active === session && dialog.open && session.scope === getScope();
+    try {
+      const previous = await readDeviceCover(session.scope, bookId);
+      if (!isCurrent()) return false;
+      await writeDeviceCover(session.scope, bookId, session.draft);
+      try {
+        if (isCurrent()) {
+          commit();
+          return true;
+        }
+      } catch (error) {
+        await writeDeviceCover(session.scope, bookId, previous);
+        throw error;
+      }
+      await writeDeviceCover(session.scope, bookId, previous);
+      return false;
+    } finally {
+      session.saving = false;
+      if (active === session) submit.disabled = choose.disabled = remove.disabled = false;
+    }
+  }
+  return { open, save, busy: () => submit.disabled };
+}
