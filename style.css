@@ -20,6 +20,9 @@
 :root[data-theme="dark"] { color-scheme: dark; --background: #242a2e; --surface: #2e363a; --ink: #eceeea; --muted: #bec9c9; --line: #48565a; --accent: #bbd1da; --on-accent: #263840; --danger: #f5a39b; --wood: #584331; --interior: #29211d; --trim: #866646; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
+.reading-check { display: flex; align-items: center; gap: 8px; min-height: 42px; }
+.reading-check input { min-height: 0; width: 1rem; height: 1rem; }
+#reading-import p, #backup > .actions { margin-block: 8px; }
 body { margin: 0; padding-bottom: var(--page-nav-clearance); color: var(--ink); background: var(--background); line-height: 1.45; }
 .wrap { width: min(100% - 40px, 1000px); margin-inline: auto; }
 .top { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }

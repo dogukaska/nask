@@ -26,6 +26,33 @@ function edition(row, book) {
   };
 }
 
+const titleKey = value => value?.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
+  .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const term = value => '"' + value.replace(/["\\]/g, ' ') + '"';
+
+export async function findReadingCovers(books, signal) {
+  const missing = books.filter(book => !book.cover && book.author);
+  const matches = new Map();
+  for (let i = 0; i < missing.length; i += 5) {
+    const batch = missing.slice(i, i + 5);
+    const q = 'language:tur AND (' + batch.map(book =>
+      '(title:' + term(book.title) + ' AND author:' + term(book.author) + ')').join(' OR ') + ')';
+    const params = new URLSearchParams({ q, fields: searchFields, limit: 30, lang: 'tr' });
+    let result;
+    try { result = await lookup('/search.json?' + params, signal); }
+    catch { break; }
+    for (const book of batch) {
+      const title = titleKey(book.title);
+      const author = titleKey(book.author);
+      const candidates = (result?.docs ?? []).filter(row => row.author_name?.some(name => titleKey(name) === author));
+      const match = candidates.flatMap(row => row.editions?.docs ?? []).find(row =>
+        row.language?.includes('tur') && titleKey(row.title) === title && cover(row.cover_i));
+      if (match) matches.set(book.id, cover(match.cover_i));
+    }
+  }
+  return matches;
+}
+
 export async function searchBooks(input, signal) {
   const isbn = input.replace(/[\s-]/g, '');
   if (/^(?:\d{13}|\d{9}[0-9xX])$/.test(isbn)) {
