@@ -1,8 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankLibrary, readLibrary, saveBook } from './model.js';
-import { importOwned } from './inventory-model.js';
+import { importOwned, safeCover } from './inventory-model.js';
 import { mergeLibraries } from './sync.js';
+
+test('İdefix catalog images survive backup validation on the verified CDN paths', () => {
+  const cover = 'https://image03.idefix.com/resize/216/0/product/183504/benim-adim-kirmizi-64366760a9f53.jpg';
+  const library = importOwned(blankLibrary(), [{ title: 'Benim Adım Kırmızı', cover }]).next;
+  assert.equal(readLibrary(library).owned[0].cover, cover);
+  assert.equal(safeCover(cover.replace('image03.idefix.com', 'image03.idefix.com.example.org')), '');
+  assert.equal(safeCover('https://image03.idefix.com/banner/test.jpg'), '');
+});
 
 test('physical books and shelves survive backups independently of reading status', () => {
   const library = readLibrary({ version: 1, books: [], goals: {} });

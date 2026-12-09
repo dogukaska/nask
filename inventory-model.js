@@ -18,6 +18,8 @@ export function safeCover(value) {
     const url = new URL(value);
     if (url.username || url.password) return '';
     if (url.origin === 'https://i.idefix.com' && url.pathname.startsWith('/cache/')) return url.href;
+    if (url.protocol === 'https:' && !url.port && /^image0[1-9]\.idefix\.com$/.test(url.hostname)
+        && /^\/resize\/\d{1,4}\/\d{1,4}\/(?:cache|product)\//.test(url.pathname)) return url.href;
     if (url.origin === 'https://covers.openlibrary.org') return url.href;
     if (url.origin === 'https://books.google.com' && url.pathname === '/books/content'
         && /^[\w-]+$/.test(url.searchParams.get('id') ?? '') && url.searchParams.get('img') === '1') return url.href;

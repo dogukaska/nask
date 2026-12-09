@@ -1,12 +1,12 @@
-import { setupInventory } from './inventory.js?v=2';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, withPageCount, yearStats } from './model.js?v=4';
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=2';
+import { setupInventory } from './inventory.js?v=3';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, withPageCount, yearStats } from './model.js?v=5';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=3';
 import { findIsbnPageCounts, findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=5';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=3';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=4';
-import { readAccountCache, writeAccountCache } from './account-cache.js';
+import { createSync } from './sync.js?v=4';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=5';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=2';
 
 import { bindShelf } from './shelf.js';
 

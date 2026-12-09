@@ -1,4 +1,4 @@
-import { readLibrary } from './model.js?v=3';
+import { readLibrary } from './model.js?v=5';
 
 export function readAccountCache(data) {
   const library = readLibrary(data.library);
