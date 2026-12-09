@@ -1,11 +1,14 @@
 import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
 import { searchBooks, searchEditions } from './catalog.js';
+import { setupUserMenu } from './user-menu.js';
+import { setupAccount } from './account.js';
 
 const $ = id => document.getElementById(id);
 const storageKey = 'okuma-rafi-v1';
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
 const bookColors = ['#774942', '#58674f', '#53697a', '#765934', '#624e68', '#47615b'];
+const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
 let year = currentYear;
 let editing;
@@ -59,8 +62,8 @@ function cover(book) {
   picture.src = book.cover;
   picture.alt = '';
   picture.loading = 'lazy';
-  picture.width = 40;
-  picture.height = 55;
+  picture.width = 34;
+  picture.height = 47;
   picture.referrerPolicy = 'no-referrer';
   picture.addEventListener('error', () => picture.replaceWith(fallback), { once: true });
   return picture;
@@ -268,7 +271,11 @@ function updateGoal(target) {
 }
 $('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
 $('goal-clear').addEventListener('click', () => updateGoal(0));
-$('backup-open').addEventListener('click', () => $('backup').showModal());
+$('reload-page').addEventListener('click', () => location.reload());
+$('backup-open').addEventListener('click', () => {
+  closeUserMenu();
+  $('backup').showModal();
+});
 $('download').addEventListener('click', () => {
   const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -299,16 +306,27 @@ $('backup-file').addEventListener('change', async event => {
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
-try {
-  const theme = localStorage.getItem('okuma-rafi-tema');
-  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-} catch {}
-$('theme').addEventListener('click', () => {
+const themeButtons = [...document.querySelectorAll('[data-theme-choice]')];
+function applyTheme(theme) {
   const root = document.documentElement;
-  const theme = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
-  root.dataset.theme = theme;
-  try { localStorage.setItem('okuma-rafi-tema', theme); } catch {}
-});
+  if (theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  for (const button of themeButtons) {
+    const chosen = button.dataset.themeChoice === theme;
+    button.setAttribute('aria-pressed', String(chosen));
+    button.tabIndex = chosen ? 0 : -1;
+  }
+}
+let initialTheme;
+try { initialTheme = localStorage.getItem('okuma-rafi-tema'); } catch {}
+applyTheme(initialTheme === 'light' || initialTheme === 'dark' ? initialTheme : 'system');
+for (const button of themeButtons) {
+  button.addEventListener('click', () => {
+    const theme = button.dataset.themeChoice;
+    applyTheme(theme);
+    try { localStorage.setItem('okuma-rafi-tema', theme); } catch {}
+  });
+}
 window.addEventListener('storage', event => {
   if (event.key === storageKey && !document.querySelector('dialog[open]')) {
     try {
@@ -320,4 +338,5 @@ window.addEventListener('storage', event => {
   }
 });
 render();
+setupAccount({ notice, closeUserMenu });
 if (storageProblem) notice('Kitaplık açılamadı. Yedekler bölümünden mevcut veriyi indirebilirsin.');

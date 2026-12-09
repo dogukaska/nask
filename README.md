@@ -8,4 +8,4 @@ Okuduğun kitapları ekle, kaldığın sayfayı ve yıllık okuma hedefini takip
 
 Okuduğun sayfalar kaydettiğin ilerleme tarihine göre ilgili yıla yazılır. Bir kitabı bitirdiğinde sadece henüz işlenmemiş sayfalar eklenir. Sayfa sayısı bilinmeyen kitabın ilerlemesini elle girebilirsin.
 
-Kayıtlar bu tarayıcıda saklanır. **Yedekler** üzerinden JSON dosyası indirip başka tarayıcıya aktarabilirsin. Arama sorguları ve kapak istekleri Open Library’ye gider. [Open Library](https://openlibrary.org/dev/docs/api/search)
+Nask’ta mevcut Dijital Çakı hesabınla giriş yapabilir veya üyeliksiz devam edebilirsin. Okuma kayıtları tarayıcıda saklanır. **Yedekler** üzerinden JSON dosyası indirip başka tarayıcıya aktarabilirsin. Arama sorguları ve kapak istekleri Open Library’ye gider. [Open Library](https://openlibrary.org/dev/docs/api/search)
