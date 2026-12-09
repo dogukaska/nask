@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const storageKey = 'okuma-rafi-v1';
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
-const bookColors = ['#795260', '#6a516d', '#59637b', '#765b42', '#855a66', '#654e58'];
+const bookColors = ['#536d79', '#657076', '#74624e', '#625f75', '#7b5f53', '#4e6866'];
 const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
 let year = currentYear;
@@ -17,6 +17,7 @@ let searchResults = [];
 let noticeTimer;
 let storageProblem = false;
 let storageRaw;
+let statusFilter = '';
 try {
   storageRaw = localStorage.getItem(storageKey);
   if (storageRaw) library = readLibrary(JSON.parse(storageRaw));
@@ -119,8 +120,7 @@ function render(animated) {
     item.append(spine);
     return item;
   }));
-  const filter = $('filter').value;
-  const shown = library.books.filter(book => !filter || book.status === filter).slice().reverse();
+  const shown = library.books.filter(book => !statusFilter || book.status === statusFilter).slice().reverse();
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = library.books.length ? 'Bu durumda kayıtlı kitap yok.' : 'Kitap ekleyerek okumalarını kaydetmeye başla.';
   $('books').replaceChildren(...shown.map(book => {
@@ -262,7 +262,48 @@ $('delete-book').addEventListener('click', () => {
   }
 });
 $('year').addEventListener('change', event => { year = event.target.value; render(); $('year').focus(); });
-$('filter').addEventListener('change', () => render());
+const filterPanel = $('status-filter');
+const filterTrigger = $('filter-trigger');
+const filterOptions = $('filter-options');
+for (const [value, label] of [['', 'Tümü'], ...Object.entries(states)]) {
+  const option = action(label, () => {
+    statusFilter = value;
+    for (const item of filterOptions.children) item.setAttribute('aria-pressed', String(item === option));
+    const name = value ? 'Okuma durumuna göre filtrele · ' + label : 'Okuma durumuna göre filtrele';
+    filterTrigger.setAttribute('aria-label', name);
+    filterTrigger.title = name;
+    filterPanel.toggleAttribute('data-filtered', Boolean(value));
+    filterPanel.open = false;
+    filterTrigger.focus({ preventScroll: true });
+    render();
+  }, 'filter-option');
+  option.setAttribute('aria-pressed', String(!value));
+  filterOptions.append(option);
+}
+filterPanel.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && filterPanel.open) {
+    event.preventDefault();
+    filterPanel.open = false;
+    filterTrigger.focus({ preventScroll: true });
+  }
+});
+document.addEventListener('pointerdown', event => {
+  if (filterPanel.open && !filterPanel.contains(event.target)) filterPanel.open = false;
+});
+filterPanel.addEventListener('focusout', event => {
+  if (event.relatedTarget && !filterPanel.contains(event.relatedTarget)) filterPanel.open = false;
+});
+function positionFilter() {
+  if (!filterPanel.open) return;
+  const { top, bottom } = filterTrigger.getBoundingClientRect();
+  const below = window.innerHeight - bottom;
+  const above = top;
+  const opensUp = filterOptions.scrollHeight + 16 > below && above > below;
+  filterPanel.toggleAttribute('data-opens-up', opensUp);
+  filterPanel.style.setProperty('--filter-panel-space', Math.max(0, (opensUp ? above : below) - 14) + 'px');
+}
+filterPanel.addEventListener('toggle', positionFilter);
+window.addEventListener('resize', positionFilter);
 $('goal-open').addEventListener('click', () => {
   $('goal-title').textContent = year + ' okuma hedefi';
   $('goal-input').value = library.goals[year] ?? '';
@@ -324,7 +365,7 @@ function applyTheme(theme) {
   if (theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = theme;
   const dark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#252027' : '#f6f0f2';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#242a2e' : '#f4f2ee';
   for (const button of themeButtons) {
     const chosen = button.dataset.themeChoice === theme;
     button.setAttribute('aria-pressed', String(chosen));
