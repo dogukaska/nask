@@ -119,13 +119,9 @@ function render(animated) {
     const spine = action('', () => openEditor(book), 'spine' + (animated === book.id ? ' arriving' : ''));
     spine.title = book.title;
     spine.setAttribute('aria-label', book.title + ' · ' + (book.author || 'okudum'));
-    spine.style.setProperty('--spine-width', Math.min(46, 25 + Math.floor((book.pages || 180) / 24)) + 'px');
-    spine.style.setProperty('--spine-height', (120 + i % 4 * 8) + 'px');
     spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
     spine.append(make('span', book.title));
     if (book.cover) {
-      item.classList.add('shelf-cover-item');
-      spine.classList.add('cover-book');
       const picture = bookImage(book, 'shelf-cover');
       picture.addEventListener('error', () => picture.remove(), { once: true });
       spine.append(picture);
