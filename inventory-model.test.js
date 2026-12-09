@@ -28,3 +28,12 @@ test('sync merges physical records, empty shelves and independent shelf assignme
   assert.deepEqual(merged.library.shelves.sort(), ['Mitoloji', 'Roman', 'Öykü'].sort());
   assert.equal(merged.library.owned.find(row => row.title === 'Bir').shelf, 'Mitoloji');
 });
+
+test('CSV reimport fills only missing covers and preserves the user’s shelf', () => {
+  const original = importOwned(blankLibrary(), [{ title: 'Kar', shelf: 'Roman' }]).next;
+  const row = { title: 'Kar', shelf: 'Yeni', cover: 'https://img.kitapyurdu.com/v1/getImage/fn:123/wi:100/wh:true' };
+  const result = importOwned(original, [row, row]);
+  assert.deepEqual([result.added, result.updated, result.skipped], [0, 1, 1]);
+  assert.deepEqual(result.next.owned[0], { ...original.owned[0], cover: row.cover });
+  assert.equal(original.owned[0].cover, '');
+});
