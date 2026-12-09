@@ -1,0 +1,323 @@
+import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
+import { searchBooks, searchEditions } from './catalog.js';
+
+const $ = id => document.getElementById(id);
+const storageKey = 'okuma-rafi-v1';
+const currentYear = today().slice(0, 4);
+const amount = new Intl.NumberFormat('tr-TR');
+const bookColors = ['#774942', '#58674f', '#53697a', '#765934', '#624e68', '#47615b'];
+let library = blankLibrary();
+let year = currentYear;
+let editing;
+let controller;
+let searchResults = [];
+let noticeTimer;
+let storageProblem = false;
+let storageRaw;
+try {
+  storageRaw = localStorage.getItem(storageKey);
+  if (storageRaw) library = readLibrary(JSON.parse(storageRaw));
+} catch { storageProblem = true; }
+
+function make(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function action(value, callback, className = 'quiet') {
+  const node = make('button', value, className);
+  node.type = 'button';
+  node.addEventListener('click', callback);
+  return node;
+}
+function notice(message) {
+  const node = $('notice');
+  node.textContent = message;
+  node.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { node.hidden = true; }, 5500);
+}
+function commit(next) {
+  try {
+    if (localStorage.getItem(storageKey) !== storageRaw) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
+    if (storageProblem) throw new Error('Kayıtlar açılamadı. Yedeğini yükleyerek geri dönebilirsin.');
+    const serialized = JSON.stringify(next);
+    localStorage.setItem(storageKey, serialized);
+    storageRaw = serialized;
+    library = next;
+  } catch (error) {
+    throw new Error(error.name === 'QuotaExceededError' ? 'Tarayıcıda kayıt için yer kalmadı.' : error.message);
+  }
+}
+
+function cover(book) {
+  const fallback = make('span', Array.from(book.title)[0]?.toLocaleUpperCase('tr-TR') || '·', 'cover');
+  fallback.setAttribute('aria-hidden', 'true');
+  if (!book.cover) return fallback;
+  const picture = make('img', '', 'cover');
+  picture.src = book.cover;
+  picture.alt = '';
+  picture.loading = 'lazy';
+  picture.width = 40;
+  picture.height = 55;
+  picture.referrerPolicy = 'no-referrer';
+  picture.addEventListener('error', () => picture.replaceWith(fallback), { once: true });
+  return picture;
+}
+function listRow(book, description, label, click) {
+  const item = make('li', '', 'book-row');
+  const copy = make('div', '', 'book-copy');
+  copy.append(make('strong', book.title));
+  if (description) copy.append(make('span', description, 'muted'));
+  const button = action(label, click);
+  button.setAttribute('aria-label', label + ' · ' + book.title);
+  item.append(cover(book), copy, button);
+  return item;
+}
+function render(animated) {
+  const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
+  for (const book of library.books) {
+    if (book.finishedOn) years.add(book.finishedOn.slice(0, 4));
+    for (const entry of book.log) years.add(entry.date.slice(0, 4));
+  }
+  $('year').replaceChildren(...[...years].sort().reverse().map(item => new Option(item, item)));
+  $('year').value = year;
+  const stats = yearStats(library, year);
+  $('count').textContent = amount.format(stats.finished.length);
+  $('pages-read').textContent = amount.format(stats.pages);
+  $('all-pages').textContent = 'Tüm yıllar · ' + amount.format(library.books.reduce((sum, book) => sum + lastPage(book), 0));
+  $('goal-value').textContent = stats.goal ? amount.format(stats.finished.length) + ' / ' + amount.format(stats.goal) : '—';
+  const meter = $('goal-progress');
+  meter.hidden = !stats.goal;
+  meter.max = stats.goal || 1;
+  meter.value = Math.min(stats.finished.length, stats.goal);
+  const finished = stats.finished.sort((a, b) => a.finishedOn.localeCompare(b.finishedOn));
+  $('empty-shelf').hidden = finished.length > 0;
+  $('shelf').replaceChildren(...finished.map((book, i) => {
+    const item = make('li');
+    const spine = action('', () => openEditor(book), 'spine' + (animated === book.id ? ' arriving' : ''));
+    spine.title = book.title;
+    spine.setAttribute('aria-label', book.title + ' · ' + (book.author || 'okudum'));
+    spine.style.setProperty('--spine-width', Math.min(46, 25 + Math.floor((book.pages || 180) / 24)) + 'px');
+    spine.style.setProperty('--spine-height', (120 + i % 4 * 8) + 'px');
+    spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
+    spine.append(make('span', book.title));
+    item.append(spine);
+    return item;
+  }));
+  const filter = $('filter').value;
+  const shown = library.books.filter(book => !filter || book.status === filter).slice().reverse();
+  $('empty-books').hidden = shown.length > 0;
+  $('empty-books').textContent = library.books.length ? 'Bu durumda kayıtlı kitap yok.' : 'Kitap ekleyerek okumalarını kaydetmeye başla.';
+  $('books').replaceChildren(...shown.map(book => {
+    const progress = book.pages ? amount.format(lastPage(book)) + ' / ' + amount.format(book.pages) + ' sayfa'
+      : lastPage(book) ? amount.format(lastPage(book)) + ' sayfa' : '';
+    return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '), 'Aç', () => openEditor(book));
+  }));
+}
+function resetSearch() {
+  controller?.abort();
+  controller = undefined;
+  $('results').replaceChildren();
+  $('search-status').textContent = 'Kitabı ara, ardından kendi baskını seç.';
+  $('search-back').hidden = true;
+}
+function showResults() {
+  $('search-back').hidden = true;
+  $('search-status').textContent = searchResults.length ? 'Baskıları görmek için kitabı seç.' : 'Kitap bulunamadı. Başka bir ad dene veya elle ekle.';
+  $('results').replaceChildren(...searchResults.map(book => listRow(book, book.author,
+    book.edition ? 'Seç' : 'Baskıları gör', () => book.edition ? openEditor(book) : openEditions(book))));
+}
+async function catalogRequest(label, run, then) {
+  controller?.abort();
+  const request = new AbortController();
+  controller = request;
+  $('results').replaceChildren();
+  $('search-status').textContent = label;
+  try {
+    const result = await run(request.signal);
+    if (controller === request && $('finder').open) then(result);
+  } catch (error) {
+    if (controller === request && !request.signal.aborted) {
+      $('search-status').textContent = error.message.startsWith('Kitap ') || error.message.startsWith('Katalog ')
+        ? error.message : 'Kataloğa ulaşılamadı. Yeniden deneyebilir veya elle ekleyebilirsin.';
+    }
+  }
+}
+function openEditions(book) {
+  $('search-back').hidden = false;
+  catalogRequest('Baskılar aranıyor…', signal => searchEditions(book, signal), editions => {
+    $('search-status').textContent = editions.length ? 'Yayınevi, ISBN veya sayfa sayısıyla kendi baskını seç.'
+      : 'Bu kitap için baskı bilgisi bulunamadı.';
+    const manual = listRow(book, 'Yayınevini ve sayfa sayısını istersen kendin girebilirsin.', 'Baskı seçmeden ekle',
+      () => openEditor(book));
+    $('results').replaceChildren(...editions.map(row => listRow(row,
+      [row.publisher, row.pages ? amount.format(row.pages) + ' sayfa' : 'Sayfa sayısı bilinmiyor', row.isbn].filter(Boolean).join(' · '),
+      'Bu baskıyı seç', () => openEditor(row))), manual);
+  });
+}
+function editorFields() {
+  const status = $('status').value;
+  const automatic = status === 'finished' && Number($('book-pages').value) > 0;
+  $('current-field').hidden = status === 'planned' || automatic;
+  $('current-page').disabled = $('current-field').hidden;
+  $('date-field').hidden = status === 'planned';
+  $('read-date').disabled = status === 'planned';
+  $('date-label').textContent = status === 'finished' ? 'Bitiş tarihi' : 'İlerleme tarihi';
+  $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
+    : status === 'planned' ? '' : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
+}
+function openEditor(book = {}) {
+  const existing = book.id ? book : null;
+  const match = !existing && book.key && library.books.find(row => row.key === book.key
+    || (book.isbn && row.isbn === book.isbn));
+  if (match) {
+    notice('Bu kitap zaten kitaplığında. Kaydını açtım.');
+    openEditor(match);
+    return;
+  }
+  if ($('finder').open) $('finder').close();
+  editing = book;
+  $('editor-title').textContent = existing ? 'Kitabı düzenle' : 'Kitap ekle';
+  $('book-title').value = book.title || '';
+  $('author').value = book.author || '';
+  $('publisher').value = book.publisher || '';
+  $('status').value = book.status || 'planned';
+  $('book-pages').value = book.pages ?? '';
+  $('current-page').value = existing ? lastPage(existing) : '';
+  $('read-date').max = today();
+  $('read-date').value = book.finishedOn || today();
+  $('delete-book').hidden = !existing;
+  $('book-error').hidden = true;
+  editorFields();
+  $('editor').showModal();
+}
+
+$('add').addEventListener('click', () => {
+  resetSearch();
+  searchResults = [];
+  $('query').value = '';
+  $('finder').showModal();
+  $('query').focus();
+});
+$('finder').addEventListener('close', () => controller?.abort());
+$('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const query = $('query').value.trim();
+  if (query.length < 2) return;
+  $('search-back').hidden = true;
+  catalogRequest('Açık katalog aranıyor…', signal => searchBooks(query, signal), results => {
+    searchResults = results;
+    showResults();
+  });
+});
+$('search-back').addEventListener('click', () => { controller?.abort(); showResults(); });
+$('manual').addEventListener('click', () => openEditor({ title: $('query').value.trim() }));
+$('status').addEventListener('change', editorFields);
+$('book-pages').addEventListener('input', editorFields);
+$('book-form').addEventListener('submit', event => {
+  event.preventDefault();
+  try {
+    const status = $('status').value;
+    const next = saveBook(library, { ...editing, title: $('book-title').value, author: $('author').value,
+      publisher: $('publisher').value, pages: $('book-pages').value, status,
+      current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
+    const book = next.books.at(-1);
+    const newSpine = status === 'finished' && editing.status !== 'finished';
+    commit(next);
+    if (newSpine) year = book.finishedOn.slice(0, 4);
+    $('editor').close();
+    render(newSpine ? book.id : '');
+    $('add').focus({ preventScroll: true });
+    notice(newSpine ? 'Kitap rafına eklendi.' : 'Kitap kaydedildi.');
+  } catch (error) {
+    $('book-error').textContent = error.message;
+    $('book-error').hidden = false;
+  }
+});
+$('delete-book').addEventListener('click', () => {
+  if (!confirm('Bu kitabı ve okuma ilerlemesini kaldırmak istiyor musun?')) return;
+  try {
+    commit({ ...library, books: library.books.filter(book => book.id !== editing.id) });
+    $('editor').close();
+    render();
+  } catch (error) {
+    $('book-error').textContent = error.message;
+    $('book-error').hidden = false;
+  }
+});
+$('year').addEventListener('change', event => { year = event.target.value; render(); $('year').focus(); });
+$('filter').addEventListener('change', () => render());
+$('goal-open').addEventListener('click', () => {
+  $('goal-title').textContent = year + ' okuma hedefi';
+  $('goal-input').value = library.goals[year] ?? '';
+  $('goal-clear').hidden = !library.goals[year];
+  $('goal-dialog').showModal();
+});
+function updateGoal(target) {
+  try {
+    const goals = { ...library.goals };
+    if (target) goals[year] = target;
+    else delete goals[year];
+    commit(readLibrary({ ...library, goals }));
+    $('goal-dialog').close();
+    render();
+    notice('Okuma hedefi güncellendi.');
+  } catch (error) { $('goal-dialog').close(); notice(error.message); }
+}
+$('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
+$('goal-clear').addEventListener('click', () => updateGoal(0));
+$('backup-open').addEventListener('click', () => $('backup').showModal());
+$('download').addEventListener('click', () => {
+  const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = make('a');
+  link.href = url;
+  link.download = 'nask-' + today() + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('restore').addEventListener('click', () => $('backup-file').click());
+$('backup-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 15_000_000) throw new Error('Yedek dosyası 15 MB sınırını aşıyor.');
+    const next = readLibrary(JSON.parse(await file.text()));
+    if ((storageProblem || library.books.length || Object.keys(library.goals).length)
+        && !confirm('Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?')) return;
+    const wasProblem = storageProblem;
+    try { storageProblem = false; commit(next); }
+    catch (error) { storageProblem = wasProblem; throw error; }
+    $('backup').close();
+    render();
+    notice('Kitaplık yedekten açıldı.');
+  } catch (error) { $('backup').close(); notice(error instanceof SyntaxError ? 'Yedek dosyası okunamadı.' : error.message); }
+});
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+try {
+  const theme = localStorage.getItem('okuma-rafi-tema');
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+} catch {}
+$('theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const theme = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark';
+  root.dataset.theme = theme;
+  try { localStorage.setItem('okuma-rafi-tema', theme); } catch {}
+});
+window.addEventListener('storage', event => {
+  if (event.key === storageKey && !document.querySelector('dialog[open]')) {
+    try {
+      library = event.newValue ? readLibrary(JSON.parse(event.newValue)) : blankLibrary();
+      storageRaw = event.newValue;
+      storageProblem = false;
+      render();
+    } catch { notice('Diğer sekmedeki kayıtlar okunamadı.'); }
+  }
+});
+render();
+if (storageProblem) notice('Kitaplık açılamadı. Yedekler bölümünden mevcut veriyi indirebilirsin.');

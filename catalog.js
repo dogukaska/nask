@@ -1,0 +1,54 @@
+const base = 'https://openlibrary.org';
+const covers = 'https://covers.openlibrary.org';
+const fields = 'key,title,author_name,cover_i';
+const memo = new Map();
+const cover = id => Number.isSafeInteger(id) && id > 0 ? covers + '/b/id/' + id + '-M.jpg?default=false' : '';
+
+async function lookup(path, signal) {
+  if (memo.has(path)) return memo.get(path);
+  const response = await fetch(base + path, { signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]) });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(response.status === 429 ? 'Katalog şu anda yoğun. Biraz sonra yeniden ara.'
+    : 'Kitap kataloğuna ulaşılamadı. Yeniden deneyebilir veya elle ekleyebilirsin.');
+  const result = await response.json();
+  if (memo.size >= 45) memo.delete(memo.keys().next().value);
+  memo.set(path, result);
+  return result;
+}
+
+function edition(row, book) {
+  return {
+    ...book, title: row.title || book.title, edition: row.key || '', publisher: row.publishers?.[0] || '',
+    isbn: row.isbn_13?.[0] || row.isbn_10?.[0] || '', pages: Number.isSafeInteger(row.number_of_pages)
+      && row.number_of_pages > 0 && row.number_of_pages <= 100000 ? row.number_of_pages : null,
+    cover: cover(row.covers?.find(id => id > 0)) || book.cover,
+  };
+}
+
+export async function searchBooks(input, signal) {
+  const isbn = input.replace(/[\s-]/g, '');
+  if (/^(?:\d{13}|\d{9}[0-9xX])$/.test(isbn)) {
+    const row = await lookup('/isbn/' + isbn + '.json', signal);
+    if (!row) return [];
+    const key = row.works?.[0]?.key || '';
+    const work = /^\/works\/OL\d+W$/.test(key) ? await lookup('/search.json?'
+      + new URLSearchParams({ q: 'key:' + key, fields, limit: 1 }), signal).catch(error => {
+        if (signal.aborted) throw error;
+        return null;
+      }) : null;
+    return [edition(row, { key, title: row.title, author: work?.docs?.[0]?.author_name?.join(', ') || '', cover: '' })];
+  }
+  const params = new URLSearchParams({ q: input, fields, limit: 12, lang: 'tr' });
+  const result = await lookup('/search.json?' + params, signal);
+  return result?.docs?.filter(row => /^\/works\/OL\d+W$/.test(row.key) && row.title).map(row => ({
+    key: row.key, title: row.title, author: row.author_name?.join(', ') || '', cover: cover(row.cover_i),
+  })) ?? [];
+}
+
+export async function searchEditions(book, signal) {
+  const result = await lookup(book.key + '/editions.json?limit=50', signal);
+  return (result?.entries ?? []).filter(row => row.title)
+    .sort((a, b) => Number(b.languages?.some(x => x.key === '/languages/tur') ?? false)
+      - Number(a.languages?.some(x => x.key === '/languages/tur') ?? false))
+    .map(row => edition(row, book));
+}

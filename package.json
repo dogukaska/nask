@@ -1,0 +1,9 @@
+{
+  "name": "nask",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-isolation=none",
+    "start": "python3 -m http.server 3211 --bind 127.0.0.1"
+  }
+}

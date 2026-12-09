@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4efe6">
+  <meta name="description" content="Kişisel okuma rafın. Kitap bul, okuduğun sayfaları kaydet ve yıllık hedefini takip et.">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>Nask · Okuma Rafı</title>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="brand" href="./"><img src="./icon.svg" alt="" width="33" height="33"><span>Nask</span></a>
+    <div class="top-actions">
+      <button type="button" id="theme" class="quiet" aria-label="Temayı değiştir">Tema</button>
+      <button type="button" id="backup-open" class="quiet">Yedekler</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="main-title">
+      <div><h1 id="main-title">Kitaplığım</h1><p>Okudukların, yarım kalanlar ve sıradaki kitapların.</p></div>
+      <button class="primary" id="add" type="button">＋ Kitap ekle</button>
+    </section>
+
+    <section class="shelf-section" aria-label="Okuduğum kitapların rafı">
+      <div class="shelf-heading">
+        <h2>Okuduğum kitaplar</h2>
+        <label class="year-field"><span class="sr-only">Raf yılı</span><select id="year"></select></label>
+      </div>
+      <div class="wood"><ul class="shelf" id="shelf"></ul>
+        <p id="empty-shelf">Bitirdiğin kitaplar burada yerini alır.</p>
+      </div>
+    </section>
+
+    <section class="summary" aria-label="Seçilen yılın okuma özeti">
+      <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong></div>
+      <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span></div>
+      <div class="metric goal">
+        <div><span>Yıllık hedef</span><strong id="goal-value">—</strong></div>
+        <button class="quiet" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle">Düzenle</button>
+        <progress id="goal-progress" aria-label="Yıllık kitap hedefi" hidden></progress>
+      </div>
+    </section>
+
+    <section class="library" aria-labelledby="library-title">
+      <div class="library-heading"><h2 id="library-title">Tüm kitaplar</h2>
+        <label><span class="sr-only">Okuma durumuna göre filtrele</span><select id="filter"><option value="">Tüm durumlar</option><option value="reading">Okuyorum</option><option value="planned">Okuyacağım</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
+      </div>
+      <ul id="books"></ul>
+      <p id="empty-books" class="muted"></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="https://dogukaska.github.io/">Dijital Çakı</a><span>·</span><a href="https://openlibrary.org/">Open Library</a></footer>
+  <dialog id="finder" aria-labelledby="finder-title">
+    <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="search-form" class="search-form">
+      <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off"></label>
+      <button type="submit" class="primary">Ara</button>
+    </form>
+    <p id="search-status" class="muted" role="status">Kitabı ara, ardından kendi baskını seç.</p>
+    <ul id="results"></ul>
+    <div class="actions"><button type="button" class="quiet" id="search-back" hidden>Sonuçlara dön</button><button type="button" class="quiet" id="manual">Elle ekle</button></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="dialog-heading"><h2 id="editor-title">Kitap ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="book-form">
+      <label class="field">Kitap adı<input id="book-title" required maxlength="250"></label>
+      <label class="field">Yazar<input id="author" maxlength="200"></label>
+      <label class="field">Yayınevi<input id="publisher" maxlength="160"></label>
+      <div class="fields">
+        <label class="field">Toplam sayfa<input id="book-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
+        <label class="field">Okuma durumu<select id="status"><option value="planned">Okuyacağım</option><option value="reading">Okuyorum</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
+      </div>
+      <div class="fields">
+        <label class="field" id="current-field">Okuduğum sayfa<input id="current-page" type="number" inputmode="numeric" min="0" max="100000"></label>
+        <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
+      </div>
+      <p class="muted" id="book-hint"></p>
+      <p class="error" id="book-error" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="goal-dialog" aria-labelledby="goal-title">
+    <div class="dialog-heading"><h2 id="goal-title">Yıllık hedef</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="goal-form">
+      <label class="field">Bu yıl kaç kitap okuyacaksın?<input id="goal-input" type="number" min="1" max="999" inputmode="numeric" required></label>
+      <div class="actions"><button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="backup" aria-labelledby="backup-title">
+    <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <p class="muted">Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.</p>
+    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
+  </dialog>
+  <p id="notice" role="status" hidden></p>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
