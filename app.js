@@ -5,7 +5,7 @@ import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=4
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js?v=3';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=2';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=3';
 import { readAccountCache, writeAccountCache } from './account-cache.js';
 
 import { bindShelf } from './shelf.js';
@@ -490,34 +490,6 @@ $('backup-open').addEventListener('click', () => {
   closeUserMenu();
   $('backup').showModal();
 });
-$('update-reading-covers').addEventListener('click', async event => {
-  const button = event.currentTarget;
-  const targetKey = storageKey;
-  const pending = library.books.filter(book => !book.cover || unavailableCovers.get(book.id) === book.cover);
-  closeUserMenu();
-  if (!pending.length) { notice('Aranacak eksik kapak yok.'); return; }
-  button.disabled = true;
-  notice(amount.format(pending.length) + ' kitap için kapak aranıyor…');
-  try {
-    const matches = await findReadingCovers(pending.map(book => ({ ...book, cover: '' })),
-      AbortSignal.timeout(45_000), { moreSources: true });
-    if (storageKey !== targetKey) return;
-    const originals = new Map(pending.map(book => [book.id, book.cover]));
-    let updated = 0;
-    const books = library.books.map(book => {
-      const cover = safeCover(matches.get(book.id));
-      if (!cover || cover === book.cover || originals.get(book.id) !== book.cover) return book;
-      updated++;
-      return { ...book, cover };
-    });
-    if (updated) {
-      commit({ ...library, books });
-      render();
-    }
-    notice(updated ? updated + ' kitap için yeni kapak eklendi.' : 'Yeni kapak eşleşmesi bulunamadı.');
-  } catch (error) { notice(error.message); }
-  finally { button.disabled = false; }
-});
 $('download').addEventListener('click', () => {
   const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -587,7 +559,8 @@ $('reading-import-save').addEventListener('click', async () => {
   $('reading-import-error').hidden = true;
   $('reading-import-progress').hidden = false;
   try {
-    const covers = await findReadingCovers(pending.books, AbortSignal.any([request.signal, AbortSignal.timeout(18_000)]));
+    const covers = await findReadingCovers(pending.books, AbortSignal.any([request.signal, AbortSignal.timeout(18_000)]),
+      { moreSources: true });
     if (request.signal.aborted || pending.targetKey !== storageKey || !$('reading-import').open) return;
     const books = pending.books.map(book => covers.has(book.id) ? { ...book, cover: covers.get(book.id) } : book);
     const { next, added, updated, skipped } = importReadingBooks(library, books);

@@ -1,4 +1,4 @@
-import { canonicalIsbn } from './inventory-model.js';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=2';
 import { readLibrary, today, validDate } from './model.js?v=3';
 import { readCsvRecords } from './owned-csv.js?v=2';
 
@@ -37,17 +37,20 @@ export function readReadingCsv(source, maxDate = today()) {
       const title = get(cells, 'Title');
       if (!/^\d{1,20}$/.test(id) || !title) throw new Error('Kitap adı veya 1000Kitap kimliği eksik.');
       const isbn = importedIsbn(get(cells, 'ISBN'));
+      const rawCover = get(cells, 'Cover');
+      const suppliedCover = safeCover(rawCover);
+      if (rawCover && !suppliedCover) errors.push(line + '. satır: Kapak adresi desteklenmiyor.');
       const readings = JSON.parse(get(cells, 'Readings') || '[]');
       if (!Array.isArray(readings) || readings.some(row => !Array.isArray(row))) {
         throw new Error('Okuma kayıtları geçersiz.');
       }
-      rows.push({ id, title, author: get(cells, 'Author'), isbn, readings, line });
+      rows.push({ id, title, author: get(cells, 'Author'), isbn, readings, line, suppliedCover });
     } catch (error) {
       errors.push(line + '. satır: ' + error.message);
     }
   }
   const books = [];
-  for (const { id, title, author, isbn, readings, line } of rows) {
+  for (const { id, title, author, isbn, readings, line, suppliedCover } of rows) {
     const relevant = readings.filter(([status]) => status === 1 || status === 3);
     const events = relevant.map(([status, , date]) => ({ status, date: typeof date === 'string' ? date.slice(0, 10) : '' }));
     if (events.some(({ date }) => !validDate(date) || date <= '1970-01-01' || date > maxDate)) {
@@ -61,7 +64,8 @@ export function readReadingCsv(source, maxDate = today()) {
     if (!finishedOn && !pausedOn && !readTwice) continue;
     const finished = readTwice || Boolean(finishedOn && (!pausedOn || finishedOn >= pausedOn));
     books.push({ id: '1000kitap-' + id, title, author, isbn, pages: null, log: [],
-      cover: isbn ? 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false' : '',
+      cover: suppliedCover || (isbn ? 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false' : ''),
+      suppliedCover: Boolean(suppliedCover),
       status: finished ? 'finished' : 'paused', finishedOn: finished ? finishedOn : '',
       readTwice, firstFinishedOn: finishes.length > 1 ? finishes[0] : '', pausedOn });
   }
@@ -89,6 +93,10 @@ export function importReadingBooks(library, books) {
       const existing = next[index];
       const patch = {};
       if (!existing.cover && book.cover) patch.cover = book.cover;
+      if (book.suppliedCover && existing.id === book.id && existing.cover !== book.cover
+          && /^https:\/\/covers\.openlibrary\.org\/b\/isbn\//.test(existing.cover)) {
+        patch.cover = book.cover;
+      }
       if (existing.status === 'finished' && book.readTwice && !existing.readTwice) patch.readTwice = true;
       if (existing.status === 'finished' && !existing.firstFinishedOn && book.firstFinishedOn
           && book.firstFinishedOn <= existing.finishedOn) patch.firstFinishedOn = book.firstFinishedOn;

@@ -62,3 +62,14 @@ test('a reread can be edited without inventing a finish date and appears on both
   assert.equal(yearStats(dated, '2024').finished.length, 1);
   assert.equal(yearStats(dated, '2025').finished.length, 1);
 });
+
+test('an explicit catalog cover updates the same imported record without modifying its reading history', () => {
+  const record = row(1, 'Kitap', '9780306406157', [event(1, '2025-04-02')]);
+  const { books } = readReadingCsv(csv([record]));
+  const { next: original } = importReadingBooks(blankLibrary(), books);
+  const url = 'https://img.kitapyurdu.com/v1/getImage/fn:123/wi:150/wh:1';
+  const enriched = csv([record]).replace('"Collection"\r\n', '"Collection","Cover"\r\n') + ',"' + url + '"';
+  const result = importReadingBooks(original, readReadingCsv(enriched).books);
+  assert.equal(result.updated, 1);
+  assert.deepEqual(result.next.books[0], { ...original.books[0], cover: url });
+});
