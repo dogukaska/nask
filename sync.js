@@ -1,0 +1,136 @@
+import { blankLibrary, readLibrary } from './model.js';
+
+const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+
+export function mergeLibraries(base, local, remote, decisions = new Map()) {
+  const conflicts = [];
+  function choose(localRecord, remoteRecord, prior, label, id) {
+    if (same(localRecord, remoteRecord) || same(remoteRecord, prior)) return localRecord;
+    if (same(localRecord, prior)) return remoteRecord;
+    const key = JSON.stringify([id, prior, localRecord, remoteRecord]);
+    const decision = decisions.get(key);
+    if (decision === 'cloud') return remoteRecord;
+    if (!decision) conflicts.push({ key, label });
+    return localRecord;
+  }
+
+  const baseBooks = new Map(base.books.map(book => [book.id, book]));
+  const localBooks = new Map(local.books.map(book => [book.id, book]));
+  const remoteBooks = new Map(remote.books.map(book => [book.id, book]));
+  const order = same(base.books, remote.books)
+    ? [...localBooks.keys(), ...remoteBooks.keys()]
+    : [...remoteBooks.keys(), ...localBooks.keys()];
+  const books = [];
+  for (const id of new Set(order)) {
+    const here = localBooks.get(id), there = remoteBooks.get(id);
+    const book = choose(here, there, baseBooks.get(id), (here ?? there).title, ['book', id]);
+    if (book) books.push(book);
+  }
+
+  const goals = {};
+  for (const year of new Set([...Object.keys(remote.goals), ...Object.keys(local.goals)])) {
+    const goal = choose(local.goals[year], remote.goals[year], base.goals[year], year + ' okuma hedefi', ['goal', year]);
+    if (goal !== undefined) goals[year] = goal;
+  }
+  return { library: readLibrary({ version: 1, books, goals }), conflicts };
+}
+
+class SyncUnavailable extends Error {}
+function checked(result) {
+  if (['42P01', 'PGRST205', '42501'].includes(result.error?.code)) throw new SyncUnavailable();
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+export function createSync({ read, store, ready, report, showConflicts }) {
+  let account;
+  let controller;
+  let queued = false;
+  let conflicts = [];
+  const decisions = new Map();
+
+  async function request() {
+    if (!account || controller || !queued || !ready() || navigator.onLine === false) return;
+    queued = false;
+    const active = account;
+    const current = controller = new AbortController();
+    const { signal } = current;
+    const timeout = setTimeout(() => current.abort(), 20_000);
+    const table = () => active.client.from('nask_libraries');
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const row = checked(await table().select('revision,library')
+          .eq('user_id', active.id).abortSignal(signal).maybeSingle());
+        signal.throwIfAborted();
+        if (!ready()) { queued = true; return; }
+        const snapshot = read();
+        const remote = row ? readLibrary(row.library) : snapshot.base;
+        const merged = mergeLibraries(snapshot.base, snapshot.library, remote, decisions);
+        conflicts = merged.conflicts;
+        showConflicts(conflicts);
+        if (conflicts.length) {
+          report('Bazı kayıtlar iki cihazda da değişti.');
+          return;
+        }
+        if (!store(snapshot, merged.library, remote)) continue;
+        if (row ? same(merged.library, remote) : same(merged.library, blankLibrary())) {
+          decisions.clear();
+          report('Kayıtlar hesabınla eşitlendi.');
+          return;
+        }
+
+        const revision = crypto.randomUUID();
+        const result = await (row
+          ? table().update({ revision, library: merged.library })
+            .eq('user_id', active.id).eq('revision', row.revision)
+          : table().insert({ user_id: active.id, revision, library: merged.library }))
+          .select('revision').abortSignal(signal).maybeSingle();
+        signal.throwIfAborted();
+        if (result.error?.code === '23505' || !checked(result)) continue;
+
+        const latest = read();
+        if (!same(latest.base, remote) || !store(latest, latest.library, merged.library)) continue;
+        if (!same(latest.library, merged.library)) { queued = true; return; }
+        decisions.clear();
+        report('Kayıtlar hesabınla eşitlendi.');
+        return;
+      }
+      report('Diğer cihazda kayıt değişti. Eşitleme yeniden denenecek.');
+    } catch (error) {
+      if (account !== active) return;
+      report(error instanceof SyncUnavailable ? 'Bulut eşitleme henüz hazır değil.'
+        : 'Eşitleme bekliyor. Bu cihazdaki kayıtların güvende.');
+    } finally {
+      clearTimeout(timeout);
+      if (controller === current) {
+        controller = undefined;
+        if (queued) void request();
+      }
+    }
+  }
+
+  return {
+    connect(id, client) {
+      controller?.abort();
+      controller = undefined;
+      account = id ? { id, client } : undefined;
+      queued = false;
+      conflicts = [];
+      decisions.clear();
+      showConflicts(conflicts);
+      report(id ? 'Kayıtlar eşitleme bekliyor…' : 'Kayıtlar bu cihazda saklanır.');
+      queued = Boolean(account);
+      setTimeout(request, 0);
+    },
+    refresh(changed = false) {
+      if (!account) return;
+      if (changed || navigator.onLine === false) report('Kayıtlar eşitleme bekliyor…');
+      queued = true;
+      void request();
+    },
+    resolve(choice) {
+      for (const { key } of conflicts) decisions.set(key, choice);
+      this.refresh(true);
+    },
+  };
+}

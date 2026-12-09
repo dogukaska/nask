@@ -41,7 +41,7 @@
         <button class="user-grip" type="button" aria-label="Menüyü kapat"></button>
         <div class="user-identity">
           <span class="user-avatar" data-dc-portrait aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span>
-          <div><p class="user-name">Nask</p><p class="user-sync">Kayıtlar bu cihazda saklanır.</p></div>
+          <div><p class="user-name">Nask</p><p class="user-sync" id="sync-status" role="status">Kayıtlar bu cihazda saklanır.</p></div>
         </div>
         <div id="account-guest">
           <a class="user-action" href="/hesap/"><svg class="icon" aria-hidden="true"><use href="#i-sign-in"/></svg> Giriş yap</a>
@@ -51,6 +51,8 @@
           <a class="user-action" href="/hesap/"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Hesabı düzenle</a>
           <button id="account-sign-out" class="user-action danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sign-out"/></svg> Çıkış yap</button>
         </div>
+        <button id="sync-copy-guest" class="user-action" type="button" hidden>Misafir kayıtlarını hesaba ekle</button>
+        <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
         <div class="user-theme" role="group" aria-label="Tema">
@@ -157,10 +159,16 @@
   </dialog>
   <dialog id="backup" aria-labelledby="backup-title">
     <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <p class="muted">Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.</p>
+    <p id="backup-info" class="muted">Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.</p>
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
+  <dialog id="sync-conflict" aria-labelledby="sync-conflict-title">
+    <div class="dialog-heading"><h2 id="sync-conflict-title">Eşitleme farkları</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <p class="muted">Her iki cihazda değişen bu kayıtlar için hangi sürümün kalacağını seç.</p>
+    <ul id="sync-conflict-list"></ul>
+    <div class="actions"><button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button><button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button></div>
+  </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=10"></script>
+  <script type="module" src="./app.js?v=11"></script>
 </body>
 </html>

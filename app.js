@@ -1,15 +1,18 @@
 import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
 import { searchBooks, searchEditions } from './catalog.js?v=2';
 import { setupUserMenu } from './user-menu.js';
-import { setupAccount } from './account.js';
+import { setupAccount } from './account.js?v=2';
+import { createSync } from './sync.js';
 
 const $ = id => document.getElementById(id);
-const storageKey = 'okuma-rafi-v1';
+const guestKey = 'okuma-rafi-v1';
+let storageKey = guestKey;
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
 const bookColors = ['#536d79', '#657076', '#74624e', '#625f75', '#7b5f53', '#4e6866'];
 const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
+let base = blankLibrary();
 let year = currentYear;
 let editing;
 let controller;
@@ -19,10 +22,43 @@ let storageProblem = false;
 let storageRaw;
 let statusFilter = 'reading';
 let pendingSpine;
-try {
-  storageRaw = localStorage.getItem(storageKey);
-  if (storageRaw) library = readLibrary(JSON.parse(storageRaw));
-} catch { storageProblem = true; }
+function loadStorage() {
+  storageRaw = undefined;
+  storageProblem = false;
+  library = blankLibrary();
+  base = blankLibrary();
+  try {
+    storageRaw = localStorage.getItem(storageKey);
+    if (storageRaw) {
+      const data = JSON.parse(storageRaw);
+      if (storageKey === guestKey) library = readLibrary(data);
+      else {
+        const next = readLibrary(data.library);
+        base = readLibrary(data.base);
+        library = next;
+      }
+    }
+  } catch { storageProblem = true; }
+}
+loadStorage();
+
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'sync-conflict'];
+const sync = createSync({
+  read: () => ({ raw: storageRaw, library, base }),
+  store(snapshot, next, remote) {
+    if (snapshot.raw !== storageRaw || localStorage.getItem(storageKey) !== storageRaw) return false;
+    const changed = JSON.stringify(next) !== JSON.stringify(library);
+    writeLibrary(next, remote);
+    if (changed) render();
+    return true;
+  },
+  ready: () => !storageProblem && !editDialogs.some(id => $(id).open),
+  report: message => { $('sync-status').textContent = message; },
+  showConflicts(conflicts) {
+    $('sync-review').hidden = !conflicts.length;
+    $('sync-conflict-list').replaceChildren(...conflicts.map(({ label }) => make('li', label)));
+  },
+});
 
 function make(tag, value, className) {
   const node = document.createElement(tag);
@@ -43,14 +79,19 @@ function notice(message) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { node.hidden = true; }, 5500);
 }
+function writeLibrary(next, remote = base) {
+  const serialized = JSON.stringify(storageKey === guestKey ? next : { library: next, base: remote });
+  if (serialized !== storageRaw) localStorage.setItem(storageKey, serialized);
+  storageRaw = serialized;
+  library = next;
+  base = remote;
+}
 function commit(next) {
   try {
     if (localStorage.getItem(storageKey) !== storageRaw) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
     if (storageProblem) throw new Error('Kayıtlar açılamadı. Yedeğini yükleyerek geri dönebilirsin.');
-    const serialized = JSON.stringify(next);
-    localStorage.setItem(storageKey, serialized);
-    storageRaw = serialized;
-    library = next;
+    writeLibrary(next);
+    sync.refresh(true);
   } catch (error) {
     throw new Error(error.name === 'QuotaExceededError' ? 'Tarayıcıda kayıt için yer kalmadı.' : error.message);
   }
@@ -384,11 +425,15 @@ $('backup-file').addEventListener('change', async event => {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file) return;
+  const targetKey = storageKey;
   try {
     if (file.size > 15_000_000) throw new Error('Yedek dosyası 15 MB sınırını aşıyor.');
     const next = readLibrary(JSON.parse(await file.text()));
+    if (targetKey !== storageKey) return;
     if ((storageProblem || library.books.length || Object.keys(library.goals).length)
-        && !confirm('Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?')) return;
+        && !confirm(storageKey === guestKey
+          ? 'Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?'
+          : 'Hesabındaki kitaplık seçtiğin yedekle değiştirilecek ve bu değişiklik diğer cihazlarına yansıyacak. Devam edilsin mi?')) return;
     const wasProblem = storageProblem;
     try { storageProblem = false; commit(next); }
     catch (error) { storageProblem = wasProblem; throw error; }
@@ -427,17 +472,75 @@ for (const button of themeButtons) {
     try { localStorage.setItem('okuma-rafi-tema', theme); } catch {}
   });
 }
-window.addEventListener('storage', event => {
-  if (event.key === storageKey && !document.querySelector('dialog[open]')) {
-    try {
-      library = event.newValue ? readLibrary(JSON.parse(event.newValue)) : blankLibrary();
-      storageRaw = event.newValue;
-      storageProblem = false;
-      render();
-    } catch { notice('Diğer sekmedeki kayıtlar okunamadı.'); }
-  }
+function readGuestLibrary() {
+  try { return readLibrary(JSON.parse(localStorage.getItem(guestKey))); }
+  catch { return blankLibrary(); }
+}
+function updateGuestOffer() {
+  const guest = readGuestLibrary();
+  $('sync-copy-guest').hidden = storageKey === guestKey || !guest.books.length && !Object.keys(guest.goals).length;
+}
+$('sync-copy-guest').addEventListener('click', () => {
+  if (storageKey === guestKey) return;
+  const guest = readGuestLibrary();
+  if (!confirm('Bu cihazdaki misafir kayıtları hesabına eklenecek. Hesabında zaten bulunan kayıtlar korunacak. Devam edilsin mi?')) return;
+  try {
+    const ids = new Set(library.books.map(book => book.id));
+    commit(readLibrary({
+      ...library,
+      books: [...library.books, ...guest.books.filter(book => !ids.has(book.id))],
+      goals: { ...guest.goals, ...library.goals },
+    }));
+    closeUserMenu();
+    render();
+    notice('Misafir kayıtları hesabına eklendi.');
+  } catch (error) { notice(error.message); }
 });
+$('sync-review').addEventListener('click', () => {
+  closeUserMenu();
+  $('sync-conflict').showModal();
+});
+for (const button of document.querySelectorAll('[data-sync-choice]')) {
+  button.addEventListener('click', () => {
+    $('sync-conflict').close();
+    sync.resolve(button.dataset.syncChoice);
+  });
+}
+function refreshLocal() {
+  if (editDialogs.some(id => $(id).open)) return;
+  try {
+    if (localStorage.getItem(storageKey) === storageRaw) return;
+    loadStorage();
+    render();
+    if (storageProblem) notice('Bu cihazdaki kayıtlar okunamadı.');
+  } catch { notice('Bu cihazdaki kayıtlar okunamadı.'); }
+}
+function refreshSync() {
+  refreshLocal();
+  sync.refresh();
+}
+for (const id of editDialogs) $(id).addEventListener('close', refreshSync);
+window.addEventListener('storage', event => {
+  if (event.key === guestKey) updateGuestOffer();
+  if (event.key === storageKey) refreshSync();
+});
+for (const event of ['pageshow', 'focus', 'online', 'offline']) window.addEventListener(event, refreshSync);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSync(); });
+setInterval(() => { if (!document.hidden) refreshSync(); }, 20_000);
+
 render();
-setupAccount({ notice, closeUserMenu });
+setupAccount({ notice, closeUserMenu, onSession(id, client) {
+  const nextKey = id ? guestKey + ':account:' + id : guestKey;
+  if (nextKey === storageKey) return;
+  for (const dialog of editDialogs) $(dialog).close();
+  storageKey = nextKey;
+  loadStorage();
+  render();
+  updateGuestOffer();
+  $('backup-info').textContent = id
+    ? 'Kitapların ve ilerlemen hesabınla eşitlenir. Ayrıca JSON yedeği indirebilirsin.'
+    : 'Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.';
+  sync.connect(id, client);
+} });
 import('/hesap/portrait.js?v=1').then(({ bindPortraits }) => bindPortraits(document.querySelectorAll('[data-dc-portrait]'))).catch(() => {});
 if (storageProblem) notice('Kitaplık açılamadı. Yedekler bölümünden mevcut veriyi indirebilirsin.');

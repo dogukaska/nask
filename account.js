@@ -1,4 +1,4 @@
-export async function setupAccount({ notice, closeUserMenu }) {
+export async function setupAccount({ notice, closeUserMenu, onSession }) {
   const name = document.querySelector('.user-name');
   const guestActions = document.getElementById('account-guest');
   const member = document.getElementById('account-member');
@@ -7,13 +7,15 @@ export async function setupAccount({ notice, closeUserMenu }) {
   let ready = false;
   let userId;
 
-  function render(session) {
+  function render(session, client) {
     const user = session?.user;
+    const previous = userId;
     userId = user?.id;
     const alias = user?.user_metadata?.display_name ?? user?.user_metadata?.name;
     name.textContent = typeof alias === 'string' && alias.trim() ? alias.trim() : user?.email || 'Nask';
     guestActions.hidden = Boolean(user);
     member.hidden = !user;
+    if (userId !== previous) onSession(userId, client);
   }
 
   try {
@@ -25,9 +27,9 @@ export async function setupAccount({ notice, closeUserMenu }) {
         const client = await connect();
         if (!client) return;
         const subscription = client.auth.onAuthStateChange((event, session) => {
-          if (event !== 'INITIAL_SESSION' || !ready) render(session);
+          if (event !== 'INITIAL_SESSION' || !ready) render(session, client);
         }).data.subscription;
-        try { render(await currentSession()); }
+        try { render(await currentSession(), client); }
         catch (error) { subscription.unsubscribe(); throw error; }
         ready = true;
         signOut.addEventListener('click', async () => {
