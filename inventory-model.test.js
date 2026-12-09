@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { blankLibrary, readLibrary, saveBook } from './model.js';
+import { importOwned } from './inventory-model.js';
+import { mergeLibraries } from './sync.js';
+
+test('physical books and shelves survive backups independently of reading status', () => {
+  const library = readLibrary({ version: 1, books: [], goals: {} });
+  const result = importOwned(library, [{ title: 'Kar', isbn: '0-306-40615-2', shelf: 'Roman' },
+    { title: 'Kar', isbn: '9780306406157', shelf: 'Öykü' }]);
+  assert.deepEqual([result.added, result.skipped], [1, 1]);
+  const owned = saveBook(result.next, { title: 'Kar', status: 'planned', date: '2020-04-04' });
+  assert.deepEqual(readLibrary(JSON.parse(JSON.stringify(owned))), owned);
+  assert.deepEqual(owned.shelves, ['Roman']);
+  assert.equal(owned.books.length, 1);
+  assert.equal(owned.owned.length, 1);
+  assert.throws(() => importOwned(owned, [{ title: 'A' }, { title: 'B', isbn: '9780306406156' }]), /ISBN/);
+  assert.equal(owned.owned.length, 1);
+});
+
+test('sync merges physical records, empty shelves and independent shelf assignments', () => {
+  const base = importOwned(blankLibrary(), [{ title: 'Bir' }]).next;
+  const local = { ...base, shelves: ['Mitoloji'], owned: [{ ...base.owned[0], shelf: 'Mitoloji' }] };
+  const remote = { ...importOwned(base, [{ title: 'İki', shelf: 'Roman' }]).next, shelves: ['Roman', 'Öykü'] };
+  const merged = mergeLibraries(base, local, remote);
+  assert.deepEqual(merged.conflicts, []);
+  assert.equal(merged.library.owned.length, 2);
+  assert.deepEqual(merged.library.shelves.sort(), ['Mitoloji', 'Roman', 'Öykü'].sort());
+  assert.equal(merged.library.owned.find(row => row.title === 'Bir').shelf, 'Mitoloji');
+});

@@ -31,3 +31,14 @@ test('missing edition page count is not guessed and future reading dates are rej
   assert.throws(() => saveBook(lib, { ...lib.books[0], date: '2026-12-10' }, end), /geçmiş/);
   assert.deepEqual(readLibrary(JSON.parse(JSON.stringify(lib))), lib);
 });
+
+test('edited books keep their shelf position only within the same year', () => {
+  let lib = saveBook(blankLibrary(), { title: 'Deneme', status: 'finished', pages: 120, date: '2025-12-28' }, end);
+  lib.books[0].shelfIndex = 2;
+  lib = readLibrary(JSON.parse(JSON.stringify(lib)));
+  assert.equal(lib.books[0].shelfIndex, 2);
+  lib = saveBook(lib, { ...lib.books[0], title: 'Denemeler', date: '2025-12-29' }, end);
+  assert.equal(lib.books[0].shelfIndex, 2);
+  lib = saveBook(lib, { ...lib.books[0], date: '2026-01-03' }, end);
+  assert.equal(lib.books[0].shelfIndex, undefined);
+});

@@ -206,6 +206,9 @@ dialog::backdrop { background: #1c1915a6; }
 .dialog-heading { margin-bottom: 13px; }
 .field { display: grid; min-width: 0; gap: 4px; font-size: .87rem; }
 .field :is(input,select) { width: 100%; }
+#date-field { inline-size: min(100%, 10.5rem); align-self: end; }
+#read-date { block-size: 42px; min-inline-size: 0; padding-block: 0; }
+#read-date::-webkit-date-and-time-value { text-align: start; }
 @media (max-width: 639px), (pointer: coarse) {
   /* iOS may zoom when a form control uses text smaller than 16px. */
   .field :is(input, select) { font-size: max(1rem, 16px); }
