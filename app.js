@@ -6,7 +6,7 @@ import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js?v=5';
 import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=6';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=3';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=4';
 
 import { bindShelf } from './shelf.js';
 
