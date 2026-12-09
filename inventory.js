@@ -1,6 +1,6 @@
-import { canonicalIsbn, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=7';
-import { searchBookCatalogs } from './catalog.js?v=9';
-import { bindOwnedCsv } from './owned-csv.js?v=6';
+import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=8';
+import { searchBookCatalogs } from './catalog.js?v=10';
+import { bindOwnedCsv } from './owned-csv.js?v=7';
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 
 const $ = id => document.getElementById(id);
@@ -31,6 +31,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       ...names.map(name => new Option(name, ':' + name)));
     selector.value = filter;
     $('shelf-names').replaceChildren(...names.map(name => new Option(name, name)));
+    $('manage-shelves').disabled = !names.length;
     renderBooks();
   }
   function rowFor(book) {
@@ -180,6 +181,61 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       $('shelf-editor').close();
       render();
     } catch (error) { showError('shelf-error', error.message); }
+  });
+  const sourceShelf = $('manage-shelf-source');
+  const shelfMode = $('manage-shelf-mode');
+  const renamedShelf = $('manage-shelf-name');
+  const mergedShelf = $('manage-shelf-target');
+  const saveShelf = $('manage-shelf-save');
+  const isMerge = () => shelfMode.value === 'merge';
+  function showShelfMode() {
+    const merge = isMerge();
+    renamedShelf.closest('label').hidden = renamedShelf.disabled = merge;
+    mergedShelf.closest('label').hidden = mergedShelf.disabled = !merge;
+    saveShelf.textContent = merge ? 'Rafları birleştir' : 'Adı kaydet';
+    $('manage-shelf-error').hidden = true;
+    showShelfSummary();
+  }
+  function showShelfSummary() {
+    const count = getLibrary().owned.filter(book => book.shelf === sourceShelf.value).length;
+    const label = count.toLocaleString('tr') + ' kitap';
+    $('manage-shelf-summary').textContent = isMerge() && mergedShelf.value
+      ? label + ' seçtiğin hedef rafa taşınır.' : 'Bu rafta ' + label + ' var.';
+  }
+  function showShelfSource() {
+    renamedShelf.value = sourceShelf.value;
+    const names = getLibrary().shelves.filter(shelf => shelf !== sourceShelf.value).sort(byName);
+    mergedShelf.replaceChildren(new Option('Hedef rafı seç', ''), ...names.map(name => new Option(name, name)));
+    showShelfMode();
+  }
+  $('manage-shelves').addEventListener('click', () => {
+    const names = [...getLibrary().shelves].sort(byName);
+    if (!names.length) return;
+    sourceShelf.replaceChildren(...names.map(name => new Option(name, name)));
+    sourceShelf.value = selectedShelf() || names[0];
+    shelfMode.value = 'rename';
+    shelfMode.querySelector('[value="merge"]').disabled = names.length < 2;
+    showShelfSource();
+    $('shelf-manage').showModal();
+  });
+  sourceShelf.addEventListener('change', showShelfSource);
+  shelfMode.addEventListener('change', showShelfMode);
+  mergedShelf.addEventListener('change', showShelfSummary);
+  $('manage-shelf-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const library = getLibrary();
+      const merge = isMerge();
+      const { target, shelves, owned } = changeShelf(library, sourceShelf.value,
+        (merge ? mergedShelf : renamedShelf).value, merge);
+      commit({ ...library, shelves, owned });
+      showSearch(false);
+      filter = ':' + target;
+      page = 1;
+      $('shelf-manage').close();
+      render();
+      notice(merge ? 'Raflar birleştirildi.' : 'Raf adı güncellendi.');
+    } catch (error) { showError('manage-shelf-error', error.message); }
   });
   function showError(id, message) {
     $(id).textContent = message;

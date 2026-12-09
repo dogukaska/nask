@@ -15,6 +15,7 @@ export function canonicalIsbn(value) {
 }
 
 const catalogCoverPaths = new Map([
+  ['https://cdn.kitapsec.com', /^\/image\/urun\/img\/\d+\/B-\d+\.(?:jpe?g|png|webp)$/i],
   ['https://cdn.kobo.com', /^\/book-images\/Images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/\d{1,4}\/\d{1,4}\/False\/image\.jpg$/i],
   ['https://s3.cloud.ngn.com.tr', /^\/kitantik\/images\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+(?:-thumb)?\.(?:jpe?g|png|webp)$/i],
   ['https://i.dr.com.tr', /^\/cache\/.+\.(?:jpe?g|png|webp)$/i],
@@ -96,6 +97,18 @@ export function readInventory({ owned = [], shelves = [] }) {
   });
   if (names.size > 10000) throw new Error('10.000 raf sınırına ulaşıldı.');
   return { shelves: [...names.values()], owned: books };
+}
+export function changeShelf(library, source, destination, merge) {
+  if (!library.shelves.includes(source)) throw new Error('Düzenlenecek rafı seç.');
+  const name = destination.trim().normalize('NFC');
+  if (!name || name.length > 80) throw new Error('1–80 karakterlik bir raf adı gir.');
+  const existing = library.shelves.find(shelf => shelf !== source && fold(shelf) === fold(name));
+  if (merge && !existing) throw new Error('Birleştirmek için başka bir raf seç.');
+  if (!merge && existing) throw new Error('Bu ad zaten var. İstersen rafları birleştirebilirsin.');
+  const target = existing ?? name;
+  const shelves = merge ? library.shelves.filter(shelf => shelf !== source)
+    : library.shelves.map(shelf => shelf === source ? target : shelf);
+  return { target, shelves, owned: library.owned.map(book => book.shelf === source ? { ...book, shelf: target } : book) };
 }
 export function ownedIdentity(book) {
   return book.isbn || JSON.stringify([book.title, book.author, book.publisher].map(fold));

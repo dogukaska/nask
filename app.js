@@ -1,12 +1,12 @@
-import { setupInventory } from './inventory.js?v=10';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=8';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=7';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=9';
+import { setupInventory } from './inventory.js?v=11';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=9';
+import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=8';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=10';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=7';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=8';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=6';
+import { createSync } from './sync.js?v=8';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=9';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=7';
 
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 import { bindShelf } from './shelf.js';
@@ -49,7 +49,7 @@ function loadStorage() {
 }
 loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'account-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog'];
 const sync = createSync({
   read: () => ({ raw: storageRaw, library, base }),
   store(snapshot, next, remote) {
@@ -300,6 +300,7 @@ function render(animated) {
   $('year').value = year;
   const stats = yearStats(library, year);
   $('count').textContent = amount.format(stats.finished.length);
+  $('all-books').textContent = 'Tüm yıllar · ' + amount.format(library.books.filter(book => book.status === 'finished').length);
   $('pages-read').textContent = stats.pages || !stats.missingPages ? amount.format(stats.pages) : '—';
   const allPages = library.books.reduce((sum, book) => sum + totalReadPages(book), 0);
   $('all-pages').textContent = 'Tüm yıllar · ' + (allPages || !library.books.some(book => book.finishedOn && !book.pages)

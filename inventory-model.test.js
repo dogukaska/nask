@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankLibrary, readLibrary, saveBook } from './model.js';
-import { importOwned, safeCover } from './inventory-model.js';
+import { changeShelf, importOwned, safeCover } from './inventory-model.js';
 import { mergeLibraries } from './sync.js';
 
 test('CSV cover corrections update only the matching previous cover', () => {
@@ -31,6 +31,30 @@ test('Kitantik cover URLs remain valid through inventory backup and restoration'
   assert.equal(readLibrary(library).owned[0].cover, cover);
   assert.equal(safeCover(cover.replace('/kitantik/images/', '/other/images/')), '');
   assert.equal(safeCover(cover.replace('.JPG', '.svg')), '');
+});
+
+test('Kitapseç product photos survive restoration without allowing unrelated CDN paths', () => {
+  const cover = 'https://cdn.kitapsec.com/image/urun/img/29/B-670140.jpg';
+  const library = importOwned(blankLibrary(), [{ title: 'Mutlu Prens', cover }]).next;
+  assert.equal(readLibrary(library).owned[0].cover, cover);
+  assert.equal(safeCover(cover.replace('/urun/img/', '/genel/img/')), '');
+  assert.equal(safeCover(cover.replace('cdn.kitapsec.com', 'cdn.kitapsec.com.example.org')), '');
+});
+
+test('renaming and merging shelves only changes assignments of books in the source shelf', () => {
+  const library = importOwned(blankLibrary(), [
+    { title: 'Birinci kitap', shelf: 'Öykü,Deneme' },
+    { title: 'İkinci kitap', shelf: 'Deneme' },
+    { title: 'Üçüncü kitap', shelf: 'Deneme' },
+  ]).next;
+  assert.throws(() => changeShelf(library, 'Öykü,Deneme', 'deneme', false));
+  assert.throws(() => changeShelf(library, 'Öykü,Deneme', 'Öykü,Deneme', true));
+  const renamed = changeShelf(library, 'Öykü,Deneme', 'Öykü', false);
+  assert.deepEqual(renamed.shelves, ['Öykü', 'Deneme']);
+  assert.deepEqual(renamed.owned[0], { ...library.owned[0], shelf: 'Öykü' });
+  const merged = changeShelf(renamed, 'Öykü', 'deneme', true);
+  assert.deepEqual(merged.shelves, ['Deneme']);
+  assert.deepEqual(merged.owned, library.owned.map(book => ({ ...book, shelf: 'Deneme' })));
 });
 
 test('physical books and shelves survive backups independently of reading status', () => {

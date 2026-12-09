@@ -1,4 +1,4 @@
-import { readInventory, safeCover } from './inventory-model.js?v=7';
+import { readInventory, safeCover } from './inventory-model.js?v=8';
 export const states = {
   planned: 'Okuyacağım', reading: 'Okuyorum', finished: 'Okudum', paused: 'Yarıda bıraktım',
 };

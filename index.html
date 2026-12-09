@@ -88,7 +88,7 @@
       </section>
 
       <section class="summary" aria-label="Seçilen yılın okuma özeti">
-        <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong></div>
+        <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong><span id="all-books"></span></div>
         <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span><span id="missing-pages" hidden></span></div>
         <div class="metric goal">
           <div><span>Yıllık hedef</span><strong id="goal-value">—</strong></div>
@@ -122,6 +122,9 @@
         <label class="field">Raf<select id="owned-filter"></select></label>
         <div class="inventory-actions">
           <button class="quiet" id="new-shelf" type="button">Raf oluştur</button>
+          <button class="quiet icon-action" id="manage-shelves" type="button" aria-label="Rafı düzenle" title="Rafı düzenle" disabled>
+            <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
+          </button>
           <button class="quiet icon-action" id="owned-search-toggle" type="button" aria-label="Kütüphanede ara" aria-expanded="false" aria-controls="owned-search-field">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           </button>
@@ -228,6 +231,18 @@
       <div class="actions"><button type="submit" class="primary">Oluştur</button></div>
     </form>
   </dialog>
+  <dialog id="shelf-manage" aria-labelledby="manage-shelf-title">
+    <div class="dialog-heading"><h2 id="manage-shelf-title">Rafı düzenle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="manage-shelf-form">
+      <label class="field">Düzenlenecek raf<select id="manage-shelf-source"></select></label>
+      <label class="field">İşlem<select id="manage-shelf-mode"><option value="rename">Adını değiştir</option><option value="merge">Başka rafla birleştir</option></select></label>
+      <label class="field">Yeni raf adı<input id="manage-shelf-name" required maxlength="80"></label>
+      <label class="field" hidden>Hedef raf<select id="manage-shelf-target" disabled required></select></label>
+      <p id="manage-shelf-summary" class="muted" aria-live="polite"></p>
+      <p id="manage-shelf-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button id="manage-shelf-save" class="primary" type="submit">Adı kaydet</button></div>
+    </form>
+  </dialog>
   <dialog id="goal-dialog" aria-labelledby="goal-title">
     <div class="dialog-heading"><h2 id="goal-title">Yıllık hedef</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="goal-form">
@@ -258,6 +273,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=28"></script>
+  <script type="module" src="./app.js?v=29"></script>
 </body>
 </html>
