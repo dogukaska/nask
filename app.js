@@ -1,4 +1,4 @@
-import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
+import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js?v=2';
 import { searchBooks, searchEditions } from './catalog.js?v=2';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js';
@@ -17,7 +17,7 @@ let searchResults = [];
 let noticeTimer;
 let storageProblem = false;
 let storageRaw;
-let statusFilter = 'reading';
+let statusFilter = '';
 let pendingSpine;
 try {
   storageRaw = localStorage.getItem(storageKey);
@@ -101,12 +101,27 @@ function libraryRow(book) {
   return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
+function searchText(value) {
+  return value.toLocaleLowerCase('tr-TR').normalize('NFD')
+    .replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+}
+const isbnDigits = value => value.replace(/[\s-]/g, '').toUpperCase();
 function renderBookList() {
   const books = library.books;
-  const shown = statusFilter ? books.filter(book => book.status === statusFilter) : books;
+  const query = $('library-query').value.trim();
+  const terms = searchText(query).split(/\s+/).filter(Boolean);
+  const isbn = isbnDigits(query);
+  const shown = books.filter(book => {
+    if (statusFilter && book.status !== statusFilter) return false;
+    if (!terms.length) return true;
+    if (isbn && isbnDigits(book.isbn).includes(isbn)) return true;
+    const searchable = searchText([book.title, book.author, book.publisher].join(' '));
+    return terms.every(term => searchable.includes(term));
+  });
   $('books-status').textContent = [states[statusFilter], amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
+    : terms.length ? 'Aramana uyan kitap bulunamadı.'
     : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
   $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
 }
@@ -201,12 +216,14 @@ function editorFields() {
   $('read-date').disabled = status === 'planned';
   $('date-label').textContent = status === 'finished' ? 'Bitiş tarihi' : 'İlerleme tarihi';
   $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
-    : status === 'planned' ? '' : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
+    : status === 'planned' ? (editing.id && lastPage(editing) ? 'Önceki okuma ilerlemen saklanır.' : '')
+      : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
-  const match = !existing && book.key && library.books.find(row => row.key === book.key
-    || (book.isbn && row.isbn === book.isbn));
+  const match = !existing && library.books.find(row => (book.key && row.key === book.key)
+    || (book.edition && row.edition === book.edition)
+    || (book.isbn && isbnDigits(row.isbn) === isbnDigits(book.isbn)));
   if (match) {
     notice('Bu kitap zaten kitaplığında. Kaydını açtım.');
     openEditor(match);
@@ -306,6 +323,7 @@ for (const [value, label] of [['', 'Tümü'], ...Object.entries(states)]) {
   filterOptions.append(option);
 }
 updateFilterTrigger();
+$('library-query').addEventListener('input', renderBookList);
 const pageTabs = document.querySelectorAll('.page-tabs button');
 for (const tab of pageTabs) {
   tab.addEventListener('click', () => {
