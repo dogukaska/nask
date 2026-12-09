@@ -143,3 +143,20 @@ export async function searchEditions(book, signal, onlyTurkish = false) {
       - Number(a.languages?.some(x => x.key === '/languages/tur') ?? false))
     .map(row => edition(row, book));
 }
+
+export async function findIsbnPageCounts(isbns, signal, { onBatch = () => {} } = {}) {
+  const codes = [...new Set(isbns)].filter(isbn => /^97[89]\d{10}$/.test(isbn));
+  for (let i = 0; i < codes.length; i += 20) {
+    signal.throwIfAborted();
+    const keys = codes.slice(i, i + 20).map(isbn => 'ISBN:' + isbn);
+    const params = new URLSearchParams({ bibkeys: keys.join(','), jscmd: 'data', format: 'json' });
+    const result = await lookup('/api/books?' + params, signal);
+    const matches = new Map();
+    for (const key of keys) {
+      const pages = result?.[key]?.number_of_pages;
+      if (Number.isSafeInteger(pages) && pages > 0 && pages <= 100000) matches.set(key.slice(5), pages);
+    }
+    signal.throwIfAborted();
+    onBatch(matches);
+  }
+}

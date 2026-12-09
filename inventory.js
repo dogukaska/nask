@@ -5,6 +5,8 @@ import { bindOwnedCsv } from './owned-csv.js';
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
 const byName = (a, b) => a.localeCompare(b, 'tr');
+const searchKey = value => value.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '')
+  .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
 
 export function setupInventory({ getLibrary, commit, listRow, notice }) {
@@ -14,7 +16,7 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
   const selectedShelf = () => filter.startsWith(':') ? filter.slice(1) : '';
 
   function render() {
-    const { owned, shelves } = getLibrary();
+    const { shelves } = getLibrary();
     const names = [...shelves].sort(byName);
     if (filter.startsWith(':') && !names.includes(selectedShelf())) filter = '*';
     const selector = $('owned-filter');
@@ -22,8 +24,20 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
       ...names.map(name => new Option(name, ':' + name)));
     selector.value = filter;
     $('shelf-names').replaceChildren(...names.map(name => new Option(name, name)));
-    const shown = filter === '*' ? owned : owned.filter(book => book.shelf === selectedShelf());
+    renderBooks();
+  }
+  function renderBooks() {
+    const { owned } = getLibrary();
+    const query = searchKey($('owned-search').value);
+    const terms = query ? query.split(' ') : [];
+    const shown = owned.filter(book => {
+      if (filter !== '*' && book.shelf !== selectedShelf()) return false;
+      if (!terms.length) return true;
+      const text = searchKey(book.title + ' ' + book.author);
+      return terms.every(term => text.includes(term));
+    });
     $('owned-count').textContent = shown.length ? shown.length.toLocaleString('tr') + ' kitap'
+      : query ? 'Eşleşen kitap bulunamadı.'
       : filter === '*' ? 'Sahip olduğun ilk kitabı + ile ekleyebilirsin.' : 'Bu rafta henüz kitap yok.';
     $('owned-books').replaceChildren(...[...shown].sort((a, b) => byName(a.title, b.title)).map(book =>
       listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '), 'Kitabı düzenle', () => edit(book), '#i-pencil')));
@@ -37,7 +51,33 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
   const resetCsv = bindOwnedCsv($('owned-csv'), {
     getBooks: () => getLibrary().owned, importRows: saveRows, notify: notice,
   });
-  $('owned-filter').addEventListener('change', event => { filter = event.target.value; render(); });
+  const searchToggle = $('owned-search-toggle');
+  const searchField = $('owned-search-field');
+  const search = $('owned-search');
+  function showSearch(open) {
+    searchField.hidden = !open;
+    searchToggle.setAttribute('aria-expanded', String(open));
+    if (!open) search.value = '';
+  }
+  searchToggle.addEventListener('click', () => {
+    const open = searchField.hidden;
+    showSearch(open);
+    if (open) {
+      filter = '*';
+      $('owned-filter').value = filter;
+      search.focus({ preventScroll: true });
+    }
+    renderBooks();
+  });
+  search.addEventListener('input', renderBooks);
+  search.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    showSearch(false);
+    renderBooks();
+    searchToggle.focus({ preventScroll: true });
+  });
+  $('owned-filter').addEventListener('change', event => { filter = event.target.value; renderBooks(); });
   $('new-shelf').addEventListener('click', () => {
     $('shelf-name').value = '';
     $('shelf-error').hidden = true;
@@ -151,7 +191,7 @@ export function setupInventory({ getLibrary, commit, listRow, notice }) {
     }
   });
   $('finder').addEventListener('close', stopScan);
-  function reset() { stopScan(); filter = '*'; resetCsv(); }
+  function reset() { stopScan(); filter = '*'; showSearch(false); resetCsv(); }
   function manual(query) {
     let isbn;
     try { isbn = canonicalIsbn(query); } catch {}

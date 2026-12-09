@@ -1,11 +1,11 @@
-import { setupInventory } from './inventory.js';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js?v=3';
-import { safeCover } from './inventory-model.js?v=2';
-import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=4';
+import { setupInventory } from './inventory.js?v=2';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, withPageCount, yearStats } from './model.js?v=4';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=2';
+import { findIsbnPageCounts, findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=5';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js?v=3';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=3';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=4';
 import { readAccountCache, writeAccountCache } from './account-cache.js';
 
 import { bindShelf } from './shelf.js';
@@ -199,8 +199,13 @@ function render(animated) {
   $('year').value = year;
   const stats = yearStats(library, year);
   $('count').textContent = amount.format(stats.finished.length);
-  $('pages-read').textContent = amount.format(stats.pages);
-  $('all-pages').textContent = 'Tüm yıllar · ' + amount.format(library.books.reduce((sum, book) => sum + lastPage(book), 0));
+  $('pages-read').textContent = stats.pages || !stats.missingPages ? amount.format(stats.pages) : '—';
+  const allPages = library.books.reduce((sum, book) => sum + totalReadPages(book), 0);
+  $('all-pages').textContent = 'Tüm yıllar · ' + (allPages || !library.books.some(book => book.finishedOn && !book.pages)
+    ? amount.format(allPages) : '—');
+  $('missing-pages').hidden = !stats.missingPages;
+  $('missing-pages').textContent = amount.format(stats.missingPages) + ' kitabın sayfa bilgisi eksik';
+  $('update-reading-pages').hidden = !library.books.some(book => book.finishedOn && !book.pages);
   $('goal-value').textContent = stats.goal ? amount.format(stats.finished.length) + ' / ' + amount.format(stats.goal) : '—';
   const meter = $('goal-progress');
   meter.hidden = !stats.goal;
@@ -489,6 +494,58 @@ $('reload-page').addEventListener('click', () => location.reload());
 $('backup-open').addEventListener('click', () => {
   closeUserMenu();
   $('backup').showModal();
+});
+function isbnOf(book) {
+  try { return canonicalIsbn(book.isbn); }
+  catch { return ''; }
+}
+
+$('update-reading-pages').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const targetKey = storageKey;
+  const pending = new Map(library.books.filter(book => book.finishedOn && !book.pages)
+    .map(book => [book.id, isbnOf(book)]));
+  const isbns = new Set([...pending.values()].filter(Boolean));
+  closeUserMenu();
+  if (!isbns.size) {
+    notice('Baskı bilgisi bulunamadı. Sayfa sayısını kitap düzenleme ekranından girebilirsin.');
+    return;
+  }
+  button.disabled = true;
+  notice('Baskıların sayfa sayıları aranıyor…');
+  let updated = 0;
+  function applyCounts(counts) {
+    if (storageKey !== targetKey) return;
+    let changed = 0;
+    const books = library.books.map(book => {
+      const isbn = pending.get(book.id);
+      if (!isbn || !book.finishedOn || isbnOf(book) !== isbn || ($('editor').open && editing?.id === book.id)) return book;
+      const next = withPageCount(book, counts.get(isbn));
+      if (next !== book) changed++;
+      return next;
+    });
+    if (!changed) return;
+    commit({ ...library, books });
+    updated += changed;
+    render();
+  }
+  try {
+    const ownedCounts = new Map();
+    for (const book of library.owned) {
+      if (!book.isbn || !book.pages) continue;
+      if (!ownedCounts.has(book.isbn)) ownedCounts.set(book.isbn, book.pages);
+      else if (ownedCounts.get(book.isbn) !== book.pages) ownedCounts.set(book.isbn, null);
+    }
+    applyCounts(ownedCounts);
+    const remaining = library.books.filter(book => !book.pages && pending.get(book.id) && pending.get(book.id) === isbnOf(book));
+    await findIsbnPageCounts(remaining.map(isbnOf), AbortSignal.timeout(45_000), { onBatch: applyCounts });
+    if (storageKey !== targetKey) return;
+    notice(updated ? updated + ' kitabın sayfa sayısı eklendi.'
+      : 'Doğrulanmış sayfa sayısı bulunamadı. Kitap düzenleme ekranından girebilirsin.');
+  } catch {
+    if (storageKey === targetKey) notice(updated ? updated + ' kitabın sayfa sayısı eklendi. Kalanlar için tekrar deneyebilirsin.'
+      : 'Sayfa sayıları alınamadı. Biraz sonra tekrar dene.');
+  } finally { button.disabled = false; }
 });
 $('download').addEventListener('click', () => {
   const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });

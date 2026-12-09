@@ -1,5 +1,5 @@
 import { canonicalIsbn, safeCover } from './inventory-model.js?v=2';
-import { readLibrary, today, validDate } from './model.js?v=3';
+import { readLibrary, today, validDate, withPageCount } from './model.js?v=4';
 import { readCsvRecords } from './owned-csv.js?v=2';
 
 const idColumn = '1000Kitap v1 Book Id';
@@ -19,6 +19,7 @@ export function readReadingCsv(source, maxDate = today()) {
     throw new Error('1000Kitap’tan indirilen kitaplık CSV dosyasını seç.');
   }
   const get = (cells, name) => field(cells, columns.get(name));
+  const pagesColumn = ['Number of Pages', 'Page Count', 'Pages', 'Sayfa Sayısı'].find(name => columns.has(name));
   const rereads = new Set();
   const rows = [];
   const errors = [];
@@ -44,13 +45,13 @@ export function readReadingCsv(source, maxDate = today()) {
       if (!Array.isArray(readings) || readings.some(row => !Array.isArray(row))) {
         throw new Error('Okuma kayıtları geçersiz.');
       }
-      rows.push({ id, title, author: get(cells, 'Author'), isbn, readings, line, suppliedCover });
+      rows.push({ id, title, author: get(cells, 'Author'), isbn, readings, line, suppliedCover, pages: Number(get(cells, pagesColumn)) });
     } catch (error) {
       errors.push(line + '. satır: ' + error.message);
     }
   }
   const books = [];
-  for (const { id, title, author, isbn, readings, line, suppliedCover } of rows) {
+  for (const { id, title, author, isbn, readings, line, suppliedCover, pages } of rows) {
     const relevant = readings.filter(([status]) => status === 1 || status === 3);
     const events = relevant.map(([status, , date]) => ({ status, date: typeof date === 'string' ? date.slice(0, 10) : '' }));
     if (events.some(({ date }) => !validDate(date) || date <= '1970-01-01' || date > maxDate)) {
@@ -63,11 +64,12 @@ export function readReadingCsv(source, maxDate = today()) {
     const readTwice = rereads.has(id) || relevant.filter(([status]) => status === 1).length >= 2;
     if (!finishedOn && !pausedOn && !readTwice) continue;
     const finished = readTwice || Boolean(finishedOn && (!pausedOn || finishedOn >= pausedOn));
-    books.push({ id: '1000kitap-' + id, title, author, isbn, pages: null, log: [],
+    const book = { id: '1000kitap-' + id, title, author, isbn, pages: null, log: [],
       cover: suppliedCover || (isbn ? 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false' : ''),
       suppliedCover: Boolean(suppliedCover),
       status: finished ? 'finished' : 'paused', finishedOn: finished ? finishedOn : '',
-      readTwice, firstFinishedOn: finishes.length > 1 ? finishes[0] : '', pausedOn });
+      readTwice, firstFinishedOn: finishes.length > 1 ? finishes[0] : '', pausedOn };
+    books.push(withPageCount(book, pages));
   }
   return { books, errors };
 }
@@ -100,8 +102,9 @@ export function importReadingBooks(library, books) {
       if (existing.status === 'finished' && book.readTwice && !existing.readTwice) patch.readTwice = true;
       if (existing.status === 'finished' && !existing.firstFinishedOn && book.firstFinishedOn
           && book.firstFinishedOn <= existing.finishedOn) patch.firstFinishedOn = book.firstFinishedOn;
-      if (Object.keys(patch).length) {
-        next[index] = { ...existing, ...patch };
+      const completed = withPageCount(existing, book.pages);
+      if (completed !== existing || Object.keys(patch).length) {
+        next[index] = { ...completed, ...patch };
         updated++;
       }
     }

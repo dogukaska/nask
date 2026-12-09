@@ -13,12 +13,13 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=14">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=1">
+  <link rel="stylesheet" href="./inventory.css?v=2">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16l-6 7v5l-4 2v-7Z"/></symbol>
     <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M3 20h18M5 5h4v15H5zM9 7h4v13H9zM15 7l3-1 4 13-4 1z"/></symbol>
     <symbol id="i-book-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
@@ -56,6 +57,7 @@
         <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
+        <button id="update-reading-pages" class="user-action" type="button" hidden>Eksik sayfa sayılarını bul</button>
         <div class="user-theme" role="group" aria-label="Tema">
           <span>Tema</span>
           <div class="user-theme-options">
@@ -88,7 +90,7 @@
 
       <section class="summary" aria-label="Seçilen yılın okuma özeti">
         <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong></div>
-        <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span></div>
+        <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span><span id="missing-pages" hidden></span></div>
         <div class="metric goal">
           <div><span>Yıllık hedef</span><strong id="goal-value">—</strong></div>
           <button class="quiet icon-action" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle" title="Yıllık hedefi düzenle">
@@ -115,8 +117,17 @@
     <section class="library" id="owned-view" aria-labelledby="main-title" hidden>
       <div class="inventory-tools">
         <label class="field">Raf<select id="owned-filter"></select></label>
-        <button class="quiet" id="new-shelf" type="button">Raf oluştur</button>
+        <div class="inventory-actions">
+          <button class="quiet" id="new-shelf" type="button">Raf oluştur</button>
+          <button class="quiet icon-action" id="owned-search-toggle" type="button" aria-label="Kütüphanede ara" aria-expanded="false" aria-controls="owned-search-field">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          </button>
+        </div>
       </div>
+      <label class="field" id="owned-search-field" hidden>
+        <span class="sr-only">Kitap veya yazar ara</span>
+        <input id="owned-search" type="search" placeholder="Kitap veya yazar adı" autocomplete="off">
+      </label>
       <p class="muted" id="owned-count" role="status"></p>
       <ul id="owned-books"></ul>
       <div id="owned-csv"></div>
@@ -223,6 +234,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=17"></script>
+  <script type="module" src="./app.js?v=18"></script>
 </body>
 </html>

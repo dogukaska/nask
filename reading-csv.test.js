@@ -73,3 +73,22 @@ test('an explicit catalog cover updates the same imported record without modifyi
   assert.equal(result.updated, 1);
   assert.deepEqual(result.next.books[0], { ...original.books[0], cover: url });
 });
+
+test('CSV page counts repair both old imports and new imports without counting paused books', () => {
+  const source = csv([
+    row(1, 'Tekrar okunan kitap', '', [event(1, '2025-06-01'), event(1, '2026-02-04')]),
+    row(2, 'Yarım kalan kitap', '', [event(3, '2025-09-01')]),
+  ]);
+  const old = importReadingBooks(blankLibrary(), readReadingCsv(source).books).next;
+  assert.equal(yearStats(old, 2025).missingPages, 1);
+  const withCounts = source.split('\r\n').map((line, i) => line + (i ? ',240' : ',"Page Count"')).join('\r\n');
+  const parsed = readReadingCsv(withCounts);
+  for (const library of [blankLibrary(), old]) {
+    const next = importReadingBooks(library, parsed.books).next;
+    assert.equal(yearStats(next, 2025).pages, 240);
+    assert.equal(yearStats(next, 2026).pages, 240);
+    assert.equal(yearStats(next, 2025).missingPages, 0);
+    assert.equal(importReadingBooks(next, parsed.books).updated, 0);
+    assert.deepEqual(next.books[1].log, []);
+  }
+});

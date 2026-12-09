@@ -126,12 +126,30 @@ export function saveBook(library, details, maxDate = today()) {
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
 
+export function withPageCount(book, pages) {
+  if (book.pages || !Number.isSafeInteger(pages) || pages < 1 || pages > 100000 || lastPage(book) > pages) return book;
+  const remaining = book.finishedOn ? pages - lastPage(book) : 0;
+  if (!remaining) return { ...book, pages };
+  const log = [...book.log];
+  const final = log.at(-1);
+  if (final?.date === book.finishedOn) log[log.length - 1] = { ...final, pages: final.pages + remaining };
+  else log.push({ date: book.finishedOn, pages: remaining });
+  return { ...book, pages, log };
+}
+
+const earlierRead = book => book.firstFinishedOn && book.firstFinishedOn < book.finishedOn ? book.firstFinishedOn : '';
+export const totalReadPages = book => lastPage(book) + (earlierRead(book) ? book.pages ?? 0 : 0);
+
 export function yearStats(library, year) {
   const prefix = String(year) + '-';
+  const finished = library.books.filter(book => finishDates(book).some(date => date.startsWith(prefix)));
   return {
-    finished: library.books.filter(book => finishDates(book).some(date => date.startsWith(prefix))),
-    pages: library.books.reduce((sum, book) => book.log.reduce((total, entry) =>
-      total + (entry.date.startsWith(prefix) ? entry.pages : 0), sum), 0),
+    finished,
+    pages: library.books.reduce((sum, book) => sum
+      + book.log.reduce((total, entry) => total + (entry.date.startsWith(prefix) ? entry.pages : 0), 0)
+      + (earlierRead(book).startsWith(prefix) ? book.pages ?? 0 : 0), 0),
+    missingPages: finished.filter(book => !book.pages && (
+      !lastPage(book) || earlierRead(book).startsWith(prefix))).length,
     goal: library.goals[year] ?? 0,
   };
 }
