@@ -7,7 +7,7 @@ export const blankLibrary = () => ({ version: 1, books: [], goals: {} });
 export const lastPage = book => book.log.reduce((sum, entry) => sum + entry.pages, 0);
 
 function validDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
 }
@@ -54,6 +54,13 @@ export function readLibrary(value) {
     if (lastPage(parsed) > (pages ?? 100000) || (parsed.status === 'finished' && pages && lastPage(parsed) !== pages)) {
       throw new Error('Yedekteki ilerleme kitabın sayfa sayısıyla uyuşmuyor.');
     }
+    if (parsed.finishedOn && book.completionPages !== undefined) {
+      const completionPages = count(book.completionPages, true);
+      if (completionPages > (log.find(entry => entry.date === parsed.finishedOn)?.pages ?? 0)) {
+        throw new Error('Yedekteki bitiş kaydı kitabın ilerlemesiyle uyuşmuyor.');
+      }
+      parsed.completionPages = completionPages;
+    }
     return parsed;
   });
   const goals = Object.fromEntries(Object.entries(value.goals).map(([year, target]) => {
@@ -70,37 +77,43 @@ export function saveBook(library, details, maxDate = today()) {
   const date = details.date || maxDate;
   if (!validDate(date) || date > maxDate) throw new Error('Bugün ya da geçmiş bir okuma tarihi seç.');
   const pages = details.pages === '' || details.pages == null ? null : count(details.pages);
-  const nextPage = details.status === 'finished' && pages ? pages : count(details.current || 0, true);
+  const previousPage = original ? lastPage(original) : 0;
+  const current = details.status === 'finished' && pages ? pages : count(details.current || 0, true);
+  if (details.status === 'planned' && current) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
+  const nextPage = details.status === 'planned' ? previousPage : current;
   if (pages && nextPage > pages) throw new Error('Okunan sayfa, kitabın toplam sayfasını aşamaz.');
-  if (details.status === 'planned' && nextPage) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
   const log = (original?.log ?? []).map(entry => ({ ...entry }));
-  if (original?.finishedOn && details.status === 'finished' && date !== original.finishedOn) {
+  const finished = details.status === 'finished';
+  // Older backups group all pages by day and cannot identify pages from the finish action.
+  let completionPages = original?.completionPages ?? 0;
+  if (finished && completionPages && date !== original.finishedOn) {
     const completion = log.find(entry => entry.date === original.finishedOn);
     const target = log.find(entry => entry.date === date);
-    if (completion && target) {
-      target.pages += completion.pages;
-      completion.pages = 0;
-    } else if (completion) completion.date = date;
+    completion.pages -= completionPages;
+    if (target) target.pages += completionPages;
+    else log.push({ date, pages: completionPages });
   }
   const latestProgress = log.filter(entry => entry.pages).reduce((latest, entry) => entry.date > latest ? entry.date : latest, '');
-  if (details.status === 'finished' && latestProgress && date < latestProgress) {
+  if (finished && latestProgress && date < latestProgress) {
     throw new Error('Bitiş tarihi, son okuma kaydından önce olamaz.');
   }
   log.sort((a, b) => a.date.localeCompare(b.date));
-  let change = nextPage - (original ? lastPage(original) : 0);
+  let change = nextPage - previousPage;
   if (change > 0) {
     const prior = log.find(entry => entry.date === date);
     if (prior) prior.pages += change;
     else log.push({ date, pages: change });
+    if (finished) completionPages += change;
   } else if (change < 0) {
     for (let i = log.length - 1; i >= 0 && change < 0; i--) {
       const removed = Math.min(log[i].pages, -change);
       log[i].pages -= removed;
+      if (finished && log[i].date === date) completionPages = Math.max(0, completionPages - removed);
       change += removed;
     }
   }
   const book = { ...details, id: original?.id ?? crypto.randomUUID(), pages,
-    finishedOn: details.status === 'finished' ? date : '', log: log.filter(entry => entry.pages) };
+    finishedOn: finished ? date : '', completionPages, log: log.filter(entry => entry.pages) };
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
 

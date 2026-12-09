@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -98,7 +98,8 @@
 
     <section class="library" id="books-view" aria-labelledby="main-title" hidden>
       <div class="library-heading">
-        <p class="muted" id="books-status" role="status"></p>
+        <label class="sr-only" for="library-query">Kitaplığımda ara</label>
+        <input id="library-query" type="search" placeholder="Kitaplığımda ara" maxlength="160">
         <details class="status-filter" id="status-filter">
           <summary class="icon-action" id="filter-trigger" aria-label="Okuma durumuna göre filtrele" title="Okuma durumuna göre filtrele">
             <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
@@ -106,6 +107,7 @@
           <div class="filter-options" role="group" aria-label="Okuma durumu" id="filter-options"></div>
         </details>
       </div>
+      <p class="muted" id="books-status" role="status"></p>
       <ul id="books"></ul>
       <p id="empty-books" class="muted"></p>
     </section>
@@ -161,6 +163,6 @@
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=10"></script>
+  <script type="module" src="./app.js?v=11"></script>
 </body>
 </html>
