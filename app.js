@@ -93,6 +93,29 @@ function listRow(book, description, label, click, symbol) {
   item.append(cover(book), copy, button);
   return item;
 }
+function libraryRow(book, showStatus) {
+  const page = lastPage(book);
+  const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
+    : page ? amount.format(page) + ' sayfa' : '';
+  return listRow(book, [book.author, showStatus && states[book.status], progress].filter(Boolean).join(' · '),
+    'Kitabı düzenle', () => openEditor(book), '#i-pencil');
+}
+function renderBookLists() {
+  const archive = $('book-archive');
+  const books = [...library.books].reverse();
+  const reading = archive.open ? [] : books.filter(book => book.status === 'reading');
+  $('reading-now').hidden = !reading.length;
+  $('reading-books').replaceChildren(...reading.map(book => libraryRow(book, false)));
+  if (!archive.open) {
+    $('books').replaceChildren();
+    return;
+  }
+  const shown = statusFilter ? books.filter(book => book.status === statusFilter) : books;
+  $('archive-status').textContent = [states[statusFilter], amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
+  $('empty-books').hidden = shown.length > 0;
+  $('empty-books').textContent = books.length ? 'Bu durumda kayıtlı kitap yok.' : 'Kitap ekleyerek okumalarını kaydetmeye başla.';
+  $('books').replaceChildren(...shown.map(book => libraryRow(book, true)));
+}
 function render(animated) {
   const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
   for (const book of library.books) {
@@ -129,15 +152,7 @@ function render(animated) {
     item.append(spine);
     return item;
   }));
-  const shown = library.books.filter(book => !statusFilter || book.status === statusFilter).slice().reverse();
-  $('empty-books').hidden = shown.length > 0;
-  $('empty-books').textContent = library.books.length ? 'Bu durumda kayıtlı kitap yok.' : 'Kitap ekleyerek okumalarını kaydetmeye başla.';
-  $('books').replaceChildren(...shown.map(book => {
-    const progress = book.pages ? amount.format(lastPage(book)) + ' / ' + amount.format(book.pages) + ' sayfa'
-      : lastPage(book) ? amount.format(lastPage(book)) + ' sayfa' : '';
-    return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
-      'Kitabı düzenle', () => openEditor(book), '#i-pencil');
-  }));
+  renderBookLists();
 }
 function resetSearch() {
   controller?.abort();
@@ -285,11 +300,16 @@ for (const [value, label] of [['', 'Tümü'], ...Object.entries(states)]) {
     filterPanel.toggleAttribute('data-filtered', Boolean(value));
     filterPanel.open = false;
     filterTrigger.focus({ preventScroll: true });
-    render();
+    renderBookLists();
   }, 'filter-option');
   option.setAttribute('aria-pressed', String(!value));
   filterOptions.append(option);
 }
+$('book-archive').addEventListener('toggle', event => {
+  if (event.target !== event.currentTarget) return;
+  if (!event.currentTarget.open) filterPanel.open = false;
+  renderBookLists();
+});
 filterPanel.addEventListener('keydown', event => {
   if (event.key === 'Escape' && filterPanel.open) {
     event.preventDefault();
