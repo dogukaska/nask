@@ -1,4 +1,4 @@
-import { setupInventory } from './inventory.js?v=6';
+import { setupInventory } from './inventory.js?v=7';
 import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=6';
 import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=5';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=7';
@@ -141,7 +141,51 @@ function cover(book, className = 'cover', color = colorFor(book)) {
   }
   return jacket;
 }
-function listRow(book, description, label, click, symbol) {
+const coverPreview = $('cover-preview');
+function openCoverPreview(book, url) {
+  const original = new URL(url);
+  const large = new URL(url);
+  if (original.origin === 'https://covers.openlibrary.org') {
+    original.searchParams.set('default', 'false');
+    large.searchParams.set('default', 'false');
+    large.pathname = large.pathname.replace(/-[SM](?=\.[a-z]+$)/i, '-L');
+  }
+  const image = make('img');
+  const status = $('cover-preview-status');
+  const frame = $('cover-preview-frame');
+  const onFailure = () => {
+    if (image.parentNode !== frame) return;
+    if (image.src !== original.href) {
+      image.src = original.href;
+      return;
+    }
+    image.remove();
+    status.textContent = 'Kapak görseli yüklenemedi.';
+    status.hidden = false;
+  };
+  image.hidden = true;
+  image.alt = book.title + ' kitap kapağı';
+  image.referrerPolicy = 'no-referrer';
+  image.addEventListener('error', onFailure);
+  image.addEventListener('load', () => {
+    if (image.parentNode !== frame) return;
+    if (image.naturalWidth < 16 || image.naturalHeight < 20) onFailure();
+    else {
+      image.hidden = false;
+      status.hidden = true;
+    }
+  });
+  $('cover-preview-title').textContent = book.title;
+  status.textContent = 'Kapak yükleniyor…';
+  status.hidden = false;
+  frame.replaceChildren(image);
+  image.src = large.href;
+  coverPreview.showModal();
+}
+coverPreview.addEventListener('close', () => {
+  if (!coverPreview.open) $('cover-preview-frame').replaceChildren();
+});
+function listRow(book, description, label, click, symbol, previewCover = false) {
   const item = make('li', '', 'book-row');
   const copy = make('div', '', 'book-copy');
   copy.append(make('strong', book.title));
@@ -158,7 +202,16 @@ function listRow(book, description, label, click, symbol) {
     button.append(svg);
     button.title = label;
   }
-  item.append(cover(book), copy, button);
+  const jacket = cover(book);
+  const url = previewCover && safeCover(book.cover);
+  if (url) {
+    const preview = action('', () => openCoverPreview(book, url), 'cover-preview-trigger');
+    preview.setAttribute('aria-label', 'Kapağı büyüt · ' + book.title);
+    preview.setAttribute('aria-haspopup', 'dialog');
+    preview.append(jacket);
+    item.append(preview);
+  } else item.append(jacket);
+  item.append(copy, button);
   return item;
 }
 function libraryRow(book) {
@@ -700,6 +753,7 @@ setupAccount({ notice, closeUserMenu, onSession(id, client) {
   const nextKey = id ? guestKey + ':account:' + id : guestKey;
   if (nextKey === storageKey) return;
   for (const dialog of editDialogs) $(dialog).close();
+  coverPreview.close();
   inventory.reset();
   storageKey = nextKey;
   loadStorage();

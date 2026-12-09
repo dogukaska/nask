@@ -12,6 +12,15 @@
 #owned-search-toggle { width: 38px; height: 38px; }
 #owned-count, #owned-csv { margin-block: 16px; }
 #owned-books:empty { display: none; }
+.cover-preview-trigger { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 47px;
+  padding: 0; border: 0; border-radius: 5px; background: transparent; cursor: zoom-in; }
+#cover-preview { width: min(100% - 32px, 380px); padding: 14px; }
+#cover-preview .dialog-heading { align-items: start; }
+#cover-preview-title { min-width: 0; overflow-wrap: anywhere; font-size: 1.24rem; align-self: center; }
+#cover-preview [data-close] { font-size: 1.25rem; }
+#cover-preview-frame img { display: block; width: 100%; max-width: 300px; max-height: min(65dvh, 480px);
+  margin-inline: auto; object-fit: contain; }
+#cover-preview-status { text-align: center; }
 #scan-video { width: 100%; max-height: 32dvh; object-fit: contain; background: #16191b; border-radius: 8px; }
 #owned-scan { margin-bottom: 12px; }
 #scan-status:not(:empty) { margin-block: 8px; }

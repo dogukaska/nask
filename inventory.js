@@ -37,7 +37,7 @@ export function setupInventory({ getLibrary, commit, listRow, notice, isReading,
     if (!entry || ['title', 'author', 'shelf', 'cover'].some(key => entry.book[key] !== book[key])) {
       const added = { book };
       added.node = listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '),
-        'Kitabı düzenle', () => edit(added.book), '#i-pencil');
+        'Kitabı düzenle', () => edit(added.book), '#i-pencil', true);
       entry = added;
     }
     entry.book = book;

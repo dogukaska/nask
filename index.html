@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=15">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=3">
+  <link rel="stylesheet" href="./inventory.css?v=4">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -187,6 +187,14 @@
       <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
+  <dialog id="cover-preview" aria-labelledby="cover-preview-title">
+    <div class="dialog-heading">
+      <h2 id="cover-preview-title"></h2>
+      <button class="quiet icon-action" type="button" data-close autofocus aria-label="Kapat">×</button>
+    </div>
+    <div id="cover-preview-frame"></div>
+    <p id="cover-preview-status" class="muted" role="status" hidden></p>
+  </dialog>
   <dialog id="owned-editor" aria-labelledby="owned-editor-title">
     <div class="dialog-heading"><h2 id="owned-editor-title">Kütüphaneme ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="owned-form">
@@ -240,6 +248,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=23"></script>
+  <script type="module" src="./app.js?v=24"></script>
 </body>
 </html>
