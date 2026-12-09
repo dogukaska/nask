@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4efe6">
+  <meta name="theme-color" content="#f6f0f2">
   <meta name="description" content="Kişisel okuma rafın. Kitap bul, okuduğun sayfaları kaydet ve yıllık hedefini takip et.">
-  <link rel="icon" href="./icon.svg?v=2" type="image/svg+xml">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest?v=3">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=3">
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=2">
+  <link rel="stylesheet" href="./style.css?v=3">
   <title>Nask · Okuma Rafı</title>
 </head>
 <body>
@@ -28,7 +28,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   </svg>
   <header class="top wrap">
-    <a class="brand" href="./"><img src="./icon.svg?v=2" alt="" width="33" height="33"><span>Nask</span></a>
+    <a class="brand" href="./"><img src="./icon.svg?v=3" alt="" width="33" height="33"><span>Nask</span></a>
     <div class="user-control" id="user-control">
       <button id="user-toggle" class="icon-button user-toggle" type="button" aria-label="Kullanıcı menüsü" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu">
         <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
@@ -62,8 +62,10 @@
   </header>
   <main class="wrap">
     <section class="intro" aria-labelledby="main-title">
-      <div><h1 id="main-title">Kitaplığım</h1><p>Okudukların, yarım kalanlar ve sıradaki kitapların.</p></div>
-      <button class="primary" id="add" type="button">＋ Kitap ekle</button>
+      <h1 id="main-title">Kitaplığım</h1>
+      <button class="primary icon-action" id="add" type="button" aria-label="Kitap ekle" title="Kitap ekle">
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+      </button>
     </section>
 
     <section class="shelf-section" aria-label="Okuduğum kitapların rafı">
@@ -81,7 +83,9 @@
       <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span></div>
       <div class="metric goal">
         <div><span>Yıllık hedef</span><strong id="goal-value">—</strong></div>
-        <button class="quiet" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle">Düzenle</button>
+        <button class="quiet icon-action" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle" title="Yıllık hedefi düzenle">
+          <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
+        </button>
         <progress id="goal-progress" aria-label="Yıllık kitap hedefi" hidden></progress>
       </div>
     </section>
@@ -137,6 +141,6 @@
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=2"></script>
+  <script type="module" src="./app.js?v=3"></script>
 </body>
 </html>

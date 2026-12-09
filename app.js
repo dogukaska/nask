@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id);
 const storageKey = 'okuma-rafi-v1';
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
-const bookColors = ['#774942', '#58674f', '#53697a', '#765934', '#624e68', '#47615b'];
+const bookColors = ['#795260', '#6a516d', '#59637b', '#765b42', '#855a66', '#654e58'];
 const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
 let year = currentYear;
@@ -68,13 +68,23 @@ function cover(book) {
   picture.addEventListener('error', () => picture.replaceWith(fallback), { once: true });
   return picture;
 }
-function listRow(book, description, label, click) {
+function listRow(book, description, label, click, symbol) {
   const item = make('li', '', 'book-row');
   const copy = make('div', '', 'book-copy');
   copy.append(make('strong', book.title));
   if (description) copy.append(make('span', description, 'muted'));
-  const button = action(label, click);
+  const button = action(symbol ? '' : label, click, symbol ? 'quiet icon-action' : 'quiet');
   button.setAttribute('aria-label', label + ' · ' + book.title);
+  if (symbol) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS(svg.namespaceURI, 'use');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    use.setAttribute('href', symbol);
+    svg.append(use);
+    button.append(svg);
+    button.title = label;
+  }
   item.append(cover(book), copy, button);
   return item;
 }
@@ -116,7 +126,8 @@ function render(animated) {
   $('books').replaceChildren(...shown.map(book => {
     const progress = book.pages ? amount.format(lastPage(book)) + ' / ' + amount.format(book.pages) + ' sayfa'
       : lastPage(book) ? amount.format(lastPage(book)) + ' sayfa' : '';
-    return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '), 'Aç', () => openEditor(book));
+    return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
+      'Kitabı düzenle', () => openEditor(book), '#i-pencil');
   }));
 }
 function resetSearch() {
@@ -307,10 +318,13 @@ for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 const themeButtons = [...document.querySelectorAll('[data-theme-choice]')];
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(theme) {
   const root = document.documentElement;
   if (theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = theme;
+  const dark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#252027' : '#f6f0f2';
   for (const button of themeButtons) {
     const chosen = button.dataset.themeChoice === theme;
     button.setAttribute('aria-pressed', String(chosen));
@@ -320,6 +334,9 @@ function applyTheme(theme) {
 let initialTheme;
 try { initialTheme = localStorage.getItem('okuma-rafi-tema'); } catch {}
 applyTheme(initialTheme === 'light' || initialTheme === 'dark' ? initialTheme : 'system');
+systemTheme.addEventListener('change', () => {
+  if (!document.documentElement.dataset.theme) applyTheme('system');
+});
 for (const button of themeButtons) {
   button.addEventListener('click', () => {
     const theme = button.dataset.themeChoice;
