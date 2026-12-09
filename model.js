@@ -6,9 +6,10 @@ const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanb
 export const today = () => dayFormatter.format(new Date());
 export const blankLibrary = () => ({ version: 1, books: [], goals: {}, shelves: [], owned: [] });
 export const lastPage = book => book.log.reduce((sum, entry) => sum + entry.pages, 0);
+export const finishDates = book => [book.firstFinishedOn, book.finishedOn].filter(Boolean);
 
-function validDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+export function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
 }
@@ -36,7 +37,9 @@ export function readLibrary(value) {
   const books = value.books.map(book => {
     if (typeof book?.id !== 'string' || !book.id || ids.has(book.id) || !text(book.title, 250)
         || !Object.hasOwn(states, book.status) || !Array.isArray(book.log) || book.log.length > 100000
-        || (book.status === 'finished' ? !validDate(book.finishedOn) : Boolean(book.finishedOn))) {
+        || (book.status === 'finished'
+          ? !validDate(book.finishedOn) && (book.readTwice !== true || Boolean(book.finishedOn))
+          : Boolean(book.finishedOn))) {
       throw new Error('Yedekte geçersiz kitap kaydı var.');
     }
     ids.add(book.id);
@@ -52,10 +55,22 @@ export function readLibrary(value) {
     const parsed = { id: book.id, key: text(book.key, 90), title: text(book.title, 250), author: text(book.author, 200),
       publisher: text(book.publisher, 160), edition: text(book.edition, 90), isbn: text(book.isbn, 25), cover: coverUrl(book.cover),
       pages, status: book.status, finishedOn: book.finishedOn || '', log };
+    if (book.status === 'finished' && book.readTwice === true) {
+      const first = book.firstFinishedOn;
+      if (first && (!validDate(first) || !parsed.finishedOn || first > parsed.finishedOn)) {
+        throw new Error('İlk bitirme tarihi geçersiz.');
+      }
+      parsed.readTwice = true;
+      if (first) parsed.firstFinishedOn = first;
+    }
+    if (book.status === 'paused' && book.pausedOn) {
+      if (!validDate(book.pausedOn)) throw new Error('Yarıda bırakma tarihi geçersiz.');
+      parsed.pausedOn = book.pausedOn;
+    }
     if (parsed.status === 'finished' && Number.isSafeInteger(book.shelfIndex) && book.shelfIndex >= 0) {
       parsed.shelfIndex = book.shelfIndex;
     }
-    if (lastPage(parsed) > (pages ?? 100000) || (parsed.status === 'finished' && pages && lastPage(parsed) !== pages)) {
+    if (lastPage(parsed) > (pages ?? 100000) || (parsed.finishedOn && pages && lastPage(parsed) !== pages)) {
       throw new Error('Yedekteki ilerleme kitabın sayfa sayısıyla uyuşmuyor.');
     }
     return parsed;
@@ -74,11 +89,19 @@ export function saveBook(library, details, maxDate = today()) {
   const date = details.date || maxDate;
   if (!validDate(date) || date > maxDate) throw new Error('Bugün ya da geçmiş bir okuma tarihi seç.');
   const pages = details.pages === '' || details.pages == null ? null : count(details.pages);
-  const nextPage = details.status === 'finished' && pages ? pages : count(details.current || 0, true);
+  const finished = details.status === 'finished';
+  const readTwice = finished && details.readTwice === true;
+  const undated = readTwice && !details.date;
+  const nextPage = undated ? (original ? lastPage(original) : 0)
+    : finished && pages ? pages : count(details.current || 0, true);
+  if (readTwice && details.firstFinishedOn
+      && (undated || !validDate(details.firstFinishedOn) || details.firstFinishedOn > date)) {
+    throw new Error('İlk bitirme tarihi, son bitirme tarihinden sonra olamaz.');
+  }
   if (pages && nextPage > pages) throw new Error('Okunan sayfa, kitabın toplam sayfasını aşamaz.');
   if (details.status === 'planned' && nextPage) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
   const log = (original?.log ?? []).map(entry => ({ ...entry }));
-  if (original?.finishedOn && details.status === 'finished' && date !== original.finishedOn) {
+  if (original?.finishedOn && finished && !undated && date !== original.finishedOn) {
     const completion = log.find(entry => entry.date === original.finishedOn);
     const target = log.find(entry => entry.date === date);
     if (completion && target) {
@@ -87,7 +110,7 @@ export function saveBook(library, details, maxDate = today()) {
     } else if (completion) completion.date = date;
   }
   const latestProgress = log.filter(entry => entry.pages).reduce((latest, entry) => entry.date > latest ? entry.date : latest, '');
-  if (details.status === 'finished' && latestProgress && date < latestProgress) {
+  if (finished && !undated && latestProgress && date < latestProgress) {
     throw new Error('Bitiş tarihi, son okuma kaydından önce olamaz.');
   }
   log.sort((a, b) => a.date.localeCompare(b.date));
@@ -104,7 +127,8 @@ export function saveBook(library, details, maxDate = today()) {
     }
   }
   const book = { ...details, id: original?.id ?? crypto.randomUUID(), pages,
-    finishedOn: details.status === 'finished' ? date : '', log: log.filter(entry => entry.pages) };
+    finishedOn: finished && !undated ? date : '', readTwice,
+    pausedOn: details.status === 'paused' ? date : '', log: log.filter(entry => entry.pages) };
   if (original?.finishedOn.slice(0, 4) !== book.finishedOn.slice(0, 4)) delete book.shelfIndex;
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
@@ -112,7 +136,7 @@ export function saveBook(library, details, maxDate = today()) {
 export function yearStats(library, year) {
   const prefix = String(year) + '-';
   return {
-    finished: library.books.filter(book => book.finishedOn.startsWith(prefix)),
+    finished: library.books.filter(book => finishDates(book).some(date => date.startsWith(prefix))),
     pages: library.books.reduce((sum, book) => book.log.reduce((total, entry) =>
       total + (entry.date.startsWith(prefix) ? entry.pages : 0), sum), 0),
     goal: library.goals[year] ?? 0,

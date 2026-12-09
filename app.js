@@ -1,9 +1,10 @@
 import { setupInventory } from './inventory.js';
-import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
-import { searchBooks, searchEditions } from './catalog.js?v=2';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js?v=2';
+import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=3';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js';
+import { createSync } from './sync.js?v=2';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js';
 
 import { bindShelf } from './shelf.js';
 
@@ -12,6 +13,7 @@ const guestKey = 'okuma-rafi-v1';
 let storageKey = guestKey;
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
+const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC' });
 const bookColors = ['#536d79', '#657076', '#74624e', '#625f75', '#7b5f53', '#4e6866'];
 const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
@@ -45,7 +47,7 @@ function loadStorage() {
 }
 loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'sync-conflict', 'owned-editor', 'shelf-editor'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor'];
 const sync = createSync({
   read: () => ({ raw: storageRaw, library, base }),
   store(snapshot, next, remote) {
@@ -100,22 +102,31 @@ function commit(next) {
   }
 }
 
-function bookImage(book, className) {
+function bookImage(book, className, onMissing) {
   const picture = make('img', '', className);
-  picture.src = book.cover;
   picture.alt = '';
   picture.loading = 'lazy';
   picture.referrerPolicy = 'no-referrer';
+  const isbn = /^https:\/\/covers\.openlibrary\.org\/b\/isbn\/(97[89]\d{10})-M\.jpg\?default=false$/.exec(book.cover)?.[1];
+  let triedFallback = false;
+  function retryCover() {
+    if (isbn && !triedFallback) {
+      triedFallback = true;
+      picture.src = 'https://books.google.com/books?vid=ISBN' + isbn + '&printsec=frontcover&img=1&zoom=1&source=gbs_api';
+    } else onMissing(picture);
+  }
+  picture.addEventListener('error', retryCover);
+  picture.addEventListener('load', () => { if (picture.naturalWidth <= 1) retryCover(); });
+  picture.src = book.cover;
   return picture;
 }
 function cover(book) {
   const fallback = make('span', Array.from(book.title)[0]?.toLocaleUpperCase('tr-TR') || '·', 'cover');
   fallback.setAttribute('aria-hidden', 'true');
   if (!book.cover) return fallback;
-  const picture = bookImage(book, 'cover');
+  const picture = bookImage(book, 'cover', image => image.replaceWith(fallback));
   picture.width = 34;
   picture.height = 47;
-  picture.addEventListener('error', () => picture.replaceWith(fallback), { once: true });
   return picture;
 }
 function listRow(book, description, label, click, symbol) {
@@ -142,7 +153,12 @@ function libraryRow(book) {
   const page = lastPage(book);
   const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
     : page ? amount.format(page) + ' sayfa' : '';
-  return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
+  const dated = finishDates(book).length;
+  const status = book.readTwice ? 'İki kere okudum' : states[book.status];
+  const date = book.pausedOn || book.finishedOn;
+  const dateLabel = date ? dayLabel.format(new Date(date)) : '';
+  const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
+  return listRow(book, [book.author, status, dateLabel, note, progress].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
 const inventory = setupInventory({ getLibrary: () => library, commit, listRow, notice });
@@ -152,8 +168,9 @@ function chooseBook(book) {
 }
 function renderBookList() {
   const books = library.books;
-  const shown = statusFilter ? books.filter(book => book.status === statusFilter) : books;
-  $('books-status').textContent = [states[statusFilter], amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
+  const shown = statusFilter === 'twice' ? books.filter(book => book.readTwice)
+    : statusFilter ? books.filter(book => book.status === statusFilter) : books;
+  $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
     : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
@@ -165,7 +182,7 @@ function render(animated) {
   if (arriving) pendingSpine = undefined;
   const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
   for (const book of library.books) {
-    if (book.finishedOn) years.add(book.finishedOn.slice(0, 4));
+    for (const date of finishDates(book)) years.add(date.slice(0, 4));
     for (const entry of book.log) years.add(entry.date.slice(0, 4));
   }
   $('year').replaceChildren(...[...years].sort().reverse().map(item => new Option(item, item)));
@@ -179,8 +196,9 @@ function render(animated) {
   meter.hidden = !stats.goal;
   meter.max = stats.goal || 1;
   meter.value = Math.min(stats.finished.length, stats.goal);
+  const dateInYear = book => finishDates(book).find(date => date.startsWith(year + '-'));
   const finished = stats.finished.sort((a, b) => (a.shelfIndex ?? Infinity) - (b.shelfIndex ?? Infinity)
-    || a.finishedOn.localeCompare(b.finishedOn));
+    || dateInYear(a).localeCompare(dateInYear(b)));
   $('empty-shelf').hidden = finished.length > 0;
   const shelf = $('shelf');
   shelf.toggleAttribute('data-overlap', finished.length > 3);
@@ -191,13 +209,11 @@ function render(animated) {
     spine.dataset.bookId = book.id;
     spine.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
     spine.title = book.title;
-    spine.setAttribute('aria-label', book.title + ' · ' + (book.author || 'okudum'));
+    spine.setAttribute('aria-label', [book.title, book.author, book.readTwice ? 'İki kere okudum' : 'Okudum'].filter(Boolean).join(' · '));
     spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
     spine.append(make('span', book.title));
     if (book.cover) {
-      const picture = bookImage(book, 'shelf-cover');
-      picture.addEventListener('error', () => picture.remove(), { once: true });
-      spine.append(picture);
+      spine.append(bookImage(book, 'shelf-cover', image => image.remove()));
     }
     item.append(spine);
     return item;
@@ -270,19 +286,25 @@ function openEditions(book) {
 }
 function editorFields() {
   const status = $('status').value;
-  const automatic = status === 'finished' && Number($('book-pages').value) > 0;
+  const finished = status === 'finished';
+  const twice = finished && $('read-twice').checked;
+  const automatic = finished && Number($('book-pages').value) > 0;
+  $('read-twice-field').hidden = !finished;
+  $('first-finish-field').hidden = !twice;
+  $('first-finish').disabled = !twice;
   $('current-field').hidden = status === 'planned' || automatic;
   $('current-page').disabled = $('current-field').hidden;
   $('date-field').hidden = status === 'planned';
   $('read-date').disabled = status === 'planned';
-  $('date-label').textContent = status === 'finished' ? 'Bitiş tarihi' : 'İlerleme tarihi';
+  $('date-label').textContent = twice ? 'Kayıtlı bitirme tarihi' : finished ? 'Bitiş tarihi'
+    : status === 'paused' ? 'Yarıda bırakma tarihi' : 'İlerleme tarihi';
   $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
     : status === 'planned' ? '' : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
-  const match = !existing && book.key && library.books.find(row => row.key === book.key
-    || (book.isbn && row.isbn === book.isbn));
+  const match = !existing && library.books.find(row => (book.key && row.key === book.key)
+    || (book.edition && row.edition === book.edition) || (book.isbn && row.isbn === book.isbn));
   if (match) {
     notice('Bu kitap zaten kitaplığında. Kaydını açtım.');
     openEditor(match);
@@ -298,7 +320,10 @@ function openEditor(book = {}) {
   $('book-pages').value = book.pages ?? '';
   $('current-page').value = existing ? lastPage(existing) : '';
   $('read-date').max = today();
-  $('read-date').value = book.finishedOn || today();
+  $('read-date').value = book.finishedOn || book.pausedOn || (book.readTwice ? '' : today());
+  $('read-twice').checked = Boolean(book.readTwice);
+  $('first-finish').max = today();
+  $('first-finish').value = book.firstFinishedOn || '';
   $('delete-book').hidden = !existing;
   $('book-error').hidden = true;
   editorFields();
@@ -330,6 +355,7 @@ $('search-back').addEventListener('click', () => { controller?.abort(); showResu
 $('manual').addEventListener('click', () => $('owned-view').hidden
   ? openEditor({ title: $('query').value.trim() }) : inventory.manual($('query').value.trim()));
 $('status').addEventListener('change', editorFields);
+$('read-twice').addEventListener('change', editorFields);
 $('book-pages').addEventListener('input', editorFields);
 $('book-form').addEventListener('submit', event => {
   event.preventDefault();
@@ -337,9 +363,10 @@ $('book-form').addEventListener('submit', event => {
     const status = $('status').value;
     const next = saveBook(library, { ...editing, title: $('book-title').value, author: $('author').value,
       publisher: $('publisher').value, pages: $('book-pages').value, status,
+      readTwice: $('read-twice').checked, firstFinishedOn: $('first-finish').disabled ? '' : $('first-finish').value,
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
     const book = next.books.at(-1);
-    const newSpine = status === 'finished' && editing.status !== 'finished';
+    const newSpine = book.finishedOn && !editing.finishedOn;
     commit(next);
     if (newSpine) year = book.finishedOn.slice(0, 4);
     $('editor').close();
@@ -366,13 +393,16 @@ $('year').addEventListener('change', event => { year = event.target.value; rende
 const filterPanel = $('status-filter');
 const filterTrigger = $('filter-trigger');
 const filterOptions = $('filter-options');
+function statusLabel() {
+  return statusFilter === 'twice' ? 'İki kere okudum' : states[statusFilter];
+}
 function updateFilterTrigger() {
-  const name = statusFilter ? 'Okuma durumuna göre filtrele · ' + states[statusFilter] : 'Okuma durumuna göre filtrele';
+  const name = statusFilter ? 'Okuma durumuna göre filtrele · ' + statusLabel() : 'Okuma durumuna göre filtrele';
   filterTrigger.setAttribute('aria-label', name);
   filterTrigger.title = name;
   filterPanel.toggleAttribute('data-filtered', Boolean(statusFilter));
 }
-for (const [value, label] of [['', 'Tümü'], ...Object.entries(states)]) {
+for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice', 'İki kere okudum']]) {
   const option = action(label, () => {
     statusFilter = value;
     for (const item of filterOptions.children) item.setAttribute('aria-pressed', String(item === option));
@@ -480,6 +510,64 @@ $('backup-file').addEventListener('change', async event => {
     render();
     notice('Kitaplık yedekten açıldı.');
   } catch (error) { $('backup').close(); notice(error instanceof SyntaxError ? 'Yedek dosyası okunamadı.' : error.message); }
+});
+$('reading-csv-open').addEventListener('click', () => $('reading-csv').click());
+let readingImport;
+let coverLookup;
+$('reading-import').addEventListener('close', () => coverLookup?.abort());
+$('reading-csv').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const targetKey = storageKey;
+  try {
+    if (file.size > 8 * 1024 * 1024) throw new Error('8 MB veya daha küçük bir CSV dosyası seç.');
+    const parsed = readReadingCsv(await file.text());
+    if (storageKey !== targetKey || !$('backup').open) return;
+    if (!parsed.books.length) throw new Error(parsed.errors[0] || 'Aktarılacak okuma kaydı bulunamadı.');
+    readingImport = { ...parsed, targetKey };
+    const finished = parsed.books.filter(book => book.status === 'finished').length;
+    const twice = parsed.books.filter(book => book.readTwice).length;
+    $('reading-import-summary').textContent = finished + ' okunan kitap (' + twice + ' iki kere okunan), '
+      + (parsed.books.length - finished) + ' yarıda bırakılan kitap.';
+    const undated = parsed.books.filter(book => book.status === 'finished' && !book.finishedOn).length;
+    $('reading-import-detail').textContent = 'Mevcut kayıtların korunur. '
+      + (undated ? undated + ' tarihsiz kitap Okuma Listem’de görünür. ' : '')
+      + (parsed.errors.length ? parsed.errors.length + ' satırda geçersiz veri bulundu. ' + parsed.errors[0] : '');
+    $('reading-import-error').hidden = true;
+    $('reading-import-progress').hidden = true;
+    $('reading-import-save').disabled = false;
+    $('backup').close();
+    $('reading-import').showModal();
+  } catch (error) { notice(error.message); }
+});
+$('reading-import-save').addEventListener('click', async () => {
+  if (!readingImport || readingImport.targetKey !== storageKey || !$('reading-import').open) return;
+  const pending = readingImport;
+  const request = new AbortController();
+  coverLookup = request;
+  $('reading-import-save').disabled = true;
+  $('reading-import-error').hidden = true;
+  $('reading-import-progress').hidden = false;
+  try {
+    const covers = await findReadingCovers(pending.books, AbortSignal.any([request.signal, AbortSignal.timeout(18_000)]));
+    if (request.signal.aborted || pending.targetKey !== storageKey || !$('reading-import').open) return;
+    const books = pending.books.map(book => covers.has(book.id) ? { ...book, cover: covers.get(book.id) } : book);
+    const { next, added, updated, skipped } = importReadingBooks(library, books);
+    if (added || updated) commit(next);
+    $('reading-import').close();
+    render();
+    notice(added + ' kitap eklendi, ' + updated + ' kayıt tamamlandı, ' + skipped + ' mevcut kayıt korundu.');
+  } catch (error) {
+    $('reading-import-error').textContent = error.message;
+    $('reading-import-error').hidden = false;
+  } finally {
+    if (coverLookup === request) {
+      coverLookup = undefined;
+      $('reading-import-save').disabled = false;
+      $('reading-import-progress').hidden = true;
+    }
+  }
 });
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());

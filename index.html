@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./inventory.css?v=1">
   <title>Nask · Okuma Rafı</title>
@@ -163,6 +163,8 @@
         <label class="field" id="current-field">Okuduğum sayfa<input id="current-page" type="number" inputmode="numeric" min="0" max="100000"></label>
         <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
       </div>
+      <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> İki kere okudum</label>
+      <label class="field" id="first-finish-field" hidden>İlk bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
       <p class="muted" id="book-hint"></p>
       <p class="error" id="book-error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
@@ -202,6 +204,15 @@
     <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <p id="backup-info" class="muted">Kitapların ve ilerlemen bu tarayıcıda saklanır. Başka cihaza taşımak için bir yedek indir.</p>
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
+    <div class="actions"><input type="file" id="reading-csv" accept=".csv,text/csv" hidden><button type="button" class="quiet" id="reading-csv-open">1000Kitap CSV aktar</button></div>
+  </dialog>
+  <dialog id="reading-import" aria-labelledby="reading-import-title">
+    <div class="dialog-heading"><h2 id="reading-import-title">1000Kitap okuma kayıtları</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
+    <p id="reading-import-summary"></p>
+    <p class="muted" id="reading-import-detail"></p>
+    <p class="muted" id="reading-import-progress" role="status" hidden>Kapaklar aranıyor…</p>
+    <p class="error" id="reading-import-error" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="primary" id="reading-import-save">Kitapları ekle</button></div>
   </dialog>
   <dialog id="sync-conflict" aria-labelledby="sync-conflict-title">
     <div class="dialog-heading"><h2 id="sync-conflict-title">Eşitleme farkları</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
@@ -210,6 +221,6 @@
     <div class="actions"><button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button><button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button></div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=13"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>

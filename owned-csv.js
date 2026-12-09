@@ -30,7 +30,8 @@ export function writeOwnedCsv(books) {
   return '\uFEFF' + lines.join('\r\n') + '\r\n';
 }
 
-function readRecords(source) {
+export function readCsvRecords(source) {
+  source = source.replace(/^\uFEFF/, '');
   const records = [];
   let cells = [], value = '', quoted = false, closed = false, line = 1, start = 1, delimiter;
   const endCell = () => { cells.push(value); value = ''; closed = false; };
@@ -92,7 +93,7 @@ function readBook(cells, keys) {
   return book;
 }
 export function readOwnedCsv(source) {
-  const [header, ...records] = readRecords(source.replace(/^\uFEFF/, ''));
+  const [header, ...records] = readCsvRecords(source);
   const keys = (header?.cells || []).map(cell => headerKeys.get(labelKey(cell)));
   if (!keys.includes('title')) throw new Error('Dosyada “Kitap adı” başlığı olan bir sütun bulunmalı.');
   const known = keys.filter(Boolean);
