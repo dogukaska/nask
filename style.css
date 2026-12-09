@@ -11,7 +11,7 @@
   --wood: #6e4d39;
   --interior: #392a24;
   --trim: #a77b54;
-  --page-nav-bottom: max(12px, env(safe-area-inset-bottom));
+  --page-nav-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px));
   --page-nav-clearance: calc(var(--page-nav-bottom) + 64px);
   scroll-padding-bottom: var(--page-nav-clearance);
   font-family: "Instrument Sans", system-ui, sans-serif;
@@ -59,6 +59,30 @@ input, select { background: var(--surface); padding: 8px 10px; min-height: 42px;
 .spine { position: relative; width: 87px; height: 132px; overflow: hidden; background: var(--book-color); color: #fff8e9; border: 1px solid #ffffff28; border-radius: 4px 5px 1px 1px; box-shadow: inset 4px 0 5px #0005, 3px 0 3px #0006; padding: 9px 3px; display: grid; place-items: center; transform-origin: center bottom; }
 .spine span { writing-mode: vertical-rl; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 100%; font-family: Georgia, serif; font-size: .83rem; }
 .shelf-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--book-color); }
+/* Reserve one title strip per book and room for the overhanging last cover. */
+.shelf:has(li:nth-child(6)) {
+  --overhang: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(26px, 6.65%), 1fr));
+  column-gap: 0;
+  padding-inline-end: calc(12px + var(--overhang));
+  isolation: isolate;
+}
+.shelf:has(li:nth-child(6)) li { min-width: 0; margin: 0; }
+.shelf:has(li:nth-child(6)) .spine {
+  flex: none;
+  width: min(87px, calc(100% + var(--overhang)));
+  justify-items: start;
+}
+.shelf:has(li:nth-child(6)) .spine span {
+  position: relative;
+  z-index: 1;
+  max-width: 20px;
+  padding-block: 1px;
+  padding-inline: 3px;
+  background: var(--book-color);
+  border-radius: 2px;
+}
 .spine:hover, .spine:focus-visible { translate: 0 -5px; }
 .spine:focus-visible { outline-color: #fff1ce; }
 .spine.arriving { animation: arrive .45s cubic-bezier(.2,.73,.27,1) both; }
