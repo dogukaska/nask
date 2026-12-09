@@ -1,10 +1,12 @@
 import { setupInventory } from './inventory.js';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js?v=2';
-import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=3';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js?v=3';
+import { safeCover } from './inventory-model.js?v=2';
+import { findReadingCovers, searchBooks, searchEditions } from './catalog.js?v=4';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=2';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js';
+import { createSync } from './sync.js?v=3';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=2';
+import { readAccountCache, writeAccountCache } from './account-cache.js';
 
 import { bindShelf } from './shelf.js';
 
@@ -14,7 +16,8 @@ let storageKey = guestKey;
 const currentYear = today().slice(0, 4);
 const amount = new Intl.NumberFormat('tr-TR');
 const dayLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'UTC' });
-const bookColors = ['#536d79', '#657076', '#74624e', '#625f75', '#7b5f53', '#4e6866'];
+const bookColors = ['#2f5b61', '#854435', '#475577', '#6d4a68', '#426347',
+  '#785c32', '#315778', '#753e50', '#4f625a', '#66513e'];
 const closeUserMenu = setupUserMenu($('user-control'));
 let library = blankLibrary();
 let base = blankLibrary();
@@ -37,17 +40,13 @@ function loadStorage() {
     if (storageRaw) {
       const data = JSON.parse(storageRaw);
       if (storageKey === guestKey) library = readLibrary(data);
-      else {
-        const next = readLibrary(data.library);
-        base = readLibrary(data.base);
-        library = next;
-      }
+      else ({ library, base } = readAccountCache(data));
     }
   } catch { storageProblem = true; }
 }
 loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'account-dialog'];
 const sync = createSync({
   read: () => ({ raw: storageRaw, library, base }),
   store(snapshot, next, remote) {
@@ -85,7 +84,7 @@ function notice(message) {
   noticeTimer = setTimeout(() => { node.hidden = true; }, 5500);
 }
 function writeLibrary(next, remote = base) {
-  const serialized = JSON.stringify(storageKey === guestKey ? next : { library: next, base: remote });
+  const serialized = storageKey === guestKey ? JSON.stringify(next) : writeAccountCache(next, remote);
   if (serialized !== storageRaw) localStorage.setItem(storageKey, serialized);
   storageRaw = serialized;
   library = next;
@@ -102,32 +101,43 @@ function commit(next) {
   }
 }
 
-function bookImage(book, className, onMissing) {
-  const picture = make('img', '', className);
-  picture.alt = '';
-  picture.loading = 'lazy';
-  picture.referrerPolicy = 'no-referrer';
-  const isbn = /^https:\/\/covers\.openlibrary\.org\/b\/isbn\/(97[89]\d{10})-M\.jpg\?default=false$/.exec(book.cover)?.[1];
-  let triedFallback = false;
-  function retryCover() {
-    if (isbn && !triedFallback) {
-      triedFallback = true;
-      picture.src = 'https://books.google.com/books?vid=ISBN' + isbn + '&printsec=frontcover&img=1&zoom=1&source=gbs_api';
-    } else onMissing(picture);
-  }
-  picture.addEventListener('error', retryCover);
-  picture.addEventListener('load', () => { if (picture.naturalWidth <= 1) retryCover(); });
-  picture.src = book.cover;
-  return picture;
+const unavailableCovers = new Map();
+function colorFor(book) {
+  let hash = 0;
+  for (const character of book.id || book.title) hash = (Math.imul(hash, 31) + character.codePointAt(0)) >>> 0;
+  return hash % bookColors.length;
 }
-function cover(book) {
-  const fallback = make('span', Array.from(book.title)[0]?.toLocaleUpperCase('tr-TR') || '·', 'cover');
-  fallback.setAttribute('aria-hidden', 'true');
-  if (!book.cover) return fallback;
-  const picture = bookImage(book, 'cover', image => image.replaceWith(fallback));
-  picture.width = 34;
-  picture.height = 47;
-  return picture;
+function cover(book, className = 'cover', color = colorFor(book)) {
+  const jacket = make('span', '', 'book-cover ' + className);
+  jacket.setAttribute('aria-hidden', 'true');
+  jacket.style.setProperty('--book-color', bookColors[color]);
+  const design = make('span', '', 'cover-design');
+  design.toggleAttribute('data-long-title', book.title.length > 30);
+  design.append(make('span', book.title, 'cover-title'));
+  if (book.author) design.append(make('span', book.author, 'cover-author'));
+  jacket.append(design);
+  const url = safeCover(book.cover);
+  if (url && (book.id === undefined || unavailableCovers.get(book.id) !== url)) {
+    const image = make('img');
+    image.alt = '';
+    image.loading = 'lazy';
+    image.referrerPolicy = 'no-referrer';
+    image.className = 'cover-photo';
+    const failed = () => {
+      image.remove();
+      if (book.id) unavailableCovers.set(book.id, url);
+    };
+    image.addEventListener('error', failed, { once: true });
+    image.addEventListener('load', () => {
+      if (image.naturalWidth < 16 || image.naturalHeight < 20) failed();
+      else image.classList.add('ready');
+    }, { once: true });
+    const address = new URL(url);
+    if (address.origin === 'https://covers.openlibrary.org') address.searchParams.set('default', 'false');
+    image.src = address.href;
+    jacket.append(image);
+  }
+  return jacket;
 }
 function listRow(book, description, label, click, symbol) {
   const item = make('li', '', 'book-row');
@@ -202,7 +212,8 @@ function render(animated) {
   $('empty-shelf').hidden = finished.length > 0;
   const shelf = $('shelf');
   shelf.toggleAttribute('data-overlap', finished.length > 3);
-  shelf.replaceChildren(...finished.map((book, i) => {
+  let lastColor;
+  shelf.replaceChildren(...finished.map(book => {
     const item = make('li');
     const spine = make('button', '', 'spine' + (arriving === book.id ? ' arriving' : ''));
     spine.type = 'button';
@@ -210,11 +221,10 @@ function render(animated) {
     spine.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
     spine.title = book.title;
     spine.setAttribute('aria-label', [book.title, book.author, book.readTwice ? 'İki kere okudum' : 'Okudum'].filter(Boolean).join(' · '));
-    spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
-    spine.append(make('span', book.title));
-    if (book.cover) {
-      spine.append(bookImage(book, 'shelf-cover', image => image.remove()));
-    }
+    let color = colorFor(book);
+    if (color === lastColor) color = (color + 1) % bookColors.length;
+    lastColor = color;
+    spine.append(cover(book, 'shelf-cover', color));
     item.append(spine);
     return item;
   }));
@@ -480,6 +490,34 @@ $('backup-open').addEventListener('click', () => {
   closeUserMenu();
   $('backup').showModal();
 });
+$('update-reading-covers').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const targetKey = storageKey;
+  const pending = library.books.filter(book => !book.cover || unavailableCovers.get(book.id) === book.cover);
+  closeUserMenu();
+  if (!pending.length) { notice('Aranacak eksik kapak yok.'); return; }
+  button.disabled = true;
+  notice(amount.format(pending.length) + ' kitap için kapak aranıyor…');
+  try {
+    const matches = await findReadingCovers(pending.map(book => ({ ...book, cover: '' })),
+      AbortSignal.timeout(45_000), { moreSources: true });
+    if (storageKey !== targetKey) return;
+    const originals = new Map(pending.map(book => [book.id, book.cover]));
+    let updated = 0;
+    const books = library.books.map(book => {
+      const cover = safeCover(matches.get(book.id));
+      if (!cover || cover === book.cover || originals.get(book.id) !== book.cover) return book;
+      updated++;
+      return { ...book, cover };
+    });
+    if (updated) {
+      commit({ ...library, books });
+      render();
+    }
+    notice(updated ? updated + ' kitap için yeni kapak eklendi.' : 'Yeni kapak eşleşmesi bulunamadı.');
+  } catch (error) { notice(error.message); }
+  finally { button.disabled = false; }
+});
 $('download').addEventListener('click', () => {
   const blob = new Blob([storageProblem && storageRaw ? storageRaw : JSON.stringify(library, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -572,6 +610,17 @@ $('reading-import-save').addEventListener('click', async () => {
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
+const accountDialog = $('account-dialog');
+for (const link of $('account-guest').querySelectorAll('a')) {
+  link.addEventListener('click', event => {
+    if (!navigator.standalone && !matchMedia('(display-mode: standalone)').matches) return;
+    event.preventDefault();
+    closeUserMenu();
+    $('account-frame').src = link.href;
+    accountDialog.showModal();
+  });
+}
+accountDialog.addEventListener('close', () => $('account-frame').removeAttribute('src'));
 const themeButtons = [...document.querySelectorAll('[data-theme-choice]')];
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(theme) {

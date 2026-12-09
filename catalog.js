@@ -30,9 +30,35 @@ const titleKey = value => value?.toLocaleLowerCase('tr').normalize('NFD').replac
   .replaceAll('ı', 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const term = value => '"' + value.replace(/["\\]/g, ' ') + '"';
 
-export async function findReadingCovers(books, signal) {
+async function googleCover(book, signal) {
+  const params = new URLSearchParams({
+    q: 'intitle:' + term(book.title) + ' inauthor:' + term(book.author),
+    maxResults: 6, fields: 'items(volumeInfo(title,authors,language,imageLinks))',
+  });
+  const response = await fetch('https://www.googleapis.com/books/v1/volumes?' + params, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+  });
+  if (!response.ok) throw new Error('Google Books kapağına ulaşılamadı.');
+  const { items = [] } = await response.json();
+  for (const { volumeInfo: row } of items) {
+    if (row?.language !== 'tr' || titleKey(row.title) !== titleKey(book.title)
+        || !row.authors?.some(name => titleKey(name) === titleKey(book.author))) continue;
+    const thumbnail = row.imageLinks?.thumbnail || row.imageLinks?.smallThumbnail;
+    if (!thumbnail) continue;
+    const url = new URL(thumbnail);
+    if (url.hostname !== 'books.google.com' || url.pathname !== '/books/content'
+        || !/^[\w-]+$/.test(url.searchParams.get('id') ?? '') || url.searchParams.get('img') !== '1') continue;
+    url.protocol = 'https:';
+    url.searchParams.delete('edge');
+    return url.href;
+  }
+  return '';
+}
+
+export async function findReadingCovers(books, signal, { moreSources = false } = {}) {
   const missing = books.filter(book => !book.cover && book.author);
   const matches = new Map();
+  const titleWorks = new Map();
   for (let i = 0; i < missing.length; i += 5) {
     const batch = missing.slice(i, i + 5);
     const q = 'language:tur AND (' + batch.map(book =>
@@ -48,7 +74,30 @@ export async function findReadingCovers(books, signal) {
       const match = candidates.flatMap(row => row.editions?.docs ?? []).find(row =>
         row.language?.includes('tur') && titleKey(row.title) === title && cover(row.cover_i));
       if (match) matches.set(book.id, cover(match.cover_i));
+      else if (moreSources) {
+        const work = candidates.find(row => (titleKey(row.title) === title || row.editions?.docs?.some(edition =>
+          edition.language?.includes('tur') && titleKey(edition.title) === title)) && /^\/works\/OL\d+W$/.test(row.key));
+        if (work) titleWorks.set(book.id, work.key);
+      }
     }
+  }
+  if (!moreSources) return matches;
+  for (const book of missing) {
+    if (signal.aborted) break;
+    if (matches.has(book.id) || !titleWorks.has(book.id)) continue;
+    try {
+      const editions = await searchEditions({ key: titleWorks.get(book.id), title: book.title }, signal, true);
+      const match = editions.find(row => row.cover && titleKey(row.title) === titleKey(book.title));
+      if (match) matches.set(book.id, match.cover);
+    } catch { break; }
+  }
+  for (const book of missing) {
+    if (signal.aborted) break;
+    if (matches.has(book.id)) continue;
+    try {
+      const match = await googleCover(book, signal);
+      if (match) matches.set(book.id, match);
+    } catch { break; }
   }
   return matches;
 }
@@ -78,7 +127,7 @@ export async function searchBooks(input, signal) {
   });
 }
 
-export async function searchEditions(book, signal) {
+export async function searchEditions(book, signal, onlyTurkish = false) {
   const result = await lookup(book.key + '/editions.json?limit=50', signal);
   const entries = [...(result?.entries ?? [])];
   if (/^\/books\/OL\d+M$/.test(book.preferredEdition) && !entries.some(row => row.key === book.preferredEdition)) {
@@ -88,7 +137,7 @@ export async function searchEditions(book, signal) {
     });
     if (preferred) entries.unshift(preferred);
   }
-  return entries.filter(row => row.title)
+  return entries.filter(row => row.title && (!onlyTurkish || row.languages?.some(entry => entry.key === '/languages/tur')))
     .sort((a, b) => Number(b.key === book.preferredEdition) - Number(a.key === book.preferredEdition)
       || Number(b.languages?.some(x => x.key === '/languages/tur') ?? false)
       - Number(a.languages?.some(x => x.key === '/languages/tur') ?? false))

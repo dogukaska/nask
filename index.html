@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./style.css?v=14">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./inventory.css?v=1">
   <title>Nask · Okuma Rafı</title>
@@ -56,6 +56,7 @@
         <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
+        <button id="update-reading-covers" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-book-list"/></svg> Eksik okuma kapaklarını ara</button>
         <div class="user-theme" role="group" aria-label="Tema">
           <span>Tema</span>
           <div class="user-theme-options">
@@ -220,7 +221,11 @@
     <ul id="sync-conflict-list"></ul>
     <div class="actions"><button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button><button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button></div>
   </dialog>
+  <dialog id="account-dialog" aria-labelledby="account-dialog-title">
+    <div class="dialog-heading"><h2 id="account-dialog-title">Dijital Çakı hesabı</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
+    <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
+  </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body>
 </html>
