@@ -11,8 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=6">
   <title>Nask · Okuma Rafı</title>
+<link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -31,13 +32,13 @@
   <header class="top wrap">
     <a class="brand" href="./"><img src="./icon.svg?v=4" alt="" width="33" height="33"><span>Nask</span></a>
     <div class="user-control" id="user-control">
-      <button id="user-toggle" class="icon-button user-toggle" type="button" aria-label="Kullanıcı menüsü" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu">
+      <button id="user-toggle" data-dc-portrait class="icon-button user-toggle" type="button" aria-label="Kullanıcı menüsü" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu">
         <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
       </button>
       <dialog id="user-menu" class="user-menu" aria-label="Kullanıcı işlemleri">
         <button class="user-grip" type="button" aria-label="Menüyü kapat"></button>
         <div class="user-identity">
-          <span class="user-avatar" aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span>
+          <span class="user-avatar" data-dc-portrait aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span>
           <div><p class="user-name">Nask</p><p class="user-sync">Kayıtlar bu cihazda saklanır.</p></div>
         </div>
         <div id="account-guest">
@@ -104,11 +105,11 @@
       <p id="empty-books" class="muted"></p>
     </section>
   </main>
-  <footer class="wrap"><a href="https://dogukaska.github.io/">Dijital Çakı</a></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a></nav></footer>
   <dialog id="finder" aria-labelledby="finder-title">
     <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="search-form" class="search-form">
-      <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off"></label>
+      <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off" autofocus></label>
       <button type="submit" class="primary">Ara</button>
     </form>
     <p id="search-status" class="muted" role="status">Kitabı ara, ardından kendi baskını seç.</p>
@@ -147,6 +148,6 @@
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=4"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>

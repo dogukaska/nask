@@ -55,17 +55,21 @@ function commit(next) {
   }
 }
 
+function bookImage(book, className) {
+  const picture = make('img', '', className);
+  picture.src = book.cover;
+  picture.alt = '';
+  picture.loading = 'lazy';
+  picture.referrerPolicy = 'no-referrer';
+  return picture;
+}
 function cover(book) {
   const fallback = make('span', Array.from(book.title)[0]?.toLocaleUpperCase('tr-TR') || '·', 'cover');
   fallback.setAttribute('aria-hidden', 'true');
   if (!book.cover) return fallback;
-  const picture = make('img', '', 'cover');
-  picture.src = book.cover;
-  picture.alt = '';
-  picture.loading = 'lazy';
+  const picture = bookImage(book, 'cover');
   picture.width = 34;
   picture.height = 47;
-  picture.referrerPolicy = 'no-referrer';
   picture.addEventListener('error', () => picture.replaceWith(fallback), { once: true });
   return picture;
 }
@@ -108,7 +112,9 @@ function render(animated) {
   meter.value = Math.min(stats.finished.length, stats.goal);
   const finished = stats.finished.sort((a, b) => a.finishedOn.localeCompare(b.finishedOn));
   $('empty-shelf').hidden = finished.length > 0;
-  $('shelf').replaceChildren(...finished.map((book, i) => {
+  const shelf = $('shelf');
+  shelf.toggleAttribute('data-overlap', finished.length > 3);
+  shelf.replaceChildren(...finished.map((book, i) => {
     const item = make('li');
     const spine = action('', () => openEditor(book), 'spine' + (animated === book.id ? ' arriving' : ''));
     spine.title = book.title;
@@ -117,6 +123,13 @@ function render(animated) {
     spine.style.setProperty('--spine-height', (120 + i % 4 * 8) + 'px');
     spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
     spine.append(make('span', book.title));
+    if (book.cover) {
+      item.classList.add('shelf-cover-item');
+      spine.classList.add('cover-book');
+      const picture = bookImage(book, 'shelf-cover');
+      picture.addEventListener('error', () => picture.remove(), { once: true });
+      spine.append(picture);
+    }
     item.append(spine);
     return item;
   }));
@@ -211,9 +224,10 @@ function openEditor(book = {}) {
 $('add').addEventListener('click', () => {
   resetSearch();
   searchResults = [];
-  $('query').value = '';
+  const query = $('query');
+  query.value = '';
   $('finder').showModal();
-  $('query').focus();
+  if (document.activeElement !== query) query.focus({ preventScroll: true });
 });
 $('finder').addEventListener('close', () => controller?.abort());
 $('search-form').addEventListener('submit', event => {
@@ -397,4 +411,5 @@ window.addEventListener('storage', event => {
 });
 render();
 setupAccount({ notice, closeUserMenu });
+import('/hesap/portrait.js?v=1').then(({ bindPortraits }) => bindPortraits(document.querySelectorAll('[data-dc-portrait]'))).catch(() => {});
 if (storageProblem) notice('Kitaplık açılamadı. Yedekler bölümünden mevcut veriyi indirebilirsin.');
