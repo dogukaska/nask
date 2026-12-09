@@ -27,6 +27,8 @@ const catalogCoverPaths = new Map([
   ['https://wwwithakiyayingrubucom.sm.mncdn.com', /^\/wwwithakiyayingrubucom-pictures\/.+\.(?:jpe?g|png|webp)$/i],
   ['https://d3g3ru9u2lc58p.cloudfront.net', /^\/fit-in\/\d+x\d+\/images\/products\/.+\.(?:jpe?g|png|webp)$/i],
   ['https://everestyayinlari.com', /^\/media\/catalog\/product\/.+\.(?:jpe?g|png|webp)$/i],
+  ['https://www.nubihar.com', /^\/shop\/covers\/project\/\d+$/],
+  ['https://birikimdergisi.com', /^\/Images\/UserFiles\/Images\/Spot\/[\w-]+\.(?:jpe?g|png|webp)$/i],
   ['https://iletisim.com.tr', /^\/Images\/UserFiles\/Images\/Spot\/.+\.(?:jpe?g|png|webp)$/i],
 ]);
 

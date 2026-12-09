@@ -41,6 +41,24 @@ test('Kitapseç product photos survive restoration without allowing unrelated CD
   assert.equal(safeCover(cover.replace('cdn.kitapsec.com', 'cdn.kitapsec.com.example.org')), '');
 });
 
+test('Birikim issue covers remain available after restoring a reading backup', () => {
+  const cover = 'https://birikimdergisi.com/Images/UserFiles/Images/Spot/son416-birikim-copy.jpg';
+  const library = saveBook(blankLibrary(), { title: 'Birikim 416', status: 'planned', cover });
+  assert.equal(readLibrary(JSON.parse(JSON.stringify(library))).books[0].cover, cover);
+  assert.equal(safeCover(cover.replace('/Spot/', '/Other/')), '');
+  assert.equal(safeCover(cover.replace('.jpg', '.svg')), '');
+  assert.equal(safeCover(cover.replace('birikimdergisi.com', 'birikimdergisi.com.example.org')), '');
+});
+
+test('Nûbihar cover images survive inventory backup validation', () => {
+  const cover = 'https://www.nubihar.com/shop/covers/project/3257?v=2357&preview=1&color_profile=2';
+  const library = importOwned(blankLibrary(), [{ title: 'Hîkayetêd Kurmancî', cover }]).next;
+  assert.equal(readLibrary(JSON.parse(JSON.stringify(library))).owned[0].cover, cover);
+  assert.equal(safeCover(cover.replace('/covers/', '/orders/')), '');
+  assert.equal(safeCover(cover.replace('/3257?', '/store?')), '');
+  assert.equal(safeCover(cover.replace('www.nubihar.com', 'www.nubihar.com.example.org')), '');
+});
+
 test('renaming and merging shelves only changes assignments of books in the source shelf', () => {
   const library = importOwned(blankLibrary(), [
     { title: 'Birinci kitap', shelf: 'Öykü,Deneme' },

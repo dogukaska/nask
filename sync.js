@@ -1,4 +1,4 @@
-import { blankLibrary, readLibrary } from './model.js?v=9';
+import { blankLibrary, readLibrary } from './model.js?v=10';
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
