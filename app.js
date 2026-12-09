@@ -1,8 +1,12 @@
+import { setupInventory } from './inventory.js';
+import { importOwned, readInventory } from './inventory-model.js';
 import { blankLibrary, lastPage, readLibrary, saveBook, states, today, yearStats } from './model.js';
 import { searchBooks, searchEditions } from './catalog.js?v=2';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
 import { createSync } from './sync.js';
+
+import { bindShelf } from './shelf.js';
 
 const $ = id => document.getElementById(id);
 const guestKey = 'okuma-rafi-v1';
@@ -42,7 +46,7 @@ function loadStorage() {
 }
 loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'sync-conflict'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'sync-conflict', 'owned-editor', 'shelf-editor'];
 const sync = createSync({
   read: () => ({ raw: storageRaw, library, base }),
   store(snapshot, next, remote) {
@@ -142,6 +146,11 @@ function libraryRow(book) {
   return listRow(book, [book.author, states[book.status], progress].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil');
 }
+const inventory = setupInventory({ getLibrary: () => library, commit, listRow, notice });
+function chooseBook(book) {
+  if ($('owned-view').hidden) openEditor(book);
+  else inventory.edit(book);
+}
 function renderBookList() {
   const books = library.books;
   const shown = statusFilter ? books.filter(book => book.status === statusFilter) : books;
@@ -171,13 +180,17 @@ function render(animated) {
   meter.hidden = !stats.goal;
   meter.max = stats.goal || 1;
   meter.value = Math.min(stats.finished.length, stats.goal);
-  const finished = stats.finished.sort((a, b) => a.finishedOn.localeCompare(b.finishedOn));
+  const finished = stats.finished.sort((a, b) => (a.shelfIndex ?? Infinity) - (b.shelfIndex ?? Infinity)
+    || a.finishedOn.localeCompare(b.finishedOn));
   $('empty-shelf').hidden = finished.length > 0;
   const shelf = $('shelf');
   shelf.toggleAttribute('data-overlap', finished.length > 3);
   shelf.replaceChildren(...finished.map((book, i) => {
     const item = make('li');
-    const spine = action('', () => openEditor(book), 'spine' + (arriving === book.id ? ' arriving' : ''));
+    const spine = make('button', '', 'spine' + (arriving === book.id ? ' arriving' : ''));
+    spine.type = 'button';
+    spine.dataset.bookId = book.id;
+    spine.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
     spine.title = book.title;
     spine.setAttribute('aria-label', book.title + ' · ' + (book.author || 'okudum'));
     spine.style.setProperty('--book-color', bookColors[i % bookColors.length]);
@@ -191,7 +204,30 @@ function render(animated) {
     return item;
   }));
   if (!$('books-view').hidden) renderBookList();
+  if (!$('owned-view').hidden) inventory.render();
 }
+bindShelf($('shelf'), {
+  open(id) {
+    const book = library.books.find(book => book.id === id);
+    if (book) openEditor(book);
+  },
+  move(id, targetId) {
+    const ids = [...$('shelf').querySelectorAll('[data-book-id]')].map(button => button.dataset.bookId);
+    const from = ids.indexOf(id);
+    const to = ids.indexOf(targetId);
+    if (from < 0 || to < 0 || from === to) return;
+    ids.splice(from, 1);
+    ids.splice(to, 0, id);
+    const ranks = new Map(ids.map((bookId, index) => [bookId, index]));
+    try {
+      commit({ ...library, books: library.books.map(book => ranks.has(book.id)
+        ? { ...book, shelfIndex: ranks.get(book.id) } : book) });
+      render();
+      $('shelf').querySelector('[data-book-id="' + CSS.escape(id) + '"]').focus({ preventScroll: true });
+      notice('Raftaki sıra kaydedildi.');
+    } catch (error) { notice(error.message); }
+  },
+});
 function resetSearch() {
   controller?.abort();
   controller = undefined;
@@ -203,7 +239,7 @@ function showResults() {
   $('search-back').hidden = true;
   $('search-status').textContent = searchResults.length ? 'Baskıları görmek için kitabı seç.' : 'Kitap bulunamadı. Başka bir ad dene veya elle ekle.';
   $('results').replaceChildren(...searchResults.map(book => listRow(book, book.author,
-    book.edition ? 'Seç' : 'Baskıları gör', () => book.edition ? openEditor(book) : openEditions(book))));
+    book.edition ? 'Seç' : 'Baskıları gör', () => book.edition ? chooseBook(book) : openEditions(book))));
 }
 async function catalogRequest(label, run, then) {
   controller?.abort();
@@ -227,10 +263,10 @@ function openEditions(book) {
     $('search-status').textContent = editions.length ? 'Yayınevi, ISBN veya sayfa sayısıyla kendi baskını seç.'
       : 'Bu kitap için baskı bilgisi bulunamadı.';
     const manual = listRow(book, 'Yayınevini ve sayfa sayısını istersen kendin girebilirsin.', 'Baskı seçmeden ekle',
-      () => openEditor(book));
+      () => chooseBook(book));
     $('results').replaceChildren(...editions.map(row => listRow(row,
       [row.publisher, row.pages ? amount.format(row.pages) + ' sayfa' : 'Sayfa sayısı bilinmiyor', row.isbn].filter(Boolean).join(' · '),
-      'Bu baskıyı seç', () => openEditor(row))), manual);
+      'Bu baskıyı seç', () => chooseBook(row))), manual);
   });
 }
 function editorFields() {
@@ -272,6 +308,7 @@ function openEditor(book = {}) {
 
 $('add').addEventListener('click', () => {
   resetSearch();
+  $('owned-scan').hidden = $('owned-view').hidden;
   searchResults = [];
   const query = $('query');
   query.value = '';
@@ -281,6 +318,7 @@ $('add').addEventListener('click', () => {
 $('finder').addEventListener('close', () => controller?.abort());
 $('search-form').addEventListener('submit', event => {
   event.preventDefault();
+  inventory.stopScan();
   const query = $('query').value.trim();
   if (query.length < 2) return;
   $('search-back').hidden = true;
@@ -290,7 +328,8 @@ $('search-form').addEventListener('submit', event => {
   });
 });
 $('search-back').addEventListener('click', () => { controller?.abort(); showResults(); });
-$('manual').addEventListener('click', () => openEditor({ title: $('query').value.trim() }));
+$('manual').addEventListener('click', () => $('owned-view').hidden
+  ? openEditor({ title: $('query').value.trim() }) : inventory.manual($('query').value.trim()));
 $('status').addEventListener('change', editorFields);
 $('book-pages').addEventListener('input', editorFields);
 $('book-form').addEventListener('submit', event => {
@@ -357,7 +396,8 @@ for (const tab of pageTabs) {
       $(button.getAttribute('aria-controls')).hidden = button !== tab;
     }
     const showBooks = !$('books-view').hidden;
-    $('main-title').textContent = showBooks ? 'Kitaplarım' : 'Kitaplığım';
+    $('main-title').textContent = tab.textContent.trim();
+    if (!$('owned-view').hidden) inventory.render();
     if (showBooks) renderBookList();
     else if (pendingSpine) render();
     window.scrollTo(0, 0);
@@ -430,7 +470,7 @@ $('backup-file').addEventListener('change', async event => {
     if (file.size > 15_000_000) throw new Error('Yedek dosyası 15 MB sınırını aşıyor.');
     const next = readLibrary(JSON.parse(await file.text()));
     if (targetKey !== storageKey) return;
-    if ((storageProblem || library.books.length || Object.keys(library.goals).length)
+    if ((storageProblem || library.books.length || library.owned.length || library.shelves.length || Object.keys(library.goals).length)
         && !confirm(storageKey === guestKey
           ? 'Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?'
           : 'Hesabındaki kitaplık seçtiğin yedekle değiştirilecek ve bu değişiklik diğer cihazlarına yansıyacak. Devam edilsin mi?')) return;
@@ -478,7 +518,7 @@ function readGuestLibrary() {
 }
 function updateGuestOffer() {
   const guest = readGuestLibrary();
-  $('sync-copy-guest').hidden = storageKey === guestKey || !guest.books.length && !Object.keys(guest.goals).length;
+  $('sync-copy-guest').hidden = storageKey === guestKey || !guest.books.length && !guest.owned.length && !guest.shelves.length && !Object.keys(guest.goals).length;
 }
 $('sync-copy-guest').addEventListener('click', () => {
   if (storageKey === guestKey) return;
@@ -486,8 +526,9 @@ $('sync-copy-guest').addEventListener('click', () => {
   if (!confirm('Bu cihazdaki misafir kayıtları hesabına eklenecek. Hesabında zaten bulunan kayıtlar korunacak. Devam edilsin mi?')) return;
   try {
     const ids = new Set(library.books.map(book => book.id));
+    const { next } = importOwned(library, guest.owned);
     commit(readLibrary({
-      ...library,
+      ...next, ...readInventory({ ...next, shelves: [...new Set([...next.shelves, ...guest.shelves])] }),
       books: [...library.books, ...guest.books.filter(book => !ids.has(book.id))],
       goals: { ...guest.goals, ...library.goals },
     }));
@@ -533,6 +574,7 @@ setupAccount({ notice, closeUserMenu, onSession(id, client) {
   const nextKey = id ? guestKey + ':account:' + id : guestKey;
   if (nextKey === storageKey) return;
   for (const dialog of editDialogs) $(dialog).close();
+  inventory.reset();
   storageKey = nextKey;
   loadStorage();
   render();

@@ -1,0 +1,75 @@
+const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+const fold = value => value.trim().normalize('NFC').toLocaleLowerCase('tr');
+
+export function canonicalIsbn(value) {
+  const code = String(value ?? '').replace(/[-\s]/g, '').toUpperCase();
+  if (!code) return '';
+  const check13 = prefix => (10 - [...prefix].reduce((sum, n, i) => sum + Number(n) * (i % 2 ? 3 : 1), 0) % 10) % 10;
+  if (/^97[89]\d{10}$/.test(code) && check13(code.slice(0, 12)) === Number(code[12])) return code;
+  if (/^\d{9}[0-9X]$/.test(code) && [...code].reduce((sum, n, i) =>
+    sum + (n === 'X' ? 10 : Number(n)) * (10 - i), 0) % 11 === 0) {
+    const prefix = '978' + code.slice(0, 9);
+    return prefix + check13(prefix);
+  }
+  throw new Error('Geçerli bir ISBN-10 veya ISBN-13 gir.');
+}
+function safeCover(value) {
+  try {
+    const url = new URL(value);
+    return url.origin === 'https://covers.openlibrary.org' ? url.href : '';
+  } catch { return ''; }
+}
+export function ownedBook(book) {
+  const title = clean(book?.title, 250);
+  if (!title) throw new Error('Kitap adını gir.');
+  const pages = book.pages === '' || book.pages == null ? null : Number(book.pages);
+  if (pages !== null && (!Number.isSafeInteger(pages) || pages < 1 || pages > 100000)) {
+    throw new Error('Geçerli bir sayfa sayısı gir.');
+  }
+  const isbn = canonicalIsbn(book.isbn);
+  return { id: book.id || (isbn ? 'isbn-' + isbn : crypto.randomUUID()), title, author: clean(book.author, 200),
+    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), shelf: clean(book.shelf, 80) };
+}
+export function readInventory({ owned = [], shelves = [] }) {
+  if (!Array.isArray(owned) || owned.length > 10000 || !Array.isArray(shelves) || shelves.length > 10000) {
+    throw new Error('Kütüphane kayıtları geçersiz veya 10.000 kayıt sınırını aşıyor.');
+  }
+  const ids = new Set();
+  const names = new Map();
+  function shelfName(raw) {
+    const name = clean(raw, 80);
+    if (!name) return '';
+    const key = fold(name);
+    if (!names.has(key)) names.set(key, name);
+    return names.get(key);
+  }
+  for (const name of shelves) {
+    if (!shelfName(name)) throw new Error('Geçersiz raf adı.');
+  }
+  const books = owned.map(raw => {
+    if (typeof raw?.id !== 'string' || !raw.id || ids.has(raw.id)) throw new Error('Geçersiz kütüphane kaydı.');
+    ids.add(raw.id);
+    return { ...ownedBook(raw), shelf: shelfName(raw.shelf) };
+  });
+  if (names.size > 10000) throw new Error('10.000 raf sınırına ulaşıldı.');
+  return { shelves: [...names.values()], owned: books };
+}
+export function ownedIdentity(book) {
+  return book.isbn || JSON.stringify([book.title, book.author, book.publisher].map(fold));
+}
+export function importOwned(library, rows) {
+  const known = new Set(library.owned.map(ownedIdentity));
+  const ids = new Set(library.owned.map(book => book.id));
+  const additions = [];
+  for (const row of rows) {
+    const book = ownedBook(row);
+    const identity = ownedIdentity(book);
+    if (known.has(identity) || (row.id && ids.has(row.id))) continue;
+    if (ids.has(book.id)) book.id = crypto.randomUUID();
+    known.add(identity);
+    ids.add(book.id);
+    additions.push(book);
+  }
+  const inventory = readInventory({ shelves: library.shelves, owned: [...library.owned, ...additions] });
+  return { next: { ...library, ...inventory }, added: additions.length, skipped: rows.length - additions.length };
+}

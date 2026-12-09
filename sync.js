@@ -14,25 +14,34 @@ export function mergeLibraries(base, local, remote, decisions = new Map()) {
     return localRecord;
   }
 
-  const baseBooks = new Map(base.books.map(book => [book.id, book]));
-  const localBooks = new Map(local.books.map(book => [book.id, book]));
-  const remoteBooks = new Map(remote.books.map(book => [book.id, book]));
-  const order = same(base.books, remote.books)
-    ? [...localBooks.keys(), ...remoteBooks.keys()]
-    : [...remoteBooks.keys(), ...localBooks.keys()];
-  const books = [];
-  for (const id of new Set(order)) {
-    const here = localBooks.get(id), there = remoteBooks.get(id);
-    const book = choose(here, there, baseBooks.get(id), (here ?? there).title, ['book', id]);
-    if (book) books.push(book);
+  function mergeBooks(group) {
+    const prior = new Map((base[group] ?? []).map(book => [book.id, book]));
+    const here = new Map((local[group] ?? []).map(book => [book.id, book]));
+    const there = new Map((remote[group] ?? []).map(book => [book.id, book]));
+    const order = same(base[group], remote[group])
+      ? [...here.keys(), ...there.keys()]
+      : [...there.keys(), ...here.keys()];
+    const result = [];
+    for (const id of new Set(order)) {
+      const book = choose(here.get(id), there.get(id), prior.get(id), (here.get(id) ?? there.get(id)).title, [group, id]);
+      if (book) result.push(book);
+    }
+    return result;
   }
+  const books = mergeBooks('books');
+  const owned = mergeBooks('owned');
+  const baseShelves = new Set(base.shelves);
+  const localShelves = new Set(local.shelves);
+  const remoteShelves = new Set(remote.shelves);
+  const shelves = [...new Set([...remoteShelves, ...localShelves])].filter(name =>
+    !baseShelves.has(name) || (localShelves.has(name) && remoteShelves.has(name)));
 
   const goals = {};
   for (const year of new Set([...Object.keys(remote.goals), ...Object.keys(local.goals)])) {
     const goal = choose(local.goals[year], remote.goals[year], base.goals[year], year + ' okuma hedefi', ['goal', year]);
     if (goal !== undefined) goals[year] = goal;
   }
-  return { library: readLibrary({ version: 1, books, goals }), conflicts };
+  return { library: readLibrary({ version: 1, books, goals, owned, shelves }), conflicts };
 }
 
 class SyncUnavailable extends Error {}

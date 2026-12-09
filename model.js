@@ -1,9 +1,10 @@
+import { readInventory } from './inventory-model.js';
 export const states = {
   planned: 'Okuyacağım', reading: 'Okuyorum', finished: 'Okudum', paused: 'Yarıda bıraktım',
 };
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const today = () => dayFormatter.format(new Date());
-export const blankLibrary = () => ({ version: 1, books: [], goals: {} });
+export const blankLibrary = () => ({ version: 1, books: [], goals: {}, shelves: [], owned: [] });
 export const lastPage = book => book.log.reduce((sum, entry) => sum + entry.pages, 0);
 
 function validDate(value) {
@@ -51,6 +52,9 @@ export function readLibrary(value) {
     const parsed = { id: book.id, key: text(book.key, 90), title: text(book.title, 250), author: text(book.author, 200),
       publisher: text(book.publisher, 160), edition: text(book.edition, 90), isbn: text(book.isbn, 25), cover: coverUrl(book.cover),
       pages, status: book.status, finishedOn: book.finishedOn || '', log };
+    if (parsed.status === 'finished' && Number.isSafeInteger(book.shelfIndex) && book.shelfIndex >= 0) {
+      parsed.shelfIndex = book.shelfIndex;
+    }
     if (lastPage(parsed) > (pages ?? 100000) || (parsed.status === 'finished' && pages && lastPage(parsed) !== pages)) {
       throw new Error('Yedekteki ilerleme kitabın sayfa sayısıyla uyuşmuyor.');
     }
@@ -62,7 +66,7 @@ export function readLibrary(value) {
     }
     return [year, target];
   }));
-  return { version: 1, books, goals };
+  return { version: 1, books, goals, ...readInventory(value) };
 }
 
 export function saveBook(library, details, maxDate = today()) {
@@ -101,6 +105,7 @@ export function saveBook(library, details, maxDate = today()) {
   }
   const book = { ...details, id: original?.id ?? crypto.randomUUID(), pages,
     finishedOn: details.status === 'finished' ? date : '', log: log.filter(entry => entry.pages) };
+  if (original?.finishedOn.slice(0, 4) !== book.finishedOn.slice(0, 4)) delete book.shelfIndex;
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
 

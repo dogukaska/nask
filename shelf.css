@@ -1,0 +1,17 @@
+.shelf .spine {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.floating-cover {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  margin: 0;
+  translate: none;
+  box-shadow: 0 12px 22px #0005;
+}
+.shelf .moving, .shelf .lifting { opacity: .25; }
+.shelf .drop-slot { outline: 3px solid #f8d995; outline-offset: -3px; }
+.shelf.reordering li:hover, .shelf.reordering li:focus-within { z-index: auto; }
+.shelf.reordering .spine { translate: none; }

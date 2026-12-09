@@ -11,7 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./shelf.css">
+  <link rel="stylesheet" href="./inventory.css?v=1">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -68,7 +70,7 @@
   </header>
   <main class="wrap">
     <section class="intro" aria-labelledby="main-title">
-      <h1 id="main-title">Kitaplığım</h1>
+      <h1 id="main-title">Rafım</h1>
       <button class="primary icon-action" id="add" type="button" aria-label="Kitap ekle" title="Kitap ekle">
         <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
       </button>
@@ -80,7 +82,7 @@
           <h2>Okuduğum kitaplar</h2>
           <label class="year-field"><span class="sr-only">Raf yılı</span><select id="year"></select></label>
         </div>
-        <div class="wood"><ul class="shelf" id="shelf"></ul>
+        <div class="wood"><ul class="shelf" id="shelf" aria-label="Bitirdiğim kitaplar. Sıralamak için basılı tutup sürükle veya Alt ve sağ ya da sol ok tuşlarını kullan."></ul>
           <p id="empty-shelf">Bitirdiğin kitaplar burada yerini alır.</p>
         </div>
       </section>
@@ -111,6 +113,15 @@
       <ul id="books"></ul>
       <p id="empty-books" class="muted"></p>
     </section>
+    <section class="library" id="owned-view" aria-labelledby="main-title" hidden>
+      <div class="inventory-tools">
+        <label class="field">Raf<select id="owned-filter"></select></label>
+        <button class="quiet" id="new-shelf" type="button">Raf oluştur</button>
+      </div>
+      <p class="muted" id="owned-count" role="status"></p>
+      <ul id="owned-books"></ul>
+      <div id="owned-csv"></div>
+    </section>
   </main>
   <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
@@ -118,11 +129,19 @@
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
     </button>
     <button type="button" aria-controls="books-view" aria-pressed="false">
-      <svg class="icon" aria-hidden="true"><use href="#i-book-list"/></svg>Kitaplarım
+      <svg class="icon" aria-hidden="true"><use href="#i-book-list"/></svg>Okuma Listem
+    </button>
+    <button type="button" aria-controls="owned-view" aria-pressed="false">
+      <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM9 4h4v16H9zM15 6l4-1 3 14-4 1z"/></svg>Kütüphanem
     </button>
   </nav>
   <dialog id="finder" aria-labelledby="finder-title">
     <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <div id="owned-scan" hidden>
+      <button type="button" class="quiet" id="scan-isbn">Barkod okut</button>
+      <video id="scan-video" muted playsinline hidden></video>
+      <p id="scan-status" class="muted" role="status"></p>
+    </div>
     <form id="search-form" class="search-form">
       <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off" autofocus></label>
       <button type="submit" class="primary">Ara</button>
@@ -150,6 +169,29 @@
       <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
+  <dialog id="owned-editor" aria-labelledby="owned-editor-title">
+    <div class="dialog-heading"><h2 id="owned-editor-title">Kütüphaneme ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="owned-form">
+      <label class="field">Kitap adı<input id="owned-title" required maxlength="250"></label>
+      <label class="field">Yazar<input id="owned-author" maxlength="200"></label>
+      <label class="field">Yayınevi<input id="owned-publisher" maxlength="160"></label>
+      <div class="fields">
+        <label class="field">ISBN<input id="owned-isbn" maxlength="25" autocomplete="off"></label>
+        <label class="field">Toplam sayfa<input id="owned-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
+      </div>
+      <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
+      <p id="owned-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+    </form>
+  </dialog>
+  <dialog id="shelf-editor" aria-labelledby="new-shelf-title">
+    <div class="dialog-heading"><h2 id="new-shelf-title">Raf oluştur</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+    <form id="new-shelf-form">
+      <label class="field">Raf adı<input id="shelf-name" required maxlength="80"></label>
+      <p id="shelf-error" class="error" role="alert" hidden></p>
+      <div class="actions"><button type="submit" class="primary">Oluştur</button></div>
+    </form>
+  </dialog>
   <dialog id="goal-dialog" aria-labelledby="goal-title">
     <div class="dialog-heading"><h2 id="goal-title">Yıllık hedef</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="goal-form">
@@ -169,6 +211,6 @@
     <div class="actions"><button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button><button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button></div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=11"></script>
+  <script type="module" src="./app.js?v=12"></script>
 </body>
 </html>
