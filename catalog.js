@@ -1,4 +1,4 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=12';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261210';
 
 const base = 'https://openlibrary.org';
 const covers = 'https://covers.openlibrary.org';
@@ -68,7 +68,7 @@ export async function findReadingCovers(books, signal, { moreSources = false } =
     const params = new URLSearchParams({ q, fields: searchFields, limit: 30, lang: 'tr' });
     let result;
     try { result = await lookup('/search.json?' + params, signal); }
-    catch { break; }
+    catch { if (signal.aborted) break; else continue; }
     for (const book of batch) {
       const title = titleKey(book.title);
       const author = titleKey(book.author);
@@ -91,7 +91,7 @@ export async function findReadingCovers(books, signal, { moreSources = false } =
       const editions = await searchEditions({ key: titleWorks.get(book.id), title: book.title }, signal, true);
       const match = editions.find(row => row.cover && titleKey(row.title) === titleKey(book.title));
       if (match) matches.set(book.id, match.cover);
-    } catch { break; }
+    } catch { if (signal.aborted) break; else continue; }
   }
   for (const book of missing) {
     if (signal.aborted) break;
@@ -99,7 +99,7 @@ export async function findReadingCovers(books, signal, { moreSources = false } =
     try {
       const match = await googleCover(book, signal);
       if (match) matches.set(book.id, match);
-    } catch { break; }
+    } catch { if (signal.aborted) break; else continue; }
   }
   return matches;
 }

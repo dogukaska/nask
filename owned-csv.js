@@ -1,4 +1,4 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=12';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261210';
 
 const columns = [
   ['title', 'Kitap adı', ['başlık', 'kitap', 'ad'], 250],

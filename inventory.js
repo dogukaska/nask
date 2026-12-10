@@ -1,7 +1,7 @@
-import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=12';
-import { searchBookCatalogs } from './catalog.js?v=14';
-import { bindOwnedCsv } from './owned-csv.js?v=11';
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
+import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261210';
+import { searchBookCatalogs } from './catalog.js?v=20261210';
+import { bindOwnedCsv } from './owned-csv.js?v=20261210';
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261210';
 
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
@@ -36,7 +36,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   }
   function rowFor(book) {
     let entry = rowCache.get(book.id);
-    if (!entry || ['title', 'author', 'shelf', 'cover'].some(key => entry.book[key] !== book[key])) {
+    if (!entry || ['title', 'author', 'shelf', 'cover', 'customCover'].some(key => entry.book[key] !== book[key])) {
       const added = { book };
       const scope = getScope();
       added.node = listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '),
@@ -97,7 +97,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       if (!terms.length) return true;
       let text = searchTexts.get(book);
       if (text === undefined) {
-        text = searchKey(book.title + ' ' + book.author);
+        text = searchKey([book.title, book.author, book.isbn, book.publisher].join(' '));
         searchTexts.set(book, text);
       }
       return terms.every(term => text.includes(term));
@@ -127,9 +127,9 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     page = 1;
     renderBooks();
   }
-  function saveRows(rows) {
+  async function saveRows(rows) {
     const { next, added, updated, skipped } = importOwned(getLibrary(), rows);
-    if (added || updated) commit(next);
+    if (added || updated) await commit(next);
     render();
     return { added, updated, skipped };
   }
@@ -168,14 +168,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('shelf-error').hidden = true;
     $('shelf-editor').showModal();
   });
-  $('new-shelf-form').addEventListener('submit', event => {
+  $('new-shelf-form').addEventListener('submit', async event => {
     event.preventDefault();
     try {
       const name = $('shelf-name').value.trim();
       if (!name) throw new Error('Raf adını gir.');
       const library = getLibrary();
       if (library.shelves.some(value => sameName(value, name))) throw new Error('Bu isimde bir raf zaten var.');
-      commit({ ...library, ...readInventory({ ...library, shelves: [...library.shelves, name] }) });
+      await commit({ ...library, ...readInventory({ ...library, shelves: [...library.shelves, name] }) });
       filter = ':' + name;
       page = 1;
       $('shelf-editor').close();
@@ -221,14 +221,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   sourceShelf.addEventListener('change', showShelfSource);
   shelfMode.addEventListener('change', showShelfMode);
   mergedShelf.addEventListener('change', showShelfSummary);
-  $('manage-shelf-form').addEventListener('submit', event => {
+  $('manage-shelf-form').addEventListener('submit', async event => {
     event.preventDefault();
     try {
       const library = getLibrary();
       const merge = isMerge();
       const { target, shelves, owned } = changeShelf(library, sourceShelf.value,
         (merge ? mergedShelf : renamedShelf).value, merge);
-      commit({ ...library, shelves, owned });
+      await commit({ ...library, shelves, owned });
       showSearch(false);
       filter = ':' + target;
       page = 1;
@@ -267,7 +267,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       if (!editing.id && library.owned.some(row => row.id === book.id)) book.id = crypto.randomUUID();
       const owned = editing.id ? library.owned.map(row => row.id === editing.id ? book : row) : [...library.owned, book];
       const inventory = readInventory({ ...library, owned });
-      if (!await coverEditor.save(book.id, () => commit({ ...library, ...inventory }))) return;
+      if (!await coverEditor.save(book.id, (customCover) => commit({ ...library, ...inventory, owned: inventory.owned.map(row => row.id === book.id && customCover !== undefined ? { ...row, customCover } : row) }))) return;
       rowCache.delete(book.id);
       const savedShelf = inventory.owned.find(row => row.id === book.id).shelf;
       if (filter !== '*') {
@@ -282,13 +282,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       if ($('owned-editor').open) showError('owned-error', error.message || 'Kapak kaydedilemedi.');
     }
   });
-  $('owned-delete').addEventListener('click', () => {
+  $('owned-delete').addEventListener('click', async () => {
     if (coverEditor.busy()) return;
     if (!confirm('Kitap fiziksel kütüphanenden kaldırılsın mı?')) return;
     try {
       const library = getLibrary();
-      commit({ ...library, owned: library.owned.filter(row => row.id !== editing.id) });
-      writeDeviceCover(getScope(), editing.id, null).catch(() => {});
+      const id = editing.id, scope = getScope();
+      await commit({ ...library, owned: library.owned.filter(row => row.id !== id) });
+      writeDeviceCover(scope, id, null).catch(() => {});
       $('owned-editor').close();
       render();
       notice('Kitap kütüphanenden kaldırıldı.');
@@ -333,7 +334,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     }
     if (!book) { edit({ isbn }, 'Katalogda bu ISBN bulunamadı. Kitap bilgilerini girebilirsin.'); return; }
     try {
-      const { added } = saveRows([{ ...book, isbn, shelf: selectedShelf() }]);
+      const { added } = await saveRows([{ ...book, isbn, shelf: selectedShelf() }]);
       $('finder').close();
       stopScan();
       notice(book.title + (added ? ' kütüphanene eklendi.' : ' zaten kütüphanende.'));
@@ -346,7 +347,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('scan-video').hidden = false;
     $('scan-status').textContent = 'Kitabın arkasındaki ISBN barkodunu kameraya göster.';
     try {
-      const { startIsbnScanner } = await import('./scanner.js');
+      const { startIsbnScanner } = await import('./scanner.js?v=20261210');
       if (!signal.aborted) await startIsbnScanner($('scan-video'), isbn => lookupScan(isbn, signal), signal);
     } catch (error) {
       if (signal.aborted) return;

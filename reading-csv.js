@@ -1,6 +1,6 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=12';
-import { readLibrary, today, validDate, withPageCount } from './model.js?v=13';
-import { readCsvRecords } from './owned-csv.js?v=11';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261210';
+import { readLibrary, today, validDate, withPageCount } from './model.js?v=20261210';
+import { readCsvRecords } from './owned-csv.js?v=20261210';
 
 const idColumn = '1000Kitap v1 Book Id';
 const rereadCollection = 'iki defa okuduklarım';
@@ -79,7 +79,7 @@ export function readReadingCsv(source, maxDate = today()) {
       cover: suppliedCover || (isbn ? 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false' : ''),
       suppliedCover: Boolean(suppliedCover),
       status: finished ? 'finished' : 'paused', finishedOn: finished ? finishedOn : '',
-      readTwice, firstFinishedOn: finishes.length > 1 ? finishes[0] : '', pausedOn };
+      readTwice, firstFinishedOn: finishes.length > 1 ? finishes.at(-2) : '', earlierFinishedOn: finishes.slice(0, -2), pausedOn };
     books.push(withPageCount(book, pages));
   }
   return { books, errors };
@@ -123,6 +123,10 @@ export function importReadingBooks(library, books) {
       if (existing.status === 'finished' && book.readTwice && !existing.readTwice) patch.readTwice = true;
       if (existing.status === 'finished' && !existing.firstFinishedOn && book.firstFinishedOn
           && book.firstFinishedOn <= existing.finishedOn) patch.firstFinishedOn = book.firstFinishedOn;
+      if (existing.status === 'finished' && book.earlierFinishedOn?.length && existing.finishedOn === book.finishedOn) {
+        const earlier = [...new Set([...(existing.earlierFinishedOn ?? []), ...book.earlierFinishedOn])].sort();
+        if (earlier.length !== (existing.earlierFinishedOn?.length ?? 0) && earlier.every(date => date <= (existing.firstFinishedOn || patch.firstFinishedOn || existing.finishedOn))) patch.earlierFinishedOn = earlier;
+      }
       const completed = withPageCount(existing, book.pages);
       if (completed !== existing || Object.keys(patch).length) {
         next[index] = { ...completed, ...patch };

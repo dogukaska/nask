@@ -1,15 +1,16 @@
-import { setupInventory } from './inventory.js?v=15';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=13';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=12';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=14';
-import { setupUserMenu } from './user-menu.js';
-import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=12';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=13';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=11';
+import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261210';
+import { setupInventory } from './inventory.js?v=20261210';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261210';
+import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261210';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261210';
+import { setupUserMenu } from './user-menu.js?v=20261210';
+import { setupAccount } from './account.js?v=20261210';
+import { createSync } from './sync.js?v=20261210';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261210';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261210';
 
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
-import { bindShelf } from './shelf.js';
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261210';
+import { bindShelf } from './shelf.js?v=20261210';
 
 const $ = id => document.getElementById(id);
 const guestKey = 'okuma-rafi-v1';
@@ -30,36 +31,41 @@ let searchResults = [];
 let noticeTimer;
 let storageProblem = false;
 let storageRaw;
+let loadingStorage = false;
 const defaultStatusFilter = 'finished';
 let statusFilter = defaultStatusFilter;
 let pendingSpine;
-function loadStorage() {
-  storageRaw = undefined;
-  storageProblem = false;
-  library = blankLibrary();
-  base = blankLibrary();
+async function loadStorage() {
+  const key = storageKey;
+  loadingStorage = true;
   try {
-    storageRaw = localStorage.getItem(storageKey);
+    const raw = await readStoredLibrary(key);
+    if (key !== storageKey) return;
+    storageRaw = raw;
+    storageProblem = false;
+    library = blankLibrary();
+    base = blankLibrary();
     if (storageRaw) {
       const data = JSON.parse(storageRaw);
       if (storageKey === guestKey) library = readLibrary(data);
       else ({ library, base } = readAccountCache(data));
     }
-  } catch { storageProblem = true; }
+  } catch { if (key === storageKey) storageProblem = true; }
+  finally { if (key === storageKey) loadingStorage = false; }
 }
-loadStorage();
+await loadStorage();
 
 const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog'];
 const sync = createSync({
-  read: () => ({ raw: storageRaw, library, base }),
-  store(snapshot, next, remote) {
-    if (snapshot.raw !== storageRaw || localStorage.getItem(storageKey) !== storageRaw) return false;
+  read: () => ({ key: storageKey, raw: storageRaw, library, base }),
+  async store(snapshot, next, remote) {
+    if (snapshot.key !== storageKey || snapshot.raw !== storageRaw) return false;
     const changed = JSON.stringify(next) !== JSON.stringify(library);
-    writeLibrary(next, remote);
+    if (!await writeLibrary(next, remote)) return false;
     if (changed) render();
     return true;
   },
-  ready: () => !storageProblem && !editDialogs.some(id => $(id).open),
+  ready: () => !loadingStorage && !storageProblem && !editDialogs.some(id => $(id).open),
   report: message => { $('sync-status').textContent = message; },
   showConflicts(conflicts) {
     $('sync-review').hidden = !conflicts.length;
@@ -86,22 +92,45 @@ function notice(message) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { node.hidden = true; }, 5500);
 }
-function writeLibrary(next, remote = base) {
+async function writeLibrary(next, remote = base) {
+  const key = storageKey;
+  const expected = storageRaw ?? null;
   const serialized = storageKey === guestKey ? JSON.stringify(next) : writeAccountCache(next, remote);
-  if (serialized !== storageRaw) localStorage.setItem(storageKey, serialized);
+  if (!await storeLibrary(key, expected, serialized)) return false;
+  if (key !== storageKey) return false;
   storageRaw = serialized;
   library = next;
   base = remote;
+  if (serialized !== expected) try { localStorage.setItem(key + ":changed", crypto.randomUUID()); } catch {}
+  return true;
 }
-function commit(next) {
+async function commit(next) {
   try {
-    if (localStorage.getItem(storageKey) !== storageRaw) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
+    if (loadingStorage) throw new Error('Kitaplık yükleniyor. Biraz sonra tekrar dene.');
     if (storageProblem) throw new Error('Kayıtlar açılamadı. Yedeğini yükleyerek geri dönebilirsin.');
-    writeLibrary(next);
+    if (!await writeLibrary(next)) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
     sync.refresh(true);
   } catch (error) {
     throw new Error(error.name === 'QuotaExceededError' ? 'Tarayıcıda kayıt için yer kalmadı.' : error.message);
   }
+}
+
+async function migrateDeviceCovers() {
+  const key = storageKey;
+  try {
+    const [reading, owned] = await Promise.all([legacyDeviceCovers(key + ':reading'), legacyDeviceCovers(key)]);
+    if (key !== storageKey || loadingStorage || storageProblem) return;
+    const migrate = (books, covers) => books.map(book => {
+      const image = covers.get(book.id);
+      return !Object.hasOwn(book, 'customCover') && image ? { ...book, customCover: image } : book;
+    });
+    if (editDialogs.some(id => $(id).open)) return;
+    const next = readLibrary({ ...library, books: migrate(library.books, reading), owned: migrate(library.owned, owned) });
+    if (JSON.stringify(next) !== JSON.stringify(library)) {
+      await commit(next);
+      render();
+    }
+  } catch { notice('Eski cihaz kapakları taşınamadı; cihazdaki kopyalar korundu.'); }
 }
 
 const unavailableCovers = new Map();
@@ -234,7 +263,7 @@ function listRow(book, description, label, click, symbol, loadDeviceCover) {
   }
   const jacket = cover(book);
   if (loadDeviceCover) {
-    const localCover = loadDeviceCover().catch(() => undefined);
+    const localCover = Object.hasOwn(book, "customCover") ? Promise.resolve(book.customCover) : loadDeviceCover().catch(() => undefined);
     localCover.then(src => { if (src) jacket.append(deviceCoverImage(src)); });
     const preview = action('', () => openCoverPreview(book, jacket, localCover), 'cover-preview-trigger');
     preview.setAttribute('aria-label', 'Kapağı büyüt · ' + book.title);
@@ -252,7 +281,7 @@ function libraryRow(book) {
   const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
     : page ? amount.format(page) + ' sayfa' : '';
   const dated = finishDates(book).length;
-  const status = book.readTwice ? 'İki kere okudum' : states[book.status];
+  const status = book.readTwice ? 'Birden fazla okudum' : states[book.status];
   const date = book.pausedOn || book.finishedOn;
   const dateLabel = date ? dayLabel.format(new Date(date)) : '';
   const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
@@ -279,14 +308,18 @@ function chooseBook(book) {
 }
 function renderBookList() {
   const books = library.books;
-  const shown = statusFilter === 'twice' ? books.filter(book => book.readTwice)
+  const query = searchKey($('library-query').value);
+  const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice)
     : statusFilter ? books.filter(book => book.status === statusFilter) : books;
+  const shown = query ? filtered.filter(book => query.split(' ').every(term => searchKey([book.title, book.author, book.publisher, book.isbn].join(' ')).includes(term))) : filtered;
   $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
+    : query ? 'Aramana uyan kitap bulunamadı.'
     : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
   $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
 }
+$('library-query').addEventListener('input', renderBookList);
 function render(animated) {
   if (animated) pendingSpine = animated;
   const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
@@ -331,12 +364,12 @@ function render(animated) {
     spine.dataset.bookId = book.id;
     spine.setAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight');
     spine.title = book.title;
-    spine.setAttribute('aria-label', [book.title, book.author, book.readTwice ? 'İki kere okudum' : 'Okudum'].filter(Boolean).join(' · '));
+    spine.setAttribute('aria-label', [book.title, book.author, book.readTwice ? 'Birden fazla okudum' : 'Okudum'].filter(Boolean).join(' · '));
     let color = colorFor(book);
     if (color === lastColor) color = (color + 1) % bookColors.length;
     lastColor = color;
     const jacket = cover(book, 'shelf-cover', color);
-    readDeviceCover(readingCoverScope(), book.id).then(src => {
+    (Object.hasOwn(book, "customCover") ? Promise.resolve(book.customCover) : readDeviceCover(readingCoverScope(), book.id)).then(src => {
       if (src) jacket.append(deviceCoverImage(src));
     }).catch(() => {});
     spine.append(jacket);
@@ -351,7 +384,7 @@ bindShelf($('shelf'), {
     const book = library.books.find(book => book.id === id);
     if (book) openEditor(book);
   },
-  move(id, targetId) {
+  async move(id, targetId) {
     const ids = [...$('shelf').querySelectorAll('[data-book-id]')].map(button => button.dataset.bookId);
     const from = ids.indexOf(id);
     const to = ids.indexOf(targetId);
@@ -360,7 +393,7 @@ bindShelf($('shelf'), {
     ids.splice(to, 0, id);
     const ranks = new Map(ids.map((bookId, index) => [bookId, index]));
     try {
-      commit({ ...library, books: library.books.map(book => ranks.has(book.id)
+      await commit({ ...library, books: library.books.map(book => ranks.has(book.id)
         ? { ...book, shelfIndex: ranks.get(book.id) } : book) });
       render();
       $('shelf').querySelector('[data-book-id="' + CSS.escape(id) + '"]').focus({ preventScroll: true });
@@ -421,6 +454,8 @@ function editorFields() {
   $('read-twice-field').hidden = !finished;
   $('first-finish-field').hidden = !twice;
   $('first-finish').disabled = !twice;
+  $('earlier-finish-field').hidden = !twice;
+  $('earlier-finish').disabled = !twice;
   $('current-field').hidden = status === 'planned' || automatic;
   $('current-page').disabled = $('current-field').hidden;
   $('date-field').hidden = status === 'planned';
@@ -428,7 +463,7 @@ function editorFields() {
   $('date-label').textContent = twice ? 'Kayıtlı bitirme tarihi' : finished ? 'Bitiş tarihi'
     : status === 'paused' ? 'Yarıda bırakma tarihi' : 'İlerleme tarihi';
   $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
-    : status === 'planned' ? '' : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
+    : status === 'planned' ? (editing.id && lastPage(editing) ? 'Önceki okuma ilerlemen saklanır.' : '') : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
@@ -455,6 +490,7 @@ function openEditor(book = {}) {
   $('read-twice').checked = Boolean(book.readTwice);
   $('first-finish').max = today();
   $('first-finish').value = book.firstFinishedOn || '';
+  $('earlier-finish').value = (book.earlierFinishedOn ?? []).join('\n');
   $('delete-book').hidden = !existing;
   $('book-error').hidden = true;
   editorFields();
@@ -508,10 +544,11 @@ $('book-form').addEventListener('submit', async event => {
     const next = saveBook(library, { ...editing, isbn, title: $('book-title').value, author: $('author').value,
       publisher: $('publisher').value, pages: $('book-pages').value, status,
       readTwice: $('read-twice').checked, firstFinishedOn: $('first-finish').disabled ? '' : $('first-finish').value,
+      earlierFinishedOn: $('earlier-finish').disabled ? [] : $('earlier-finish').value.split(/\s+/).filter(Boolean),
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
     const book = next.books.at(-1);
     const newSpine = book.finishedOn && !editing.finishedOn;
-    if (!await readingCoverEditor.save(book.id, () => commit(next))) return;
+    if (!await readingCoverEditor.save(book.id, (customCover) => commit(customCover === undefined ? next : readLibrary({ ...next, books: next.books.map(row => row.id === book.id ? { ...row, customCover } : row) })))) return;
     if (newSpine) year = book.finishedOn.slice(0, 4);
     $('editor').close();
     render(newSpine ? book.id : '');
@@ -522,12 +559,13 @@ $('book-form').addEventListener('submit', async event => {
     $('book-error').hidden = false;
   }
 });
-$('delete-book').addEventListener('click', () => {
+$('delete-book').addEventListener('click', async () => {
   if (readingCoverEditor.busy()) return;
   if (!confirm('Bu kitabı ve okuma ilerlemesini kaldırmak istiyor musun?')) return;
   try {
-    commit({ ...library, books: library.books.filter(book => book.id !== editing.id) });
-    writeDeviceCover(readingCoverScope(), editing.id, null).catch(() => {});
+    const id = editing.id, scope = readingCoverScope();
+    await commit({ ...library, books: library.books.filter(book => book.id !== id) });
+    writeDeviceCover(scope, id, null).catch(() => {});
     $('editor').close();
     render();
   } catch (error) {
@@ -540,7 +578,7 @@ const filterPanel = $('status-filter');
 const filterTrigger = $('filter-trigger');
 const filterOptions = $('filter-options');
 function statusLabel() {
-  return statusFilter === 'twice' ? 'İki kere okudum' : states[statusFilter];
+  return statusFilter === 'twice' ? 'Birden fazla okudum' : states[statusFilter];
 }
 function updateFilterTrigger() {
   const name = statusFilter ? 'Okuma durumuna göre filtrele · ' + statusLabel() : 'Okuma durumuna göre filtrele';
@@ -549,7 +587,7 @@ function updateFilterTrigger() {
   filterPanel.toggleAttribute('data-filtered', Boolean(statusFilter));
   for (const option of filterOptions.children) option.setAttribute('aria-pressed', String(option.value === statusFilter));
 }
-for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice', 'İki kere okudum']]) {
+for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice', 'Birden fazla okudum']]) {
   const option = action(label, () => {
     statusFilter = value;
     updateFilterTrigger();
@@ -611,12 +649,12 @@ $('goal-open').addEventListener('click', () => {
   $('goal-clear').hidden = !library.goals[year];
   $('goal-dialog').showModal();
 });
-function updateGoal(target) {
+async function updateGoal(target) {
   try {
     const goals = { ...library.goals };
     if (target) goals[year] = target;
     else delete goals[year];
-    commit(readLibrary({ ...library, goals }));
+    await commit(readLibrary({ ...library, goals }));
     $('goal-dialog').close();
     render();
     notice('Okuma hedefi güncellendi.');
@@ -649,7 +687,7 @@ $('backup-file').addEventListener('change', async event => {
     return;
   }
   try {
-    if (file.size > 15_000_000) throw new Error('Yedek dosyası 15 MB sınırını aşıyor.');
+    if (file.size > 250_000_000) throw new Error('Yedek dosyası 250 MB sınırını aşıyor.');
     const next = readLibrary(JSON.parse(await file.text()));
     if (targetKey !== storageKey) return;
     if ((storageProblem || library.books.length || library.owned.length || library.shelves.length || Object.keys(library.goals).length)
@@ -657,7 +695,7 @@ $('backup-file').addEventListener('change', async event => {
           ? 'Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?'
           : 'Hesabındaki kitaplık seçtiğin yedekle değiştirilecek ve bu değişiklik diğer cihazlarına yansıyacak. Devam edilsin mi?')) return;
     const wasProblem = storageProblem;
-    try { storageProblem = false; commit(next); }
+    try { storageProblem = false; await commit(next); }
     catch (error) { storageProblem = wasProblem; throw error; }
     $('backup').close();
     render();
@@ -678,7 +716,7 @@ async function previewReadingCsv(file, targetKey) {
     const twice = parsed.books.filter(book => book.readTwice).length;
     const paused = parsed.books.filter(book => book.status === 'paused').length;
     const coverChanges = parsed.books.filter(book => book.previousCover).length;
-    const summary = finished || paused ? finished + ' okunan kitap (' + twice + ' iki kere okunan), '
+    const summary = finished || paused ? finished + ' okunan kitap (' + twice + ' tekrar okunan), '
       + paused + ' yarıda bırakılan kitap.' : '';
     $('reading-import-summary').textContent = [summary, coverChanges ? coverChanges + ' kapak güncellemesi.' : '']
       .filter(Boolean).join(' ');
@@ -707,7 +745,7 @@ $('reading-import-save').addEventListener('click', async () => {
     if (request.signal.aborted || pending.targetKey !== storageKey || !$('reading-import').open) return;
     const books = pending.books.map(book => covers.has(book.id) ? { ...book, cover: covers.get(book.id) } : book);
     const { next, added, updated, skipped } = importReadingBooks(library, books);
-    if (added || updated) commit(next);
+    if (added || updated) await commit(next);
     $('reading-import').close();
     render();
     notice(added + ' kitap eklendi, ' + updated + ' kayıt tamamlandı, ' + skipped + ' mevcut kayıt korundu.');
@@ -773,38 +811,51 @@ for (const button of document.querySelectorAll('[data-sync-choice]')) {
     sync.resolve(button.dataset.syncChoice);
   });
 }
-function refreshLocal() {
-  if (editDialogs.some(id => $(id).open)) return;
+async function refreshLocal() {
+  if (loadingStorage || editDialogs.some(id => $(id).open)) return;
   try {
-    if (localStorage.getItem(storageKey) === storageRaw) return;
-    loadStorage();
+    const key = storageKey;
+    const previous = storageRaw;
+    const raw = await readStoredLibrary(key);
+    if (key !== storageKey || previous !== storageRaw || raw === storageRaw || editDialogs.some(id => $(id).open)) return;
+    await loadStorage();
     render();
     if (storageProblem) notice('Bu cihazdaki kayıtlar okunamadı.');
   } catch { notice('Bu cihazdaki kayıtlar okunamadı.'); }
 }
-function refreshSync() {
-  refreshLocal();
+async function refreshSync() {
+  await refreshLocal();
   sync.refresh();
 }
 for (const id of editDialogs) $(id).addEventListener('close', refreshSync);
 window.addEventListener('storage', event => {
-  if (event.key === storageKey) refreshSync();
+  if (event.key === storageKey + ":changed") refreshSync();
 });
 for (const event of ['pageshow', 'focus', 'online', 'offline']) window.addEventListener(event, refreshSync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSync(); });
 setInterval(() => { if (!document.hidden) refreshSync(); }, 20_000);
 
 render();
-setupAccount({ notice, closeUserMenu, onSession(id, client) {
+void migrateDeviceCovers();
+setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   const nextKey = id ? guestKey + ':account:' + id : guestKey;
   if (nextKey === storageKey) return;
   for (const dialog of editDialogs) $(dialog).close();
   coverPreview.close();
   inventory.reset();
+  sync.connect(null);
   storageKey = nextKey;
-  loadStorage();
+  library = blankLibrary(); base = blankLibrary(); storageRaw = null;
   render();
-  sync.connect(id, client);
+  await loadStorage();
+  if (storageKey !== nextKey) return;
+  render();
+  await migrateDeviceCovers();
+  if (storageKey === nextKey) sync.connect(id, client);
 } });
 import('/hesap/portrait.js?v=1').then(({ bindPortraits }) => bindPortraits(document.querySelectorAll('[data-dc-portrait]'))).catch(() => {});
 if (storageProblem) notice('Kitaplık açılamadı. Yedekler bölümünden mevcut veriyi indirebilirsin.');
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

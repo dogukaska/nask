@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=20261210">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./inventory.css?v=7">
   <title>Nask · Okuma Rafı</title>
@@ -106,6 +106,7 @@
 
     <section class="library" id="books-view" aria-labelledby="main-title" hidden>
       <div class="library-heading">
+        <label class="sr-only" for="library-query">Okuma listesinde ara</label><input id="library-query" type="search" placeholder="Okuma listesinde ara" maxlength="160">
         <p class="muted" id="books-status" role="status"></p>
         <details class="status-filter" id="status-filter">
           <summary class="icon-action" id="filter-trigger" aria-label="Okuma durumuna göre filtrele" title="Okuma durumuna göre filtrele">
@@ -173,10 +174,10 @@
     <div>
       <div class="actions">
         <button type="button" class="quiet" data-cover-choose>Kapak seç</button>
-        <button type="button" class="quiet" data-cover-remove hidden>Cihazdaki kapağı kaldır</button>
+        <button type="button" class="quiet" data-cover-remove hidden>Özel kapağı kaldır</button>
       </div>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/heic,image/heif,image/bmp" data-cover-file hidden>
-      <p class="muted" data-cover-hint>Eklediğin kapak bu tarayıcıda saklanır.</p>
+      <p class="muted" data-cover-hint>Eklediğin kapak yedeğe dahil edilir ve hesabınla eşitlenir.</p>
       <p class="muted" data-cover-status role="status"></p>
     </div>
   </template>
@@ -195,8 +196,9 @@
         <label class="field" id="current-field">Okuduğum sayfa<input id="current-page" type="number" inputmode="numeric" min="0" max="100000"></label>
         <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
       </div>
-      <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> İki kere okudum</label>
-      <label class="field" id="first-finish-field" hidden>İlk bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
+      <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
+      <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
+      <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
       <p class="muted" id="book-hint"></p>
       <div class="editor-cover-controls" data-cover-editor></div>
       <p class="error" id="book-error" role="alert" hidden></p>
@@ -273,6 +275,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=33"></script>
+  <script type="module" src="./app.js?v=20261210"></script>
 </body>
 </html>

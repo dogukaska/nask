@@ -35,6 +35,24 @@ export function writeDeviceCover(scope, bookId, cover) {
   return access([scope, bookId], cover ?? null);
 }
 
+export async function legacyDeviceCovers(scope) {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const store = tx.objectStore(storeName);
+    const request = store.openCursor(IDBKeyRange.bound([scope], [scope, []]));
+    const covers = new Map();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      covers.set(cursor.key[1], cursor.value);
+      cursor.continue();
+    };
+    tx.oncomplete = () => resolve(covers);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 export async function prepareDeviceCover(file) {
   if (!file.size || file.size > 20 * 1024 * 1024) throw new Error('20 MB veya daha küçük bir görsel seç.');
   if (file.type && !/^image\/(?:jpeg|png|webp|gif|avif|heic|heif|bmp)$/i.test(file.type)) {
@@ -123,7 +141,7 @@ export function bindDeviceCoverEditor(form, template, getScope, getCatalogCover)
     if (!active || active.saving) return;
     active.draft = null;
     show(active);
-    status.textContent = 'Cihazdaki kapak kaldırılacak.';
+    status.textContent = 'Özel kapak kaldırılacak.';
   });
   dialog.addEventListener('close', () => {
     if (!dialog.open) {
@@ -139,7 +157,8 @@ export function bindDeviceCoverEditor(form, template, getScope, getCatalogCover)
     status.textContent = '';
     submit.disabled = choose.disabled = remove.disabled = false;
     show(session);
-    if (book.id) readDeviceCover(session.scope, book.id).then(cover => {
+    if (Object.hasOwn(book, "customCover")) show(session, book.customCover);
+    else if (book.id) readDeviceCover(session.scope, book.id).then(cover => {
       if (active === session && session.draft === undefined && cover) show(session, cover);
     }).catch(() => {});
   }
@@ -148,27 +167,18 @@ export function bindDeviceCoverEditor(form, template, getScope, getCatalogCover)
     const session = active;
     if (!session || submit.disabled) return false;
     if (session.draft === undefined) {
-      commit();
-      return true;
+      session.saving = true;
+      submit.disabled = true;
+      try { await commit(); return true; }
+      finally { session.saving = false; if (active === session) submit.disabled = false; }
     }
     session.saving = true;
     submit.disabled = choose.disabled = remove.disabled = true;
     const isCurrent = () => active === session && dialog.open && session.scope === getScope();
     try {
-      const previous = await readDeviceCover(session.scope, bookId);
       if (!isCurrent()) return false;
-      await writeDeviceCover(session.scope, bookId, session.draft);
-      try {
-        if (isCurrent()) {
-          commit();
-          return true;
-        }
-      } catch (error) {
-        await writeDeviceCover(session.scope, bookId, previous);
-        throw error;
-      }
-      await writeDeviceCover(session.scope, bookId, previous);
-      return false;
+      await commit(session.draft ?? '');
+      return true;
     } finally {
       session.saving = false;
       if (active === session) submit.disabled = choose.disabled = remove.disabled = false;
