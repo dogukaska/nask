@@ -1,5 +1,5 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v4';
+const CACHE = 'nask-shell-v5';
 const ASSETS = [
   "./",
   "./account-cache.js?v=20261211",

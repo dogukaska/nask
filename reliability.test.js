@@ -71,3 +71,9 @@ test('moving a completion date moves only the pages recorded by the finish actio
   lib = saveBook(lib, { ...lib.books[0], date: '2026-01-01' }, date);
   assert.deepEqual(lib.books[0].log, [{ date: '2025-12-31', pages: 80 }, { date: '2026-01-01', pages: 20 }]);
 });
+
+test('footer version matches package version', () => {
+  const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('<strong id="app-version">v' + version + '</strong>'), 'Update footer version alongside package.json');
+});
