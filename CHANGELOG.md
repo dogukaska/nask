@@ -1,5 +1,25 @@
 # Sürüm notları
 
+## 1.11.0
+
+- Cihaz içi silinen kayıtlar ve günlük otomatik yedek; geri yükleme mevcut kayıtların üzerine yazmaz.
+
+## 1.10.0
+
+- Favori alıntılar (cihaz içi), Markdown ve metin dışa aktarma.
+
+## 1.9.0
+
+- Yazar ve etiket tabanlı seri görünümleri, kayıtlı tarihlerden okuma zaman çizelgesi.
+
+## 1.8.0
+
+- Birleşik arama ve hızlı okuma ilerlemesi.
+
+## 1.7.0
+
+- Kompakt kitap ayrıntıları, görünüm hafızası ve baş harf filtresi.
+
 ## 1.6.4
 
 - Okuma listesinde istatistiklerle aynı sekme tasarımı, arama yapmadan kitap önerisi göstermeyen kompakt alıntı formu.

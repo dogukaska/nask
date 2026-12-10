@@ -183,3 +183,34 @@
 .quote-book-options {margin:.3rem 0 0}
 .quote-book-options > p {padding:6px 0;font-size:.85rem}
 @media (max-width:350px) {.quote-page-field {flex-basis:100%}}
+
+/* Consistent compact detail and action surfaces */
+.detail-header {display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.detail-cover {position:relative;width:76px;height:112px;flex:none;border-radius:5px}
+.detail-info {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.detail-info h3 {margin:0;font-size:1.05rem}
+.detail-info p {font-size:.85rem}
+.detail-actions {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.book-title-link {border:0;background:none;text-align:start;font-weight:650;padding:0;color:inherit;line-height:inherit}
+.detail-section p {white-space:pre-wrap;overflow-wrap:anywhere}
+
+.intro-actions {display:flex;align-items:center;gap:6px;flex:none}
+.workspace-results {display:grid;max-height:55dvh;overflow:auto;margin-top:8px}
+.workspace-result {display:grid;gap:3px;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:inherit;padding:10px 3px;overflow-wrap:anywhere;min-height:44px}
+.workspace-result span {font-size:.82rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+
+.quote-toolbar {display:flex;gap:6px;align-items:center;margin-top:4px}
+.quote-toolbar .quote-count {flex:1}
+.quote-toolbar button {font-size:.8rem;padding:5px 8px}
+.quote-toolbar button[aria-pressed=true],.quote-actions button[aria-pressed=true] {color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.profile-quote {font-size:.82rem;font-style:italic;color:var(--muted)}
+
+.trash-row {display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.trash-row>div {min-width:0}
+.trash-row p {font-size:.82rem}
+.trash-row button {flex:none}
+
+.reading-filter-controls {display:grid;gap:8px;padding:8px 4px 3px;border-top:1px solid var(--line);margin-top:5px}
+.reading-filter-controls select {font-size:.85rem;min-height:36px}
+.book-title-link {display:block}
+@media(max-width:380px){.intro-actions .icon-action {width:36px;height:36px}.intro h1{font-size:2.15rem}}

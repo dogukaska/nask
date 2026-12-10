@@ -1,9 +1,10 @@
+import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,deletedRecords,restoreRecord,initialLetter} from './workspace-tools.js?v=20261220';
 import {matchesSearch} from './library-tools.js?v=20261217';
 import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261217';
+import { setupInventory } from './inventory.js?v=20261220';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261217';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
@@ -13,7 +14,7 @@ import { createSync } from './sync.js?v=20261217';
 import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261217';
 import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';
 
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
+import { bindDeviceCoverEditor, readDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
 import { bindShelf } from './shelf.js?v=20261211';
 
 const $ = id => document.getElementById(id);
@@ -60,7 +61,7 @@ async function loadStorage() {
 }
 await loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'owned-filters-dialog', 'owned-actions-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'global-search', 'quick-progress', 'workspace-profile', 'timeline-dialog', 'quote-export', 'trash-dialog', 'owned-filters-dialog', 'owned-actions-dialog'];
 const sync = createSync({
   read: () => ({ key: storageKey, raw: storageRaw, library, base }),
   async store(snapshot, next, remote) {
@@ -109,11 +110,33 @@ async function writeLibrary(next, remote = base) {
   if (serialized !== expected) try { localStorage.setItem(key + ":changed", crypto.randomUUID()); } catch {}
   return true;
 }
-async function commit(next) {
+async function archiveRecords(records, key=storageKey) {
+  if(!records.length)return;
+  const archiveKey=key+':trash';
+  for(let attempt=0;attempt<3;attempt++){
+    const raw=await readStoredLibrary(archiveKey);
+    const prior=raw?JSON.parse(raw):[];
+    const added=records.map(record=>({...record,trashId:crypto.randomUUID(),deletedAt:today()}));
+    if(await storeLibrary(archiveKey,raw,JSON.stringify([...added,...prior])))return;
+  }
+  throw Error('Kurtarma kaydı güvenli biçimde oluşturulamadı. Silme işlemi iptal edildi.');
+}
+async function createCheckpoint(snapshot,key=storageKey){
+  const checkpointKey=key+':checkpoint',raw=await readStoredLibrary(checkpointKey);
+  if(raw&&JSON.parse(raw).date===today())return;
+  if(!snapshot.books.length&&!snapshot.owned.length&&!Object.keys(snapshot.goals).length)return;
+  await storeLibrary(checkpointKey,raw,JSON.stringify({date:today(),library:snapshot}));
+}
+async function commit(next, extraTrash=[]) {
   try {
     if (loadingStorage) throw new Error('Kitaplık yükleniyor. Biraz sonra tekrar dene.');
     if (storageProblem) throw new Error('Kayıtlar açılamadı. Yedeğini yükleyerek geri dönebilirsin.');
+    const key=storageKey, raw=storageRaw, snapshot=library;
+    const records=[...deletedRecords(snapshot,next),...extraTrash];
+    await archiveRecords(records,key);
+    if(key!==storageKey||raw!==storageRaw)throw Error('Kitaplık değişti. Tekrar dene.');
     if (!await writeLibrary(next)) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
+    void createCheckpoint(snapshot,key).catch(()=>{});
     sync.refresh(true);
   } catch (error) {
     throw new Error(error.name === 'QuotaExceededError' ? 'Tarayıcıda kayıt için yer kalmadı.' : error.message);
@@ -282,18 +305,84 @@ function listRow(book, description, label, click, symbol, loadDeviceCover) {
 let editDetail;
 function showBookDetail(book, edit) {
   const body=$('detail-body');body.replaceChildren();
-  const title=make('h3',book.title);body.append(title);
-  body.append(make('p',[book.author,book.publisher,book.pages?amount.format(book.pages)+' sayfa':'',book.shelf,classificationText(book),book.isbn?'ISBN '+book.isbn:''].filter(Boolean).join(' · '),'muted'));
-  if(book.rating)body.append(make('p','Puan: '+book.rating+'/5'));
-  if(book.status)body.append(make('p',states[book.status]+' · '+amount.format(totalReadPages(book))+' okunan sayfa'));
+  const head=make('div','','detail-header');
+  const jacket=cover(book,'detail-cover');
+  const scope=book.status?readingCoverScope():storageKey;
+  (Object.hasOwn(book,'customCover')?Promise.resolve(book.customCover):readDeviceCover(scope,book.id)).then(src=>{if(src)jacket.append(deviceCoverImage(src));}).catch(()=>{});
+  const content=make('div','','detail-info');
+  content.append(make('h3',book.title));
+  if(book.author)content.append(action(book.author,()=>{$('book-detail').close();openProfile(book.author,authorBooks(library,book.author));},'book-title-link'));
+  if(book.publisher)content.append(make('p',book.publisher,'muted'));
+  content.append(make('p',[book.pages?amount.format(book.pages)+' sayfa':'',book.shelf,classificationText(book),book.isbn?'ISBN '+book.isbn:''].filter(Boolean).join(' · '),'muted'));
+  if(book.rating)content.append(make('p','Puan: '+book.rating+'/5'));
+  if(book.status)content.append(make('p',states[book.status]+' · '+amount.format(totalReadPages(book))+' okunan sayfa'));
+  for(const tag of seriesTags(book))content.append(action(tag,()=>{$('book-detail').close();openProfile(tag,seriesBooks(library,tag));},'book-title-link'));
+  head.append(jacket,content);body.append(head);
   const section=(heading,text)=>{if(!text)return;const el=make('section','','detail-section');el.append(make('h3',heading),make('p',text));body.append(el);};
   section('Notlar',book.notes);section('Değerlendirme',book.review);
   section('Alıntılar',(book.quotes||[]).map(q=>(q.page?'s. '+q.page+' · ':'')+q.text).join('\n\n'));
-  body.append(action('Alıntı ekle',()=>{$('book-detail').close();openQuoteEditor(book.status?{source:'reading',book}:quoteSelectionForOwned(library,book));},'quiet'));
+  const detailActions=make('div','','detail-actions');
+  if(book.status==='reading')detailActions.append(action('Sayfa güncelle',()=>{$('book-detail').close();openProgress(book);},'primary'));
+  detailActions.append(action('Alıntı ekle',()=>{$('book-detail').close();openQuoteEditor(book.status?{source:'reading',book}:quoteSelectionForOwned(library,book));},'quiet'));body.append(detailActions);
   if(book.status)section('Okuma geçmişi',finishDates(book).join(' · ')||'Henüz bitirme tarihi yok.');
   editDetail=edit;$('book-detail').showModal();
 }
 $('detail-edit').onclick=()=>{$('book-detail').close();editDetail?.();};
+function openWorkspaceBook(entry) {
+  if(entry.source==='quote'){openQuoteEditor({source:'reading',book:entry.book},entry.quote);return;}
+  showBookDetail(entry.book,()=>entry.source==='owned'?inventory.edit(entry.book):openEditor(entry.book));
+}
+function openProfile(title,entries){
+  $('profile-title').textContent=title;
+  $('profile-summary').textContent=entries.filter(e=>e.source==='owned').length+' kütüphane kaydı · '+entries.filter(e=>e.source==='reading').length+' okuma kaydı';
+  const target=$('profile-results');target.replaceChildren();
+  for(const entry of entries){
+    const button=action('',()=>{$('workspace-profile').close();openWorkspaceBook(entry);},'workspace-result');
+    button.append(make('strong',entry.book.title),make('span',[entry.source==='owned'?'Kütüphanem':states[entry.book.status],entry.book.publisher,entry.book.quotes?.length?entry.book.quotes.length+' alıntı':''].filter(Boolean).join(' · '),'muted'));target.append(button);
+    for(const [index,q] of (entry.book.quotes??[]).entries()){
+      const quote=action(q.text,()=>{$('workspace-profile').close();openWorkspaceBook({...entry,source:'quote',quote:{...q,index,bookId:entry.book.id}});},'workspace-result profile-quote');target.append(quote);
+    }
+  }
+  $('workspace-profile').showModal();
+}
+function renderTimeline(){
+  const target=$('timeline-results'),selected=$('timeline-year').value;target.replaceChildren();
+  const events=timeline(library).filter(e=>!selected||e.date.startsWith(selected));
+  for(const event of events){
+    const button=action('',()=>{$('timeline-dialog').close();openWorkspaceBook({source:'reading',book:event.book});},'workspace-result');
+    button.append(make('strong',event.book.title),make('span',dayLabel.format(new Date(event.date))+' · '+event.label,'muted'));target.append(button);
+  }
+  if(!events.length)target.append(make('p','Bu dönemde tarihli kayıt yok.','muted'));
+}
+$('timeline-open').onclick=()=>{
+  const years=[...new Set(timeline(library).map(e=>e.date.slice(0,4)))];
+  $('timeline-year').replaceChildren(new Option('Tüm yıllar',''),...years.map(y=>new Option(y,y)));
+  renderTimeline();$('timeline-dialog').showModal();
+};
+$('timeline-year').onchange=renderTimeline;
+function renderGlobalSearch() {
+  const target=$('global-results'),query=$('global-search-query').value.trim();target.replaceChildren();
+  if(!query)return;
+  const results=unifiedSearch(library,query);
+  for(const entry of results){
+    const button=action('',()=>{$('global-search').close();openWorkspaceBook(entry);},'workspace-result');
+    button.append(make('strong',entry.book.title),make('span',[entry.book.author,entry.source==='quote'?'Alıntı · '+entry.quote.text:entry.source==='owned'?'Kütüphanem':'Okuma Listem'].filter(Boolean).join(' · '),'muted'));target.append(button);
+  }
+  if(!results.length)target.append(make('p','Sonuç bulunamadı.','muted'));
+}
+$('global-search-open').onclick=()=>{$('global-search-query').value='';renderGlobalSearch();$('global-search').showModal();$('global-search-query').focus();};
+$('global-search-query').oninput=renderGlobalSearch;
+let progressBookId;
+function openProgress(book){
+  progressBookId=book.id;$('progress-book').textContent=book.title+' · '+lastPage(book)+(book.pages?' / '+book.pages:'')+' sayfa';
+  const input=$('progress-page');input.value=lastPage(book);input.min=lastPage(book);input.max=book.pages??100000;
+  $('progress-error').hidden=true;$('quick-progress').showModal();input.focus();input.select();
+}
+$('progress-form').onsubmit=async event=>{
+  event.preventDefault();const button=event.submitter;if(button.disabled)return;button.disabled=true;
+  try{await commit(quickProgress(library,progressBookId,$('progress-page').value));$('quick-progress').close();render();notice('Okuma ilerlemesi kaydedildi.');}
+  catch(e){$('progress-error').textContent=e.message;$('progress-error').hidden=false;}finally{button.disabled=false;}
+};
 function updateReadingPanel() {
   for(const panel of ['books','quotes']){
     $('reading-'+panel+'-panel').hidden=readingPanel!==panel;
@@ -303,10 +392,30 @@ function updateReadingPanel() {
   $('add').setAttribute('aria-label',label);$('add').title=label;
   if(!$('books-view').hidden)(readingPanel==='quotes'?renderQuotes:renderBookList)();
 }
-for(const panel of ['books','quotes'])$('reading-'+panel+'-tab').onclick=()=>{readingPanel=panel;updateReadingPanel();};
+for(const panel of ['books','quotes'])$('reading-'+panel+'-tab').onclick=()=>{readingPanel=panel;updateReadingPanel();saveReadingPreferences();};
+let favoritesOnly=false;
+function readFavorites(){try{return new Set(JSON.parse(localStorage.getItem(storageKey+':quote-favorites')||'[]'));}catch{return new Set();}}
+function visibleQuotes(){
+  const quotes=quoteEntries(library,$('quotes-query').value);
+  if(!favoritesOnly)return quotes;
+  const favorites=readFavorites();return quotes.filter(q=>favorites.has(quoteKey(q)));
+}
+function toggleFavorite(q){
+  const set=readFavorites(),key=quoteKey(q);
+  if(set.has(key))set.delete(key);else set.add(key);
+  try{localStorage.setItem(storageKey+':quote-favorites',JSON.stringify([...set]));renderQuotes();}catch{notice('Favori bu cihazda kaydedilemedi.');}
+}
+$('quote-favorites').onclick=()=>{favoritesOnly=!favoritesOnly;$('quote-favorites').setAttribute('aria-pressed',String(favoritesOnly));renderQuotes();};
+$('quote-export-open').onclick=()=>{if(!visibleQuotes().length){notice('İndirilecek alıntı yok.');return;}$('quote-export').showModal();};
+function downloadQuotes(markdown){
+  const data=exportQuotes(visibleQuotes(),markdown),url=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));
+  const link=make('a');link.href=url;link.download='nask-alintilar-'+today()+(markdown?'.md':'.txt');link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$('quote-export').close();
+}
+$('quote-export-txt').onclick=()=>downloadQuotes(false);
+$('quote-export-md').onclick=()=>downloadQuotes(true);
 function renderQuotes() {
   const target=$('quote-results');target.replaceChildren();
-  const quotes=quoteEntries(library,$('quotes-query').value);
+  const quotes=visibleQuotes(),favorites=readFavorites();
   $('quote-count').textContent=amount.format(quotes.length)+' alıntı';
   if(!quotes.length)target.append(make('p',$('quotes-query').value?'Aramana uygun alıntı yok.':'Henüz alıntın yok. + ile ilk alıntını ekle.','muted'));
   for(const q of quotes){
@@ -314,9 +423,9 @@ function renderQuotes() {
     const source=action(q.book.title,()=>showBookDetail(q.book,()=>openEditor(q.book)),'quote-source');
     section.append(source,make('p',[q.book.author,q.page?'s. '+q.page:''].filter(Boolean).join(' · '),'muted'),make('p',q.text,'quote-text'));
     const actions=make('div','','quote-actions');
-    actions.append(action('Düzenle',()=>openQuoteEditor({source:'reading',book:q.book},q)),
+    const favorite=action(favorites.has(quoteKey(q))?'★':'☆',()=>toggleFavorite(q),'quiet');favorite.setAttribute('aria-label','Favori alıntı');favorite.setAttribute('aria-pressed',String(favorites.has(quoteKey(q))));actions.append(favorite,action('Düzenle',()=>openQuoteEditor({source:'reading',book:q.book},q)),
       action('Kopyala',async()=>{try{await navigator.clipboard.writeText(q.text);notice('Alıntı kopyalandı.');}catch{notice('Kopyalanamadı. Metni seçerek kopyalayabilirsin.');}}),
-      action('Sil',async()=>{if(!confirm('Bu alıntı silinsin mi?'))return;try{await commit(removeQuote(library,q));renderQuotes();notice('Alıntı silindi.');}catch(e){notice(e.message);}}));
+      action('Sil',async()=>{if(!confirm('Bu alıntı silinsin mi?'))return;try{await commit(removeQuote(library,q),[{group:"quote",bookId:q.bookId,bookTitle:q.book.title,quote:{text:q.text,page:q.page}}]);renderQuotes();notice('Alıntı silindi.');}catch(e){notice(e.message);}}));
     section.append(actions);target.append(section);
   }
 }
@@ -351,7 +460,10 @@ $('quote-book-query').addEventListener('input',renderQuoteOptions);
 $('quotes-query').addEventListener('input',renderQuotes);
 $('quote-form').addEventListener('submit',async event=>{
   event.preventDefault();const button=$('quote-save');if(button.disabled)return;button.disabled=true;
-  try{await commit(writeQuote(library,quoteSelection,{text:$('quote-text').value,page:$('quote-page').value},quoteReference));$('quote-editor').close();render();notice('Alıntı kaydedildi.');}
+  try{const ref=quoteReference,key=storageKey,data={text:$('quote-text').value,page:$('quote-page').value};
+    await commit(writeQuote(library,quoteSelection,data,ref));
+    if(ref&&key===storageKey){const favorites=readFavorites(),old=quoteKey(ref);if(favorites.has(old)){favorites.delete(old);favorites.add(quoteKey({bookId:ref.bookId,text:data.text.trim(),page:data.page===''?null:Number(data.page)}));try{localStorage.setItem(key+':quote-favorites',JSON.stringify([...favorites]));}catch{}}}
+    $('quote-editor').close();render();notice('Alıntı kaydedildi.');}
   catch(e){$('quote-error').textContent=e.message;$('quote-error').hidden=false;}
   finally{button.disabled=false;}
 });
@@ -368,7 +480,8 @@ function libraryRow(book) {
   const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
   const row=listRow(book, [book.author, status, dateLabel, note, progress, classificationText(book), book.rating ? book.rating + '/5' : ''].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil', () => readDeviceCover(readingCoverScope(), book.id));
-  const detail=action('Ayrıntılar',()=>showBookDetail(book,()=>openEditor(book)),'quiet');row.append(detail);return row;
+  if(book.status==='reading')row.append(action('Sayfa',()=>openProgress(book),'quiet'));
+  const titleNode=row.querySelector('.book-copy strong');titleNode.replaceWith(action(book.title,()=>showBookDetail(book,()=>openEditor(book)),'book-title-link'));return row;
 }
 const inventory = setupInventory({
   getLibrary: () => library, getScope: () => storageKey, commit, listRow, notice,
@@ -389,14 +502,29 @@ function chooseBook(book) {
   if ($('owned-view').hidden) openEditor(book);
   else inventory.edit(book);
 }
+function loadReadingPreferences(){
+  let prefs={};try{prefs=JSON.parse(localStorage.getItem(storageKey+':reading-view')||'{}');}catch{}
+  statusFilter=['','twice',...Object.keys(states)].includes(prefs.status)?prefs.status:defaultStatusFilter;
+  readingPanel=prefs.panel==='quotes'?'quotes':'books';
+  if([...$('reading-sort').options].some(o=>o.value===prefs.sort))$('reading-sort').value=prefs.sort;else $('reading-sort').value='recent';
+  $('reading-tag').dataset.saved=prefs.tag||'';$('reading-letter').dataset.saved=prefs.letter||'';
+  updateFilterTrigger();
+}
+function saveReadingPreferences(){try{localStorage.setItem(storageKey+':reading-view',JSON.stringify({panel:readingPanel,status:statusFilter,sort:$('reading-sort').value,tag:$('reading-tag').dataset.saved??$('reading-tag').value,letter:$('reading-letter').dataset.saved??$('reading-letter').value}));}catch{}}
 function renderBookList() {
   const books = library.books;
   const query = searchKey($('library-query').value);
   tagOptions($('reading-tag'), books);
+  const letterControl=$('reading-letter'),selectedLetter=letterControl.dataset.saved??letterControl.value;
+  letterControl.replaceChildren(new Option('Tümü',''),...[...new Set(books.map(b=>initialLetter(b.title)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')).map(l=>new Option(l,l)));
+  letterControl.value=[...letterControl.options].some(o=>o.value===selectedLetter)?selectedLetter:'';
+  delete letterControl.dataset.saved;
+  const tagControl=$('reading-tag');
+  if(tagControl.dataset.saved!==undefined){if([...tagControl.options].some(o=>o.value===tagControl.dataset.saved))tagControl.value=tagControl.dataset.saved;delete tagControl.dataset.saved;}
   const tag = $('reading-tag').value;
   const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice || finishDates(book).length>1)
     : statusFilter ? books.filter(book => book.status === statusFilter) : books;
-  const shown = filtered.filter(book => (!tag || (book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===tag)) && (!query || matchesSearch([book.title, book.author, book.publisher, book.isbn, classificationText(book)].join(' '),query)));
+  const shown = filtered.filter(book => (!letterControl.value||initialLetter(book.title)===letterControl.value) && (!tag || (book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===tag)) && (!query || matchesSearch([book.title, book.author, book.publisher, book.isbn, classificationText(book)].join(' '),query)));
   $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
@@ -408,10 +536,12 @@ function renderBookList() {
   if(mode==='recent')ordered.reverse();
   else ordered.sort((a,b)=>mode==='author'?a.author.localeCompare(b.author,'tr')||title(a,b):mode==='pages'?(a.pages??Infinity)-(b.pages??Infinity)||title(a,b):mode==='rating'?(b.rating||0)-(a.rating||0)||title(a,b):title(a,b));
   $('books').replaceChildren(...ordered.map(libraryRow));
+  saveReadingPreferences();
 }
 $('library-query').addEventListener('input', renderBookList);
 $('reading-tag').addEventListener('change', renderBookList);
 $('reading-sort').addEventListener('change',renderBookList);
+$('reading-letter').addEventListener('change',renderBookList);
 $('stats-year').addEventListener('change',()=>renderInsights(library));
 function render(animated) {
   if (animated) pendingSpine = animated;
@@ -679,7 +809,7 @@ $('delete-book').addEventListener('click', async () => {
   try {
     const id = editing.id, scope = readingCoverScope();
     await commit({ ...library, books: library.books.filter(book => book.id !== id) });
-    writeDeviceCover(scope, id, null).catch(() => {});
+    // Keep device cover available for recovery.
     $('editor').close();
     render();
   } catch (error) {
@@ -695,11 +825,11 @@ function statusLabel() {
   return statusFilter === 'twice' ? 'Birden fazla okudum' : states[statusFilter];
 }
 function updateFilterTrigger() {
-  const name = statusFilter ? 'Okuma durumuna göre filtrele · ' + statusLabel() : 'Okuma durumuna göre filtrele';
+  const name = statusFilter ? 'Filtrele ve sırala · ' + statusLabel() : 'Filtrele ve sırala';
   filterTrigger.setAttribute('aria-label', name);
   filterTrigger.title = name;
   filterPanel.toggleAttribute('data-filtered', Boolean(statusFilter));
-  for (const option of filterOptions.children) option.setAttribute('aria-pressed', String(option.value === statusFilter));
+  for (const option of filterOptions.querySelectorAll('.filter-option')) option.setAttribute('aria-pressed', String(option.value === statusFilter));
 }
 for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice', 'Birden fazla okudum']]) {
   const option = action(label, () => {
@@ -710,7 +840,7 @@ for (const [value, label] of [['', 'Tümü'], ...Object.entries(states), ['twice
     renderBookList();
   }, 'filter-option');
   option.value = value;
-  filterOptions.append(option);
+  filterOptions.insertBefore(option,filterOptions.querySelector('.reading-filter-controls'));
 }
 updateFilterTrigger();
 const pageTabs = document.querySelectorAll('.page-tabs button');
@@ -728,7 +858,6 @@ for (const tab of pageTabs) {
     if (!$('owned-view').hidden) inventory.render();
     if (!$('stats-view').hidden) renderInsights(library);
     if (showBooks) {
-      statusFilter = defaultStatusFilter;
       updateFilterTrigger();
       updateReadingPanel();
     } else {updateReadingPanel();if(pendingSpine)render();}
@@ -779,6 +908,38 @@ async function updateGoal(target) {
 $('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
 $('goal-clear').addEventListener('click', () => updateGoal(0));
 $('reload-page').addEventListener('click', () => location.reload());
+async function renderTrash(){
+  const key=storageKey,target=$('trash-results');target.replaceChildren();
+  try{
+    const raw=await readStoredLibrary(key+':trash');if(key!==storageKey)return;
+    const records=raw?JSON.parse(raw):[];
+    if(!records.length)target.append(make('p','Silinen kayıt yok.','muted'));
+    for(const record of records){
+      const row=make('div','','trash-row'),text=make('div');
+      text.append(make('strong',record.book?.title||record.bookTitle),make('p',[record.group==='quote'?'Alıntı':record.group==='owned'?'Kütüphane':'Okuma kaydı',record.deletedAt,record.quote?.text].filter(Boolean).join(' · '),'muted'));
+      const restore=action('Geri yükle',async()=>{
+        if(key!==storageKey||restore.disabled)return;restore.disabled=true;
+        try{
+          await commit(restoreRecord(library,record));
+          const archiveKey=key+':trash',current=await readStoredLibrary(archiveKey);
+          if(current)await storeLibrary(archiveKey,current,JSON.stringify(JSON.parse(current).filter(x=>x.trashId!==record.trashId)));
+          render();await renderTrash();notice('Kayıt geri yüklendi.');
+        }catch(e){notice(e.message);}finally{restore.disabled=false;}
+      });
+      row.append(text,restore);target.append(row);
+    }
+  }catch(e){target.append(make('p','Kurtarma kayıtları açılamadı.','error'));}
+}
+$('trash-open').onclick=()=>{closeUserMenu();$('trash-dialog').showModal();void renderTrash();};
+$('checkpoint-download').onclick=async()=>{
+  const key=storageKey;
+  try{
+    const raw=await readStoredLibrary(key+':checkpoint');if(key!==storageKey)return;
+    if(!raw){notice('Henüz otomatik yedek yok.');return;}
+    const snapshot=JSON.parse(raw),url=URL.createObjectURL(new Blob([JSON.stringify(snapshot.library,null,2)],{type:'application/json'}));
+    const link=make('a');link.href=url;link.download='nask-otomatik-'+snapshot.date+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){notice('Otomatik yedek açılamadı.');}
+};
 $('backup-open').addEventListener('click', () => {
   closeUserMenu();
   $('backup').showModal();
@@ -811,7 +972,7 @@ $('backup-file').addEventListener('change', async event => {
           ? 'Bu cihazdaki kitaplık seçtiğin yedekle değiştirilecek. Devam edilsin mi?'
           : 'Hesabındaki kitaplık seçtiğin yedekle değiştirilecek ve bu değişiklik diğer cihazlarına yansıyacak. Devam edilsin mi?')) return;
     const wasProblem = storageProblem;
-    try { storageProblem = false; await commit(next); }
+    try { if(!wasProblem)await createCheckpoint(library,targetKey);if(targetKey!==storageKey)return;storageProblem = false; await commit(next); }
     catch (error) { storageProblem = wasProblem; throw error; }
     $('backup').close();
     render();
@@ -951,6 +1112,7 @@ for (const event of ['pageshow', 'focus', 'online', 'offline']) window.addEventL
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshSync(); });
 setInterval(() => { if (!document.hidden) refreshSync(); }, 20_000);
 
+loadReadingPreferences();
 render();
 void migrateDeviceCovers();
 setupAccount({ notice, closeUserMenu, async onSession(id, client) {
@@ -960,13 +1122,14 @@ setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   coverPreview.close();
   inventory.reset();
   $('reading-tag').value='';
-  readingPanel='books';quoteSelection=null;quoteReference=null;$('quotes-query').value='';$('quote-results').replaceChildren();
+  readingPanel='books';quoteSelection=null;quoteReference=null;favoritesOnly=false;$('quote-favorites').setAttribute('aria-pressed','false');$('quotes-query').value='';$('quote-results').replaceChildren();
   sync.connect(null);
   storageKey = nextKey;
   library = blankLibrary(); base = blankLibrary(); storageRaw = null;
-  render();
+  for(const id of ['books','owned-books','shelf','detail-body','profile-results','timeline-results','global-results','trash-results'])$(id).replaceChildren();
   await loadStorage();
   if (storageKey !== nextKey) return;
+  loadReadingPreferences();
   render();
   await migrateDeviceCovers();
   if (storageKey === nextKey) sync.connect(id, client);

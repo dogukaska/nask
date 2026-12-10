@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=16">
+  <link rel="stylesheet" href="./inventory.css?v=17">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -56,6 +56,7 @@
         </div>
         <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
+        <button id="trash-open" class="user-action" type="button">Silinen kayıtlar</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
         <div class="user-theme" role="group" aria-label="Tema">
           <span>Tema</span>
@@ -71,9 +72,9 @@
   <main class="wrap">
     <section class="intro" aria-labelledby="main-title">
       <h1 id="main-title">Rafım</h1>
-      <button class="primary icon-action" id="add" type="button" aria-label="Kitap ekle" title="Kitap ekle">
+      <div class="intro-actions"><button class="quiet icon-action" id="global-search-open" type="button" aria-label="Tüm kayıtları ara" title="Tüm kayıtları ara"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button><button class="primary icon-action" id="add" type="button" aria-label="Kitap ekle" title="Kitap ekle">
         <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
-      </button>
+      </button></div>
     </section>
 
     <div id="shelf-view">
@@ -117,15 +118,15 @@
           <summary class="icon-action" id="filter-trigger" aria-label="Okuma durumuna göre filtrele" title="Okuma durumuna göre filtrele">
             <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
           </summary>
-          <div class="filter-options" role="group" aria-label="Okuma durumu" id="filter-options"></div>
+          <div class="filter-options" role="group" aria-label="Filtreler" id="filter-options"><div class="reading-filter-controls"><label class="field">Etiket<select id="reading-tag"></select></label><label class="field">Baş harf<select id="reading-letter"><option value="">Tümü</option></select></label><label class="field">Sırala<select id="reading-sort"><option value="recent">Son kayıt sırası</option><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option></select></label></div></div>
         </details>
       </div>
-      <div class="owned-filter-grid"><label class="field">Etiket<select id="reading-tag"></select></label><label class="field">Sırala<select id="reading-sort"><option value="recent">Son kayıt sırası</option><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option></select></label></div><ul id="books"></ul>
+      <ul id="books"></ul>
       <p id="empty-books" class="muted"></p>
       </div>
       <div id="reading-quotes-panel" hidden>
         <label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Alıntılarda ara</span><input id="quotes-query" type="search" placeholder="Alıntı, kitap veya yazar ara" maxlength="160"></label>
-        <p class="muted quote-count" id="quote-count" role="status"></p>
+        <div class="quote-toolbar"><p class="muted quote-count" id="quote-count" role="status"></p><button class="quiet" type="button" id="quote-favorites" aria-pressed="false">Favoriler</button><button class="quiet" type="button" id="quote-export-open">İndir</button></div>
         <div id="quote-results"></div>
       </div>
     </section>
@@ -171,6 +172,7 @@
           <p id="stats-chart-detail" class="stats-note muted" aria-live="polite"></p>
         </section>
         <section class="stats-card"><div class="stats-heading"><h3>Okuma takvimi</h3></div><div class="reading-calendar-scroll"><div id="reading-calendar" class="reading-calendar" role="group" aria-label="Günlük okuma"></div></div><p id="calendar-detail" class="stats-note muted" aria-live="polite"></p></section>
+        <section class="stats-card"><div class="stats-heading"><h3>Okuma zaman çizelgesi</h3><button class="quiet" type="button" id="timeline-open">İncele</button></div><p class="muted stats-note">Kayıtlı ilerleme, bitirme ve yeniden okuma tarihleri.</p></section>
         <section class="stats-card"><div class="stats-heading"><h3>Yılın özeti</h3><button class="quiet" type="button" id="download-year-report">İndir</button></div><div id="year-report" class="year-report"></div></section>
         <section class="stats-card">
           <div class="stats-heading"><h3>Okuma dağılımı</h3><label class="stats-select"><span class="sr-only">Okuma dağılımı ölçütü</span><select id="stats-reading-kind"><option value="author">Yazar</option><option value="publisher">Yayınevi</option><option value="genre">Tür</option><option value="language">Dil</option><option value="tags">Etiket</option></select></label></div>
@@ -194,7 +196,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.4</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.11.0</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -212,7 +214,7 @@
     <div class="owned-filter-panel">
       <label class="field">Koleksiyon<select id="owned-smart"><option value="">Tümü</option><option value="unread">Okuma listemde bitirilmemiş</option><option value="favorite">Favoriler (4–5 puan)</option><option value="short">Kısa kitaplar (≤200 sayfa)</option><option value="missing">Eksik künye</option><option value="duplicates">Olası mükerrerler</option></select></label>
         <label class="field">Etiket<select id="owned-tag"></select></label>
-        <label class="field">Sırala<select id="owned-sort"><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option><option value="recent">Son kayıt sırası</option></select></label>
+        <label class="field">Baş harf<select id="owned-letter"><option value="">Tümü</option></select></label><label class="field">Sırala<select id="owned-sort"><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option><option value="recent">Son kayıt sırası</option></select></label>
         <label class="field">Görünüm<select id="owned-layout"><option value="list">Liste</option><option value="grid">Kapaklar</option><option value="dense">Yoğun liste</option></select></label>
     </div>
     <div class="actions owned-filter-footer"><button type="button" class="quiet" id="owned-filters-reset">Filtreleri temizle</button><button type="button" class="primary" data-close>Bitti</button></div>
@@ -272,7 +274,7 @@
       <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
       <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
       <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
-      <p class="muted" id="book-hint"></p><details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="book-genre" maxlength="100"></label><label class="field">Dil<input id="book-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır)<input id="book-tags" maxlength="2500"></label></details><details class="book-extra"><summary>Notlar, alıntılar ve değerlendirme</summary>
+      <p class="muted" id="book-hint"></p><details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="book-genre" maxlength="100"></label><label class="field">Dil<input id="book-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="book-tags" maxlength="2500"></label></details><details class="book-extra"><summary>Notlar, alıntılar ve değerlendirme</summary>
 <label class="field">Notlar<textarea id="book-notes" rows="4" maxlength="20000"></textarea></label>
 <label class="field">Puan<select id="book-rating"><option value="">Puan yok</option><option value="1">1 / 5</option><option value="2">2 / 5</option><option value="3">3 / 5</option><option value="4">4 / 5</option><option value="5">5 / 5</option></select></label>
 <label class="field">Değerlendirme<textarea id="book-review" rows="3" maxlength="20000"></textarea></label>
@@ -299,10 +301,14 @@
       </div>
       <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
       <div class="editor-cover-controls" data-cover-editor></div>
-      <details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="owned-genre" maxlength="100"></label><label class="field">Dil<input id="owned-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır)<input id="owned-tags" maxlength="2500"></label></details><p id="owned-error" class="error" role="alert" hidden></p>
+      <details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="owned-genre" maxlength="100"></label><label class="field">Dil<input id="owned-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="owned-tags" maxlength="2500"></label></details><p id="owned-error" class="error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="quiet" id="owned-enrich">Eksik bilgileri bul</button><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
+  <dialog id="workspace-profile" aria-labelledby="profile-title"><div class="dialog-heading"><h2 id="profile-title"></h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="profile-summary" class="muted"></p><div id="profile-results" class="workspace-results"></div></dialog>
+  <dialog id="timeline-dialog" aria-labelledby="timeline-title"><div class="dialog-heading"><h2 id="timeline-title">Okuma zaman çizelgesi</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="field">Yıl<select id="timeline-year"></select></label><div id="timeline-results" class="workspace-results"></div></dialog>
+  <dialog id="global-search" aria-labelledby="global-search-title"><div class="dialog-heading"><h2 id="global-search-title">Ara</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Tüm kayıtları ara</span><input id="global-search-query" type="search" placeholder="Kitap, yazar, alıntı veya ISBN" maxlength="160"></label><div id="global-results" class="workspace-results"></div></dialog>
+  <dialog id="quick-progress" aria-labelledby="progress-title"><div class="dialog-heading"><h2 id="progress-title">Okuma kaydı</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><form id="progress-form"><p id="progress-book" class="muted"></p><label class="field">Ulaştığın sayfa<input id="progress-page" type="number" required inputmode="numeric"></label><p id="progress-error" class="error" hidden role="alert"></p><div class="actions"><button class="primary" type="submit">Kaydet</button></div></form></dialog>
   <dialog id="book-detail" aria-labelledby="detail-title">
     <div class="dialog-heading"><h2 id="detail-title">Kitap bilgisi</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
     <div id="detail-body"></div><div class="actions"><button type="button" class="primary" id="detail-edit">Düzenle</button></div>
@@ -310,6 +316,7 @@
   <dialog id="bulk-dialog" aria-labelledby="bulk-title"><div class="dialog-heading"><h2 id="bulk-title">Toplu düzenle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="bulk-form"><p id="bulk-summary"></p><label class="field">Alan<select id="bulk-key"><option value="shelf">Raf</option><option value="publisher">Yayınevi</option><option value="tags">Etiket ekle</option></select></label><label class="field">Yeni değer<input id="bulk-value" required maxlength="160"></label><p id="bulk-error" class="error" hidden></p><button class="primary" type="submit">Uygula</button></form></dialog>
   <dialog id="metadata-dialog" aria-labelledby="metadata-title"><div class="dialog-heading"><h2 id="metadata-title">Eksik bilgiler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="metadata-status" role="status" class="muted"></p><ul id="metadata-results"></ul></dialog>
   <dialog id="duplicates-dialog" aria-labelledby="duplicates-title"><div class="dialog-heading"><h2 id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Korunacak baskıyı seç veya tüm baskıların sende olduğunu belirt. Kayıt kaldırmadan önce onay istenir.</p><div id="duplicate-results"></div></dialog>
+  <dialog id="quote-export" aria-labelledby="quote-export-title"><div class="dialog-heading"><h2 id="quote-export-title">Alıntıları indir</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Ekrandaki arama ve favori filtresine uyan alıntılar indirilir.</p><div class="actions"><button class="quiet" id="quote-export-txt" type="button">Düz metin</button><button class="primary" id="quote-export-md" type="button">Markdown</button></div></dialog>
   <dialog id="quote-editor" aria-labelledby="quotes-title">
     <div class="dialog-heading"><h2 id="quotes-title">Alıntı ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="quote-form">
@@ -351,9 +358,10 @@
       <div class="actions"><button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
+  <dialog id="trash-dialog" aria-labelledby="trash-title"><div class="dialog-heading"><h2 id="trash-title">Silinen kayıtlar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Bu cihazda silmeden önce saklanan kayıtlar. Geri yükleme mevcut kayıtların üzerine yazmaz.</p><div id="trash-results" class="workspace-results"></div></dialog>
   <dialog id="backup" aria-labelledby="backup-title">
     <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="primary" id="download">Yedek indir</button></div>
+    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="quiet" id="checkpoint-download">Otomatik yedek</button><button type="button" class="primary" id="download">Yedek indir</button></div>
   </dialog>
   <dialog id="reading-import" aria-labelledby="reading-import-title">
     <div class="dialog-heading"><h2 id="reading-import-title">Okuma kayıtları</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
@@ -374,6 +382,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261219"></script>
+  <script type="module" src="./app.js?v=20261220"></script>
 </body>
 </html>

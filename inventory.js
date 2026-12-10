@@ -1,10 +1,11 @@
+import {initialLetter} from './workspace-tools.js?v=20261220';
 import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261217';
 import { classificationText } from './book-details.js?v=20261211';
 import { tagOptions } from './insights.js?v=20261217';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261217';
 import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { bindOwnedCsv } from './owned-csv.js?v=20261217';
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261211';
+import { bindDeviceCoverEditor, readDeviceCover } from './device-cover.js?v=20261211';
 
 const $ = id => document.getElementById(id);
 const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf', 'genre', 'language', 'tags'];
@@ -19,6 +20,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   let camera;
   let page = 1;
   let indexedBooks;
+  let preferenceScope;
   let displayed = [], visible = [];
   let selecting = false;
   const selected = new Set();
@@ -36,7 +38,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
 
   function render() {
     const { shelves, owned } = getLibrary();
+    if(preferenceScope!==getScope()){
+      preferenceScope=getScope();let prefs={};try{prefs=JSON.parse(localStorage.getItem(preferenceScope+':owned-view')||'{}');}catch{}
+      filter=typeof prefs.filter==='string'?prefs.filter:'*';
+      for(const [id,key,fallback] of [['owned-sort','sort','title'],['owned-smart','smart',''],['owned-layout','layout','list']]){const c=$(id);c.value=[...c.options].some(o=>o.value===prefs[key])?prefs[key]:fallback;}
+      $('owned-tag').dataset.saved=prefs.tag||'';$('owned-letter').dataset.saved=prefs.letter||'';
+    }
     tagOptions($('owned-tag'), owned);
+    const t=$('owned-tag');if(t.dataset.saved!==undefined){if([...t.options].some(o=>o.value===t.dataset.saved))t.value=t.dataset.saved;delete t.dataset.saved;}
     const names = [...shelves].sort(byName);
     if (filter.startsWith(':') && !names.includes(selectedShelf())) { filter = '*'; page = 1; }
     const selector = $('owned-filter');
@@ -111,6 +120,9 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     if (owned !== indexedBooks) {
       indexedBooks = owned;
       sortedBooks = [...owned].sort((a, b) => byName(a.title, b.title));
+      const letter=$('owned-letter'),prior=letter.dataset.saved??letter.value;
+      letter.replaceChildren(new Option('Tümü',''),...[...new Set(owned.map(b=>initialLetter(b.title)).filter(Boolean))].sort(byName).map(l=>new Option(l,l)));
+      letter.value=[...letter.options].some(o=>o.value===prior)?prior:'';delete letter.dataset.saved;
     }
     const query = searchKey($('owned-search').value);
     const terms = query ? query.split(' ') : [];
@@ -120,6 +132,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     const shown = ($('owned-sort').value==='title'?sortedBooks:sortCollection(owned,$('owned-sort').value,index)).filter(book => {
       if(duplicates ? !duplicates.has(book.id) : !smartMatch(book,mode,index)) return false;
       if (filter !== '*' && book.shelf !== selectedShelf()) return false;
+      if ($('owned-letter').value && initialLetter(book.title)!==$('owned-letter').value)return false;
       if ($('owned-tag').value && !(book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===$('owned-tag').value)) return false;
       if (!terms.length) return true;
       let text = searchTexts.get(book);
@@ -142,7 +155,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('owned-books').replaceChildren(...visible.map(rowFor));
     updateSelection();
     const active = [];
-    for(const [id,defaultValue] of [['owned-smart',''],['owned-tag',''],['owned-sort','title'],['owned-layout','list']]) {
+    for(const [id,defaultValue] of [['owned-smart',''],['owned-tag',''],['owned-sort','title'],['owned-layout','list'],['owned-letter','']]) {
       const control=$(id);
       if(control.value!==defaultValue) active.push(control.selectedOptions[0]?.textContent || control.value);
     }
@@ -150,6 +163,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     count.hidden=!active.length;count.textContent=active.length;
     const summary=$('owned-active-options');summary.hidden=!active.length;summary.textContent=active.join(' · ');
     renderPagers(last);
+    if(preferenceScope===getScope())try{localStorage.setItem(preferenceScope+':owned-view',JSON.stringify({filter,sort:$('owned-sort').value,smart:$('owned-smart').value,layout:$('owned-layout').value,tag:$('owned-tag').value,letter:$('owned-letter').value}));}catch{}
   }
   for (const pager of pagers) {
     pager.addEventListener('click', event => {
@@ -183,7 +197,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $(id).addEventListener('click',()=>actionsDialog.close(),{capture:true});
   }
   $('owned-filters-reset').onclick = () => {
-    $('owned-smart').value=''; $('owned-tag').value=''; $('owned-sort').value='title';
+    $('owned-smart').value=''; $('owned-tag').value=''; $('owned-letter').value=''; $('owned-sort').value='title';
     filter='*'; $('owned-filter').value=filter;
     showFirstPage();
   };
@@ -193,7 +207,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     event.preventDefault(); search.value=''; showFirstPage();
   });
   $('owned-select-cancel').onclick=()=>{selecting=false;selected.clear();renderBooks();};
-  for(const id of ['owned-smart','owned-sort','owned-layout']) $(id).addEventListener('change',showFirstPage);
+  for(const id of ['owned-smart','owned-sort','owned-layout','owned-letter']) $(id).addEventListener('change',showFirstPage);
   $('owned-select').onclick=()=>{selecting=!selecting; selected.clear();renderBooks();};
   $('owned-select-page').onclick=()=>{for(const b of visible) selected.add(b.id);renderBooks();};
   $('owned-bulk').onclick=()=>{$('bulk-summary').textContent=selected.size+' kitap güncellenecek.';$('bulk-value').value='';$('bulk-error').hidden=true;$('bulk-dialog').showModal();};
@@ -430,7 +444,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       const library = getLibrary();
       const id = editing.id, scope = getScope();
       await commit({ ...library, owned: library.owned.filter(row => row.id !== id) });
-      writeDeviceCover(scope, id, null).catch(() => {});
+      // Keep device cover available for recovery.
       $('owned-editor').close();
       render();
       notice('Kitap kütüphanenden kaldırıldı.');
@@ -499,8 +513,8 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   $('finder').addEventListener('close', stopScan);
   function reset() {
     stopScan();
-    filter = '*';
-    $('owned-tag').value='';
+    filter = '*';preferenceScope=undefined;
+    $('owned-tag').value='';$('owned-letter').value='';
     $('owned-smart').value='';$('owned-sort').value='title';selecting=false;selected.clear();
     page = 1;
     indexedBooks = undefined;
