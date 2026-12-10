@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=18">
+  <link rel="stylesheet" href="./inventory.css?v=19">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -255,53 +255,97 @@
       <p class="muted" data-cover-status role="status"></p>
     </div>
   </template>
-  <dialog id="editor" aria-labelledby="editor-title">
-    <div class="dialog-heading"><h2 id="editor-title">Kitap ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+  <dialog class="book-editor" id="editor" aria-labelledby="editor-title">
+    <div class="dialog-heading">
+      <h2 id="editor-title" tabindex="-1" autofocus>Kitap ekle</h2>
+      <button class="quiet icon-action editor-close" type="button" data-close aria-label="Kapat">×</button>
+    </div>
     <form id="book-form">
-      <label class="field">Kitap adı<input id="book-title" required maxlength="250"></label>
-      <label class="field">Yazar<input id="author" maxlength="200"></label>
-      <label class="field">Yayınevi<input id="publisher" maxlength="160"></label>
-      <label class="field">ISBN<input id="book-isbn" maxlength="25" spellcheck="false"></label>
-      <div class="fields">
-        <label class="field">Toplam sayfa<input id="book-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
-        <label class="field">Okuma durumu<select id="status"><option value="planned">Okuyacağım</option><option value="reading">Okuyorum</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
-      </div>
-      <div class="fields">
+      <div class="book-editor-body">
+        <label class="field">Kitap adı<input id="book-title" required maxlength="250"></label>
+        <div class="fields">
+          <label class="field">Yazar<input id="author" maxlength="200"></label>
+          <label class="field">Yayınevi<input id="publisher" maxlength="160"></label>
+        </div>
+        <div class="fields book-editor-edition">
+          <label class="field">ISBN<input id="book-isbn" maxlength="25" spellcheck="false"></label>
+          <label class="field">Toplam sayfa<input id="book-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
+        </div>
+        <div class="fields book-editor-status">
+          <label class="field">Okuma durumu<select id="status"><option value="planned">Okuyacağım</option><option value="reading">Okuyorum</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
+          <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
+        </div>
         <label class="field" id="current-field">Okuduğum sayfa<input id="current-page" type="number" inputmode="numeric" min="0" max="100000"></label>
-        <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
+        <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
+        <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
+        <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
+        <p class="muted" id="book-hint"></p>
+        <div class="book-editor-sections">
+          <details class="book-extra">
+            <summary>Tür, dil ve etiketler</summary>
+            <label class="field">Tür<input id="book-genre" maxlength="100"></label>
+            <label class="field">Dil<input id="book-language" maxlength="100"></label>
+            <label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="book-tags" maxlength="2500"></label>
+          </details>
+          <details class="book-extra">
+            <summary>Notlar, alıntılar ve değerlendirme</summary>
+            <label class="field">Notlar<textarea id="book-notes" rows="4" maxlength="20000"></textarea></label>
+            <label class="field">Puan<select id="book-rating"><option value="">Puan yok</option><option value="1">1 / 5</option><option value="2">2 / 5</option><option value="3">3 / 5</option><option value="4">4 / 5</option><option value="5">5 / 5</option></select></label>
+            <label class="field">Değerlendirme<textarea id="book-review" rows="3" maxlength="20000"></textarea></label>
+            <label class="field">Alıntılar (her satıra bir alıntı; ör. 42 | Alıntı metni)<textarea id="book-quotes" rows="4"></textarea></label>
+          </details>
+          <details class="book-extra" id="session-panel" hidden>
+            <summary>Okuma oturumları</summary>
+            <ul id="session-history"></ul>
+            <button type="button" class="quiet" id="new-session">Yeni okuma oturumu başlat</button>
+          </details>
+        </div>
+        <div class="editor-cover-controls" data-cover-editor></div>
       </div>
-      <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
-      <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
-      <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
-      <p class="muted" id="book-hint"></p><details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="book-genre" maxlength="100"></label><label class="field">Dil<input id="book-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="book-tags" maxlength="2500"></label></details><details class="book-extra"><summary>Notlar, alıntılar ve değerlendirme</summary>
-<label class="field">Notlar<textarea id="book-notes" rows="4" maxlength="20000"></textarea></label>
-<label class="field">Puan<select id="book-rating"><option value="">Puan yok</option><option value="1">1 / 5</option><option value="2">2 / 5</option><option value="3">3 / 5</option><option value="4">4 / 5</option><option value="5">5 / 5</option></select></label>
-<label class="field">Değerlendirme<textarea id="book-review" rows="3" maxlength="20000"></textarea></label>
-<label class="field">Alıntılar (her satıra bir alıntı; ör. 42 | Alıntı metni)<textarea id="book-quotes" rows="4"></textarea></label></details>
-<details class="book-extra" id="session-panel" hidden><summary>Okuma oturumları</summary><ul id="session-history"></ul><button type="button" class="quiet" id="new-session">Yeni okuma oturumu başlat</button></details>
-      <div class="editor-cover-controls" data-cover-editor></div>
-      <p class="error" id="book-error" role="alert" hidden></p>
-      <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+      <p class="error book-editor-error" id="book-error" role="alert" hidden></p>
+      <div class="actions book-editor-actions">
+        <button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
     </form>
   </dialog>
   <dialog id="cover-preview">
     <button class="quiet icon-action cover-preview-close" type="button" data-close autofocus aria-label="Kapat">×</button>
     <div id="cover-preview-frame"></div>
   </dialog>
-  <dialog id="owned-editor" aria-labelledby="owned-editor-title">
-    <div class="dialog-heading"><h2 id="owned-editor-title">Kütüphaneme ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
+  <dialog class="book-editor" id="owned-editor" aria-labelledby="owned-editor-title">
+    <div class="dialog-heading">
+      <h2 id="owned-editor-title" tabindex="-1" autofocus>Kütüphaneme ekle</h2>
+      <button class="quiet icon-action editor-close" type="button" data-close aria-label="Kapat">×</button>
+    </div>
     <form id="owned-form">
-      <label class="field">Kitap adı<input id="owned-title" required maxlength="250"></label>
-      <label class="field">Yazar<input id="owned-author" maxlength="200"></label>
-      <label class="field">Yayınevi<input id="owned-publisher" maxlength="160"></label>
-      <div class="fields">
-        <label class="field">ISBN<input id="owned-isbn" maxlength="25" autocomplete="off"></label>
-        <label class="field">Toplam sayfa<input id="owned-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
+      <div class="book-editor-body">
+        <label class="field">Kitap adı<input id="owned-title" required maxlength="250"></label>
+        <div class="fields">
+          <label class="field">Yazar<input id="owned-author" maxlength="200"></label>
+          <label class="field">Yayınevi<input id="owned-publisher" maxlength="160"></label>
+        </div>
+        <div class="fields book-editor-edition">
+          <label class="field">ISBN<input id="owned-isbn" maxlength="25" autocomplete="off"></label>
+          <label class="field">Toplam sayfa<input id="owned-pages" type="number" inputmode="numeric" min="1" max="100000"></label>
+        </div>
+        <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
+        <div class="book-editor-sections">
+          <details class="book-extra">
+            <summary>Tür, dil ve etiketler</summary>
+            <label class="field">Tür<input id="owned-genre" maxlength="100"></label>
+            <label class="field">Dil<input id="owned-language" maxlength="100"></label>
+            <label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="owned-tags" maxlength="2500"></label>
+          </details>
+        </div>
+        <div class="editor-cover-controls" data-cover-editor></div>
+        <button type="button" class="quiet book-editor-lookup" id="owned-enrich">Eksik bilgileri bul</button>
       </div>
-      <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
-      <div class="editor-cover-controls" data-cover-editor></div>
-      <details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="owned-genre" maxlength="100"></label><label class="field">Dil<input id="owned-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır, seri için Seri: Eser adı)<input id="owned-tags" maxlength="2500"></label></details><p id="owned-error" class="error" role="alert" hidden></p>
-      <div class="actions"><button type="button" class="quiet" id="owned-enrich">Eksik bilgileri bul</button><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+      <p id="owned-error" class="error book-editor-error" role="alert" hidden></p>
+      <div class="actions book-editor-actions">
+        <button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
     </form>
   </dialog>
   <dialog id="workspace-profile" aria-labelledby="profile-title"><div class="dialog-heading"><h2 id="profile-title"></h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="profile-summary" class="muted"></p><div id="profile-results" class="workspace-results"></div></dialog>
@@ -380,6 +424,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261221"></script>
+  <script type="module" src="./app.js?v=20261222"></script>
 </body>
 </html>

@@ -1067,6 +1067,11 @@ async function refreshSync() {
   sync.refresh();
 }
 for (const id of editDialogs) $(id).addEventListener('close', refreshSync);
+for (const editor of document.querySelectorAll('.book-editor')) {
+  editor.addEventListener('close', () => {
+    editor.querySelector('.book-editor-body').scrollTop = 0;
+  });
+}
 window.addEventListener('storage', event => {
   if (event.key === storageKey + ":changed") refreshSync();
 });

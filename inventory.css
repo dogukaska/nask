@@ -43,10 +43,84 @@
 .editor-cover-controls .muted { margin-top: 4px; }
 [data-cover-status]:empty { display: none; }
 .page-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); width: min(390px, calc(100% - 16px)); }
-.book-extra { border: 1px solid var(--line, #8885); padding: .7rem; border-radius: .6rem; }
-.book-extra summary { cursor: pointer; font-weight: 600; }
-.book-extra[open] summary { margin-bottom: .7rem; }
-.book-extra .field { margin-top: .55rem; }
+.book-editor { --editor-gutter: clamp(12px, 3.8vw, 20px); padding: 0; overflow: hidden; }
+.book-editor[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.book-editor .dialog-heading { padding: 5px var(--editor-gutter); margin: 0; }
+.book-editor .dialog-heading h2 { font-size: 1.32rem; }
+.book-editor .dialog-heading h2:focus { outline: none; }
+.book-editor .editor-close { width: 40px; height: 40px; border-color: transparent; font-size: 1.15rem; }
+.book-editor form { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 0; min-height: 0; }
+.book-editor-body {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 6px;
+  padding: 4px var(--editor-gutter) 12px;
+}
+.book-editor .field { gap: 3px; font-size: .79rem; color: var(--muted); }
+.book-editor .fields { align-items: end; gap: 8px; }
+.book-editor .field :is(input, select, textarea) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 38px;
+  padding: 5px 8px;
+  font: 400 1rem/1.25 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--surface);
+}
+.book-editor .field :is(input, select) { block-size: 40px; }
+.book-editor .field textarea { display: block; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.book-editor input[type="date"]::-webkit-date-and-time-value { min-inline-size: 0; }
+.book-editor #date-field { inline-size: 100%; }
+.book-editor #read-date { block-size: 40px; }
+.book-editor-status:has(#date-field[hidden]) { grid-template-columns: 1fr; }
+.book-editor .reading-check { min-height: 36px; font-size: .84rem; }
+.book-editor .reading-check input { margin: 0; padding: 0; }
+.book-editor #book-hint { font-size: .77rem; }
+.book-editor #book-hint:empty { display: none; }
+.book-editor-sections { border-block: 1px solid var(--line); }
+.book-extra + .book-extra:not([hidden]) { border-top: 1px solid var(--line); }
+.book-extra summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 4px;
+  cursor: pointer;
+  list-style: none;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.book-extra summary::-webkit-details-marker { display: none; }
+.book-extra summary::after {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  margin-inline-end: 3px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translateY(-2px);
+}
+.book-extra[open] summary::after { transform: rotate(225deg); }
+.book-extra[open] { padding-bottom: 8px; }
+.book-extra .field + .field { margin-top: 8px; }
+.book-editor .editor-cover-controls .actions { margin-top: 0; justify-content: flex-start; }
+.book-editor .editor-cover-controls .muted { font-size: .75rem; }
+.book-editor-lookup { justify-self: start; }
+.book-editor .book-editor-actions {
+  margin: 0;
+  padding: 6px var(--editor-gutter) 8px;
+  border-top: 1px solid var(--line);
+}
+.book-editor-actions .danger { margin-inline-end: auto; border-color: transparent; padding-inline: 4px; }
+.book-editor-error { padding: 3px var(--editor-gutter) 8px; overflow-wrap: anywhere; }
+@media (min-width: 361px) {
+  .book-editor .book-editor-edition { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+}
 .stats-switch { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 20px; }
 .stats-switch button { min-height: 38px; border-color: transparent; background: transparent; color: var(--muted); font-size: .9rem; font-weight: 650; }
 .stats-switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); border-color: var(--line); }
