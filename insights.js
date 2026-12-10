@@ -36,7 +36,6 @@ export function collectionDistribution(books, key) {
   });
   return distribution(normalized, key).map(item => ({ ...item, share: item.value / books.length }));
 }
-const collectionPageSize = 8;
 const percent = new Intl.NumberFormat('tr', {style:'percent', maximumFractionDigits:1});
 const $ = id => document.getElementById(id);
 function chart(target, items) {
@@ -112,12 +111,12 @@ export function renderInsights(library) {
     timelineChart(target,items,$('stats-metric').value);
   }
   function readingRank() { chart($('stats-reading-rank'),distribution(stats.finished,$('stats-reading-kind').value).slice(0,10)); }
-  let collectionItems = [], collectionPage = 0;
-  function renderCollectionPage() {
+  function ownedRank() {
+    const kind = $('stats-collection-kind').value;
+    const items = collectionDistribution(library.owned, kind);
     const target = $('stats-collection-rank');
-    const start = collectionPage * collectionPageSize;
-    const items = collectionItems.slice(start, start + collectionPageSize);
-    target.replaceChildren(...items.map(({label,value,share}) => {
+    const rows = document.createDocumentFragment();
+    for (const {label,value,share} of items) {
       const row = document.createElement('div'); row.className = 'collection-distribution-row';
       row.setAttribute('role','listitem');
       const name = document.createElement('span'); name.className = 'collection-distribution-name'; name.textContent = label;
@@ -126,26 +125,15 @@ export function renderInsights(library) {
       ratio.textContent = share > 0 && share < .001 ? '<%0,1' : percent.format(share);
       const bar = document.createElement('progress'); bar.max = 1; bar.value = share; bar.setAttribute('aria-hidden','true');
       row.append(name,count,ratio,bar);
-      return row;
-    }));
+      rows.append(row);
+    }
     if (!items.length) {
       const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'Henüz kayıt yok.';
-      target.append(empty);
+      rows.append(empty);
     }
-    $('stats-collection-pages').hidden = collectionItems.length <= collectionPageSize;
-    $('stats-collection-prev').disabled = start === 0;
-    $('stats-collection-next').disabled = start + collectionPageSize >= collectionItems.length;
-    $('stats-collection-range').textContent = fmt.format(start+1) + '–' + fmt.format(start+items.length) + ' / ' + fmt.format(collectionItems.length);
+    target.replaceChildren(rows);
+    $('stats-collection-summary').textContent = fmt.format(items.length) + ' grup · ' + fmt.format(library.owned.length) + ' kitap' + (kind === 'tags' ? ' · Bir kitap birden fazla etikette olabilir.' : '');
   }
-  function ownedRank() {
-    const kind = $('stats-collection-kind').value;
-    collectionItems = collectionDistribution(library.owned, kind);
-    collectionPage = 0;
-    $('stats-collection-summary').textContent = fmt.format(collectionItems.length) + ' grup · ' + fmt.format(library.owned.length) + ' kitap' + (kind === 'tags' ? ' · Bir kitap birden fazla etikette olabilir.' : '');
-    renderCollectionPage();
-  }
-  $('stats-collection-prev').onclick = () => { if(collectionPage > 0) { collectionPage--; renderCollectionPage(); } };
-  $('stats-collection-next').onclick = () => { if((collectionPage+1)*collectionPageSize < collectionItems.length) { collectionPage++; renderCollectionPage(); } };
   $('stats-period').onchange=renderChart;
   $('stats-metric').onchange=renderChart;
   $('stats-reading-kind').onchange=readingRank;

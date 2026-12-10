@@ -90,7 +90,4 @@
 .collection-distribution-row progress::-webkit-progress-bar { background: var(--line); }
 .collection-distribution-row progress::-webkit-progress-value { background: var(--accent); border-radius: 4px; }
 .collection-distribution-row progress::-moz-progress-bar { background: var(--accent); border-radius: 4px; }
-.collection-distribution-pages { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 10px; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
-.collection-distribution-pages button { width: 36px; min-height: 36px; padding: 0; font-size: 1.15rem; }
-.collection-distribution-pages button:disabled { cursor: default; opacity: .4; }
 @media (min-width: 680px) { .collection-distribution { grid-template-columns: repeat(2,minmax(0,1fr)); } }

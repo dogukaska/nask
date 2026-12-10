@@ -98,22 +98,17 @@ try {
   assert.equal(await page.locator('#stats-collection-panel').isVisible(), true);
   assert.equal(await page.locator('#stats-owned-count').textContent(), '0');
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
-  // Exercise paging, true percentage shares and filter reset with an isolated synthetic collection.
+  // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261213');
+    const { renderInsights } = await import('/insights.js?v=20261214');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
-  assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),8);
+  assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
   assert.match(await page.locator('#stats-collection-rank').textContent(), /11,1/);
-  await page.locator('#stats-collection-next').click();
-  assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),1);
-  assert.equal(await page.locator('#stats-collection-next').isDisabled(),true);
-  await page.locator('#stats-collection-prev').click();
-  assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),8);
+  assert.equal(await page.locator('#stats-collection-pages').count(),0);
   await page.locator('#stats-collection-kind').selectOption('author');
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),1);
   assert.match(await page.locator('#stats-collection-rank').textContent(), /100/);
-  assert.equal(await page.locator('#stats-collection-pages').isVisible(),false);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   await page.locator('[data-stats-panel="reading"]').click();
   assert.equal(await page.locator('#stats-reading-panel').isVisible(), true);

@@ -1,7 +1,7 @@
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261213';
+import { renderInsights, tagOptions } from './insights.js?v=20261214';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261213';
+import { setupInventory } from './inventory.js?v=20261214';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261211';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261211';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261211';

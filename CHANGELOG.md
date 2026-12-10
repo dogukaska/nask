@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.2.3
+
+- Koleksiyon dağılımında tüm gruplar tek sayfada; sayfalama kaldırıldı.
+
 ## 1.2.2
 
 - Koleksiyon dağılımında kitap sayısı ve gerçek yüzdeler, kompakt satırlar, geniş ekranda iki sütun ve tüm gruplara sayfalı erişim.
