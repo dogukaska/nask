@@ -33,7 +33,7 @@ Her push ve PR için GitHub Actions test çalıştırır. Yeni dağıtımda değ
 
 Mevcut dağıtım `supabase/nask-libraries.sql` tablosunu kullanabilir. Kullanıcı başına tek satırda 15 MB sınırı vardır. Alternatif `supabase/nask-partitioned.sql`, kayıtları ayrı satırlarda saklayan ve atomik revizyon kontrollü yazma sağlayan iki RPC tanımlar. Yeni istemci RPC yoksa mevcut tabloyu kullanır. Özel kapaklar da veriyle eşitlenir; eski 15 MB sınırına ulaşılırsa yerel kayıtlar kalır, bulut yazımı başarısız olabilir.
 
-**Üretim geçişi:** Önce staging üzerinde iki hesap, eski kayıtlar, eşzamanlı yazma, silme, RLS ve eski istemci davranışı test edilmeli. Yeni istemci yayınlandıktan sonra eski açık istemciler kapatılmalı; ardından SQL uygulanmalı. İlk değişiklik eski kaydı bölümlenmiş tablolara kopyalar; eski tablo silinmez. Eski istemciler bölümlenmiş verileri okuyamaz. Geri dönüş için yeni tablolardan güncel verinin yedeği alınmalı; eski tabloya doğrudan dönmek yeni işlem kaybına yol açabilir.
+**Üretim geçişi:** Önce staging üzerinde iki hesap, eski kayıtlar, eşzamanlı yazma, silme, RLS ve eski istemci davranışı test edilmeli. Yeni istemci yayınlandıktan sonra eski açık istemciler kapatılmalı; ardından SQL uygulanmalı. İlk değişiklik eski kaydı bölümlenmiş tablolara kopyalar; eski tablo silinmez. Eski istemciler bölümlenmiş verileri okuyamaz ve eski satırı değiştirmeleri RLS ile engellenir; güncel uygulamaya geçmeleri gerekir. Geri dönüş için yeni tablolardan güncel verinin yedeği alınmalı; eski tabloya doğrudan dönmek yeni işlem kaybına yol açabilir.
 
 ## Gizlilik
 

@@ -28,6 +28,23 @@ drop policy if exists nask_own_head on public.nask_library_heads;
 create policy nask_own_head on public.nask_library_heads for all to authenticated
 using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
+-- Once a user is partitioned, legacy clients must not silently overwrite stale snapshots.
+-- Their normal sync error path keeps local data intact until the application is updated.
+drop policy if exists nask_read_own_library on public.nask_libraries;
+create policy nask_read_own_library on public.nask_libraries for select to authenticated
+using (user_id = (select auth.uid()) and not exists (
+  select 1 from public.nask_library_heads h where h.user_id = nask_libraries.user_id));
+drop policy if exists nask_insert_own_library on public.nask_libraries;
+create policy nask_insert_own_library on public.nask_libraries for insert to authenticated
+with check (user_id = (select auth.uid()) and not exists (
+  select 1 from public.nask_library_heads h where h.user_id = nask_libraries.user_id));
+drop policy if exists nask_update_own_library on public.nask_libraries;
+create policy nask_update_own_library on public.nask_libraries for update to authenticated
+using (user_id = (select auth.uid()) and not exists (
+  select 1 from public.nask_library_heads h where h.user_id = nask_libraries.user_id))
+with check (user_id = (select auth.uid()) and not exists (
+  select 1 from public.nask_library_heads h where h.user_id = nask_libraries.user_id));
+
 create or replace function public.nask_read_library()
 returns jsonb language sql stable security invoker set search_path = '' as $$
   select coalesce(
