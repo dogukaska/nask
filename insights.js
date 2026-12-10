@@ -23,6 +23,21 @@ export function tagOptions(select, books) {
   select.replaceChildren(new Option('Tüm etiketler',''), ...distribution(books,'tags').filter(x=>x.label!=='Belirtilmemiş').map(x=>new Option(x.label,x.label.toLocaleLowerCase('tr'))));
   select.value = [...select.options].some(o=>o.value===current) ? current : '';
 }
+// Each share is the fraction of all owned books, not of the largest group.
+export function collectionDistribution(books, key) {
+  const normalized = books.map(book => {
+    const values = Array.isArray(book[key]) ? book[key] : [book[key]];
+    const unique = new Map();
+    for (const raw of values) {
+      const value = raw || 'Belirtilmemiş';
+      unique.set(value.toLocaleLowerCase('tr'), value);
+    }
+    return { [key]: unique.size ? [...unique.values()] : ['Belirtilmemiş'] };
+  });
+  return distribution(normalized, key).map(item => ({ ...item, share: item.value / books.length }));
+}
+const collectionPageSize = 8;
+const percent = new Intl.NumberFormat('tr', {style:'percent', maximumFractionDigits:1});
 const $ = id => document.getElementById(id);
 function chart(target, items) {
   const max = Math.max(1,...items.map(x=>x.value));
@@ -97,7 +112,40 @@ export function renderInsights(library) {
     timelineChart(target,items,$('stats-metric').value);
   }
   function readingRank() { chart($('stats-reading-rank'),distribution(stats.finished,$('stats-reading-kind').value).slice(0,10)); }
-  function ownedRank() { chart($('stats-collection-rank'),distribution(library.owned,$('stats-collection-kind').value).slice(0,10)); }
+  let collectionItems = [], collectionPage = 0;
+  function renderCollectionPage() {
+    const target = $('stats-collection-rank');
+    const start = collectionPage * collectionPageSize;
+    const items = collectionItems.slice(start, start + collectionPageSize);
+    target.replaceChildren(...items.map(({label,value,share}) => {
+      const row = document.createElement('div'); row.className = 'collection-distribution-row';
+      row.setAttribute('role','listitem');
+      const name = document.createElement('span'); name.className = 'collection-distribution-name'; name.textContent = label;
+      const count = document.createElement('strong'); count.textContent = fmt.format(value);
+      const ratio = document.createElement('span'); ratio.className = 'collection-distribution-share';
+      ratio.textContent = share > 0 && share < .001 ? '<%0,1' : percent.format(share);
+      const bar = document.createElement('progress'); bar.max = 1; bar.value = share; bar.setAttribute('aria-hidden','true');
+      row.append(name,count,ratio,bar);
+      return row;
+    }));
+    if (!items.length) {
+      const empty = document.createElement('p'); empty.className = 'muted'; empty.textContent = 'Henüz kayıt yok.';
+      target.append(empty);
+    }
+    $('stats-collection-pages').hidden = collectionItems.length <= collectionPageSize;
+    $('stats-collection-prev').disabled = start === 0;
+    $('stats-collection-next').disabled = start + collectionPageSize >= collectionItems.length;
+    $('stats-collection-range').textContent = fmt.format(start+1) + '–' + fmt.format(start+items.length) + ' / ' + fmt.format(collectionItems.length);
+  }
+  function ownedRank() {
+    const kind = $('stats-collection-kind').value;
+    collectionItems = collectionDistribution(library.owned, kind);
+    collectionPage = 0;
+    $('stats-collection-summary').textContent = fmt.format(collectionItems.length) + ' grup · ' + fmt.format(library.owned.length) + ' kitap' + (kind === 'tags' ? ' · Bir kitap birden fazla etikette olabilir.' : '');
+    renderCollectionPage();
+  }
+  $('stats-collection-prev').onclick = () => { if(collectionPage > 0) { collectionPage--; renderCollectionPage(); } };
+  $('stats-collection-next').onclick = () => { if((collectionPage+1)*collectionPageSize < collectionItems.length) { collectionPage++; renderCollectionPage(); } };
   $('stats-period').onchange=renderChart;
   $('stats-metric').onchange=renderChart;
   $('stats-reading-kind').onchange=readingRank;

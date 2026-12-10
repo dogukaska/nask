@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {blankLibrary, saveBook, readLibrary, startReadingSession, finishDates, lastPage, totalReadPages, yearStats} from './model.js';
-import {readingTimeline, distribution} from './insights.js';
+import {readingTimeline, distribution, collectionDistribution} from './insights.js';
 import {parseQuotes, formatQuotes} from './book-details.js';
 import {ownedBook} from './inventory-model.js';
 test('book details and classification survive backup validation',()=>{
@@ -35,4 +35,14 @@ test('paused sessions and rank distributions remain separate',()=>{
   assert.equal(totalReadPages(lib.books[0]),25);
   assert.deepEqual(finishDates(lib.books[0]),[]);
   assert.deepEqual(distribution([{genre:'Roman'},{genre:'roman'},{}],'genre').map(x=>x.value),[2,1]);
+});
+
+test('collection shares use all books and count each tag only once per book',()=>{
+  const books=[{tags:['Tarih','tarih','Roman']},{tags:[]},{tags:['Roman']},{}];
+  const result=collectionDistribution(books,'tags');
+  assert.deepEqual(result.map(x=>[x.label,x.value,x.share]),[
+    ['Belirtilmemiş',2,.5],['Roman',2,.5],['tarih',1,.25]
+  ]);
+  assert.deepEqual(collectionDistribution([], 'shelf'),[]);
+  assert.deepEqual(collectionDistribution([{shelf:'A'},{shelf:'B'},{shelf:'A'}],'shelf').map(x=>x.share),[2/3,1/3]);
 });

@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=9">
+  <link rel="stylesheet" href="./inventory.css?v=10">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -178,13 +178,18 @@
         <p id="stats-owned-summary" class="stats-note muted"></p>
         <section class="stats-card">
           <div class="stats-heading"><h3>Koleksiyon dağılımı</h3><label class="stats-select"><span class="sr-only">Koleksiyon dağılımı ölçütü</span><select id="stats-collection-kind"><option value="shelf">Raf</option><option value="author">Yazar</option><option value="publisher">Yayınevi</option><option value="genre">Tür</option><option value="language">Dil</option><option value="tags">Etiket</option></select></label></div>
-          <div id="stats-collection-rank"></div>
-          <p class="stats-note muted">Tüm koleksiyon · ilk 10</p>
+          <p id="stats-collection-summary" class="collection-distribution-summary muted" aria-live="polite"></p>
+          <div id="stats-collection-rank" class="collection-distribution" role="list" aria-label="Koleksiyon dağılımı"></div>
+          <nav id="stats-collection-pages" class="collection-distribution-pages" aria-label="Dağılım sayfaları" hidden>
+            <button type="button" class="quiet" id="stats-collection-prev" aria-label="Önceki gruplar">‹</button>
+            <span id="stats-collection-range" aria-live="polite"></span>
+            <button type="button" class="quiet" id="stats-collection-next" aria-label="Sonraki gruplar">›</button>
+          </nav>
         </section>
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.2.1</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.2.2</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -323,6 +328,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261212"></script>
+  <script type="module" src="./app.js?v=20261213"></script>
 </body>
 </html>

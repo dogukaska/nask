@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.2.2
+
+- Koleksiyon dağılımında kitap sayısı ve gerçek yüzdeler, kompakt satırlar, geniş ekranda iki sütun ve tüm gruplara sayfalı erişim.
+
 ## 1.2.1
 
 - İstatistik ekranı iki bölüme ayrıldı; özet kartları, seçilebilir tek grafik ve filtrelenebilir dağılımlar eklendi.
