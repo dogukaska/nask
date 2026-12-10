@@ -1,5 +1,5 @@
 import { classificationText } from './book-details.js?v=20261211';
-import { tagOptions } from './insights.js?v=20261211';
+import { tagOptions } from './insights.js?v=20261212';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261211';
 import { searchBookCatalogs } from './catalog.js?v=20261211';
 import { bindOwnedCsv } from './owned-csv.js?v=20261211';
