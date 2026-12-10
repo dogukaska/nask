@@ -15,6 +15,26 @@ export function canonicalIsbn(value) {
 }
 
 const catalogCoverPaths = new Map([
+  ['https://kitapkurdu.net.tr', /^\/kapak\/\d{4}\/\d{2}\/[\w-]+\.jpe?g$/i],
+  ['https://www.lisyayinevi.com', /^\/u\/lisyayinevi\/img\/(?:[a-z0-9]\/){3}[\w-]+\.(?:jpe?g|webp)$/i],
+  ['https://cdn1.dokuzsoft.com', /^\/u\/(?:sehadetkitap|illakitap)\/img\/(?:[a-z0-9]\/){3}[\w-]+\.(?:jpe?g|png|webp)$/i],
+  ['https://guneskitabevleri.com', /^\/covers\/crm-[a-f0-9]{64}\.jpg$/i],
+  ['https://heyamola.net', /^\/\d+-large_default\/[\w-]+\.jpg$/i],
+  ['https://r2.1k-cdn.com', /^\/sig\/size:\d{2,4}\/plain\/https%3A%2F%2F1k-cdn\.com%2Fresimler%2Fkitaplar%2F[\w-]+\.jpg@webp$/i],
+  ['https://wardoz.com', /^\/uploads\/products\/\d+\.webp$/i],
+  ['https://www.wardoz.com', /^\/uploads\/products\/\d+\.webp$/i],
+  ['https://api.nobelkitap.com', /^\/uploads\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}-large\.webp$/i],
+  ['https://akademimkitapligi.com', /^\/wp-content\/uploads\/\d{4}\/\d{2}\/[\w-]+\.jpe?g$/i],
+  ['https://pictures.abebooks.com', /^\/isbn\/\d{13}-[a-z]{2}\._SL\d{2,4}_\.jpg$/i],
+  ['https://www.kitapaloku.com', /^\/Gorsel\/Urun\/\d+px\/\d+\/[\d-]+\.jpg$/i],
+  ['https://cdn.shopier.app', /^\/pictures_large\/160INCIKILOMETRE_[a-f0-9]+\.jpg$/i],
+  ['https://d38vousazc6cao.cloudfront.net', /^\/Images\/Shop\/\d+\/Product\/\d+\/\d+\/[a-f0-9]+\.jpg$/i],
+  ['https://dipnotkitap.com', /^\/Images\/UserFiles\/Images\/Spot\/[\w-]+\.(?:jpe?g|webp)$/i],
+  ['https://cinairoman.com', /^\/kapaklar\/kapak\d+\.(?:gif|jpe?g)$/i],
+  ['https://www.ravzakitap.com', /^\/[\w-]+-\d+-\d+-\d+-O\.jpg$/i],
+  ['https://www.varlik.com.tr', /^\/images\/kitapResim\/resimB\/[a-z]\/\d+\.jpg$/i],
+  ['https://www.vbky.com.tr', /^\/media\/t1\/(?:\d{3}\/){4}[\w-]+\.webp$/i],
+  ['https://pirtuk.piransoft.com', /^\/Content\/BookImage\/[\w%-]+\.jpg$/i],
   ['https://cdn.kitapsec.com', /^\/image\/urun\/img\/\d+\/B-\d+\.(?:jpe?g|png|webp)$/i],
   ['https://cdn.kobo.com', /^\/book-images\/Images\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/\d{1,4}\/\d{1,4}\/False\/image\.jpg$/i],
   ['https://s3.cloud.ngn.com.tr', /^\/kitantik\/images\/\d{4}-\d{2}-\d{2}\/[a-z0-9]+(?:-thumb)?\.(?:jpe?g|png|webp)$/i],
@@ -59,7 +79,10 @@ export function safeCover(value) {
   try {
     const url = new URL(value);
     if (url.username || url.password) return '';
-    if (catalogCoverPaths.get(url.origin)?.test(url.pathname)) return url.href;
+    if (catalogCoverPaths.get(url.origin)?.test(url.pathname)) {
+      if (url.hostname === 'r2.1k-cdn.com' && url.search) return '';
+      return url.href;
+    }
     if (url.origin === 'https://i.idefix.com' && url.pathname.startsWith('/cache/')) return url.href;
     if (url.protocol === 'https:' && !url.port && /^image0[1-9]\.idefix\.com$/.test(url.hostname)
         && /^\/resize\/\d{1,4}\/\d{1,4}\/(?:cache|product)\//.test(url.pathname)) return url.href;

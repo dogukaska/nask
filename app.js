@@ -1,12 +1,12 @@
-import { setupInventory } from './inventory.js?v=14';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=12';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=11';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=13';
+import { setupInventory } from './inventory.js?v=15';
+import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=13';
+import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=12';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=14';
 import { setupUserMenu } from './user-menu.js';
 import { setupAccount } from './account.js?v=2';
-import { createSync } from './sync.js?v=11';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=12';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=10';
+import { createSync } from './sync.js?v=12';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=13';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=11';
 
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=2';
 import { bindShelf } from './shelf.js';
