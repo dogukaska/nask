@@ -157,9 +157,6 @@
 .duplicate-cover {width:33px;height:46px;object-fit:contain;flex:none;border-radius:3px;}
 
 /* Compact reading list / quotation workspace */
-.quote-tabs {display:flex;gap:.35rem;margin-bottom:1rem;border-bottom:1px solid var(--line,#8884)}
-.quote-tabs button {border:0;border-radius:0;background:transparent;padding:.55rem .85rem;border-bottom:2px solid transparent}
-.quote-tabs button[aria-pressed="true"] {border-bottom-color:currentColor;font-weight:650}
 .quote-count {margin:.65rem 0;font-size:.85rem}
 .quote-row {padding:.85rem 0;border-bottom:1px solid var(--line,#8884);overflow-wrap:anywhere}
 .quote-row p {margin:.25rem 0}
@@ -172,4 +169,17 @@
 .quote-option span {font-size:.8rem}
 .quote-selected {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.8rem;overflow-wrap:anywhere}
 .quote-selected p {margin:.15rem 0}
-.quote-page-field {max-width:13rem}
+#quote-editor {width:min(100% - 24px, 460px)}
+#quote-editor .dialog-heading {margin-bottom:10px}
+#quote-form {gap:8px}
+#quote-text {display:block;width:100%;min-height:82px;max-width:100%;resize:vertical;padding:9px 10px;font:inherit;font-size:1rem;line-height:1.45;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+#quote-text::placeholder {color:var(--muted);opacity:1}
+.quote-form-footer {display:flex;align-items:flex-end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quote-form-footer .actions {margin-top:0;margin-left:auto}
+.quote-page-field {flex:0 1 9rem;min-width:0}
+#quote-owned-hint {font-size:.8rem}
+.quote-selected {margin-bottom:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.quote-selected .quiet {font-size:.8rem;padding:5px 8px;flex:none}
+.quote-book-options {margin:.3rem 0 0}
+.quote-book-options > p {padding:6px 0;font-size:.85rem}
+@media (max-width:350px) {.quote-page-field {flex-basis:100%}}

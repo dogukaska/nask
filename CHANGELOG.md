@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.6.4
+
+- Okuma listesinde istatistiklerle aynı sekme tasarımı, arama yapmadan kitap önerisi göstermeyen kompakt alıntı formu.
+
 ## 1.6.3
 
 - Okuma listesinde kompakt alıntı sekmesi; kitap seçerek hızlı ekleme, arama, düzenleme, kopyalama ve silme.

@@ -1,5 +1,5 @@
 import {matchesSearch} from './library-tools.js?v=20261217';
-import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261218';
+import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
@@ -322,10 +322,13 @@ function renderQuotes() {
 }
 function renderQuoteOptions() {
   const target=$('quote-book-options');target.replaceChildren();
-  const options=quoteBookOptions(library,$('quote-book-query').value);
+  const query=$('quote-book-query').value.trim();
+  target.hidden=!query;
+  if(!query)return;
+  const options=quoteBookOptions(library,query);
   if(!options.length)target.append(make('p','Kitap bulunamadı.','muted'));
   for(const option of options){
-    const b=option.book,button=action('',()=>selectQuoteBook(option),'quote-option');
+    const b=option.book,button=action('',()=>{selectQuoteBook(option);$('quote-text').focus();},'quote-option');
     button.append(make('strong',b.title),make('span',[b.author,b.publisher,option.source==='reading'?states[b.status]:'Kütüphanem'].filter(Boolean).join(' · '),'muted'));target.append(button);
   }
 }
@@ -334,7 +337,7 @@ function selectQuoteBook(option) {
   $('quote-book-picker').hidden=!!option;$('quote-selected').hidden=!option;
   $('quote-owned-hint').hidden=option?.source!=='owned';
   $('quote-book-change').hidden=!!quoteReference;
-  if(option){$('quote-selected-title').textContent=option.book.title;$('quote-selected-meta').textContent=[option.book.author,option.book.publisher].filter(Boolean).join(' · ');}
+  if(option){$('quote-book-options').replaceChildren();$('quote-selected-title').textContent=option.book.title;$('quote-selected-meta').textContent=[option.book.author,option.book.publisher].filter(Boolean).join(' · ');}
   else renderQuoteOptions();
 }
 function openQuoteEditor(option=null,ref=null) {
@@ -343,7 +346,7 @@ function openQuoteEditor(option=null,ref=null) {
   $('quote-error').hidden=true;selectQuoteBook(option);$('quote-editor').showModal();
   $(option?'quote-text':'quote-book-query').focus();
 }
-$('quote-book-change').onclick=()=>{selectQuoteBook(null);$('quote-book-query').focus();};
+$('quote-book-change').onclick=()=>{$('quote-book-query').value='';selectQuoteBook(null);$('quote-book-query').focus();};
 $('quote-book-query').addEventListener('input',renderQuoteOptions);
 $('quotes-query').addEventListener('input',renderQuotes);
 $('quote-form').addEventListener('submit',async event=>{

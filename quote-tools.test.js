@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {blankLibrary,readLibrary} from './model.js?v=20261217';
-import {quoteEntries,quoteBookOptions,quoteSelectionForOwned,writeQuote,removeQuote} from './quote-tools.js?v=20261218';
+import {quoteEntries,quoteBookOptions,quoteSelectionForOwned,writeQuote,removeQuote} from './quote-tools.js?v=20261219';
 const fixture=()=>readLibrary({...blankLibrary(),books:[
   {id:'a',title:'Deneme',author:'Yazar',status:'planned',log:[]},
   {id:'b',title:'İstanbul',author:'Yılmaz',status:'reading',pages:300,log:[{date:'2025-01-01',pages:12}],quotes:[{text:'Merhaba',page:12},{text:'Merhaba',page:12}]}
 ],owned:[{id:'c',title:'Başka Kitap',author:'Ayşe',pages:200}]});
 test('reading books first, owned books searchable, quotes searchable by source and text',()=>{
-  const f=fixture();assert.equal(quoteBookOptions(f)[0].book.id,'b');
+  const f=fixture();assert.deepEqual(quoteBookOptions(f),[]);assert.deepEqual(quoteBookOptions(f,'   '),[]);assert.equal(quoteBookOptions(f,'a')[0].book.id,'b');
   assert.equal(quoteBookOptions(f,'başka')[0].source,'owned');
   assert.equal(quoteEntries(f,'istanbul').length,2);
   assert.equal(quoteEntries(f,'merhaba').length,2);

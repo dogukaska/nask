@@ -16,6 +16,7 @@ export function quoteSelectionForOwned(library,book) {
   return matches.length===1?{source:'reading',book:matches[0]}:{source:'owned',book};
 }
 export function quoteBookOptions(library,query='',limit=12) {
+  if(!query.trim())return [];
   const reading=[...library.books].sort((a,b)=>Number(b.status==='reading')-Number(a.status==='reading'));
   const isbns=new Set(reading.map(b=>b.isbn).filter(Boolean));
   const editions=new Set(reading.filter(b=>!b.isbn).map(editionKey).filter(Boolean));

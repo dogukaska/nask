@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=15">
+  <link rel="stylesheet" href="./inventory.css?v=16">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -105,9 +105,9 @@
     </div>
 
     <section class="library" id="books-view" aria-labelledby="main-title" hidden>
-      <div class="quote-tabs" role="group" aria-label="Okuma listesi görünümü">
-        <button class="quiet" id="reading-books-tab" type="button" aria-pressed="true" aria-controls="reading-books-panel">Kitaplar</button>
-        <button class="quiet" id="reading-quotes-tab" type="button" aria-pressed="false" aria-controls="reading-quotes-panel">Alıntılar</button>
+      <div class="stats-switch" role="group" aria-label="Okuma listesi görünümü">
+        <button id="reading-books-tab" type="button" aria-pressed="true" aria-controls="reading-books-panel">Kitaplar</button>
+        <button id="reading-quotes-tab" type="button" aria-pressed="false" aria-controls="reading-quotes-panel">Alıntılar</button>
       </div>
       <div id="reading-books-panel">
       <div class="library-heading">
@@ -194,7 +194,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.3</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.4</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -313,13 +313,15 @@
   <dialog id="quote-editor" aria-labelledby="quotes-title">
     <div class="dialog-heading"><h2 id="quotes-title">Alıntı ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="quote-form">
-      <div id="quote-book-picker"><label class="field">Kitap<input id="quote-book-query" type="search" placeholder="Kitap, yazar veya ISBN ara" autocomplete="off" maxlength="160"></label><div id="quote-book-options" class="quote-book-options"></div></div>
+      <div id="quote-book-picker"><label class="field">Kitap<input id="quote-book-query" type="search" placeholder="Kitap, yazar veya ISBN ara" autocomplete="off" maxlength="160"></label><div id="quote-book-options" class="quote-book-options" hidden></div></div>
       <div id="quote-selected" class="quote-selected" hidden><div><strong id="quote-selected-title"></strong><p class="muted" id="quote-selected-meta"></p></div><button class="quiet" id="quote-book-change" type="button">Değiştir</button></div>
       <p class="muted" id="quote-owned-hint" hidden>Kitap, alıntıyla birlikte Okuyacağım listesine eklenir. Kütüphanedeki kayıt değişmez.</p>
-      <label class="field">Alıntı<textarea id="quote-text" rows="5" maxlength="5000" required placeholder="Alıntıyı yaz veya yapıştır"></textarea></label>
-      <label class="field quote-page-field">Sayfa (isteğe bağlı)<input id="quote-page" type="number" min="1" max="100000" inputmode="numeric"></label>
-      <p id="quote-error" class="muted" role="alert" hidden></p>
-      <div class="actions"><button class="quiet" type="button" data-close>Vazgeç</button><button class="primary" id="quote-save" type="submit">Kaydet</button></div>
+      <label class="field">Alıntı<textarea id="quote-text" rows="3" maxlength="5000" required placeholder="Alıntıyı yaz veya yapıştır"></textarea></label>
+      <p id="quote-error" class="error" role="alert" hidden></p>
+      <div class="quote-form-footer">
+        <label class="field quote-page-field">Sayfa <input id="quote-page" type="number" min="1" max="100000" inputmode="numeric" placeholder="İsteğe bağlı"></label>
+        <div class="actions"><button class="quiet" type="button" data-close>Vazgeç</button><button class="primary" id="quote-save" type="submit">Kaydet</button></div>
+      </div>
     </form>
   </dialog>
   <dialog id="shelf-editor" aria-labelledby="new-shelf-title">
@@ -372,6 +374,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261218"></script>
+  <script type="module" src="./app.js?v=20261219"></script>
 </body>
 </html>
