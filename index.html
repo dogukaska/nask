@@ -11,9 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261210">
+  <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=7">
+  <link rel="stylesheet" href="./inventory.css?v=8">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -115,7 +115,7 @@
           <div class="filter-options" role="group" aria-label="Okuma durumu" id="filter-options"></div>
         </details>
       </div>
-      <ul id="books"></ul>
+      <label class="field">Etiket<select id="reading-tag"></select></label><ul id="books"></ul>
       <p id="empty-books" class="muted"></p>
     </section>
     <section class="library" id="owned-view" aria-labelledby="main-title" hidden>
@@ -135,12 +135,13 @@
         <span class="sr-only">Kitap veya yazar ara</span>
         <input id="owned-search" type="search" placeholder="Kitap veya yazar adı" autocomplete="off">
       </label>
-      <p class="muted" id="owned-count" role="status"></p>
+      <label class="field">Etiket<select id="owned-tag"></select></label><p class="muted" id="owned-count" role="status"></p>
       <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları" hidden></nav>
       <ul id="owned-books"></ul>
       <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları, liste sonu" hidden></nav>
       <div id="owned-csv"></div>
     </section>
+<section id="stats-view" hidden><label class="field">Okuma yılı<select id="stats-year"></select></label><h2>Okuma istatistikleri</h2><p class="muted" id="stats-reading-summary"></p><p class="muted">Yeniden okumalar bitirme sayısına dahildir; sayfalar kayıt tarihlerine göre hesaplanır.</p><section class="insight-card"><h3>Aylık bitirme sayısı</h3><div id="monthly-books"></div></section><section class="insight-card"><h3>Aylık okunan sayfa</h3><div id="monthly-pages"></div></section><section class="insight-card"><h3>Yıllık bitirme sayısı</h3><div id="yearly-books"></div></section><section class="insight-card"><h3>Yıllık okunan sayfa</h3><div id="yearly-pages"></div></section><h2>Seçilen yılda bitirilen kitapların dağılımı</h2><section class="insight-card"><h3>Yazar (ilk 10)</h3><div id="stats-reading-author"></div></section><section class="insight-card"><h3>Yayınevi (ilk 10)</h3><div id="stats-reading-publisher"></div></section><section class="insight-card"><h3>Tür (ilk 10)</h3><div id="stats-reading-genre"></div></section><section class="insight-card"><h3>Dil (ilk 10)</h3><div id="stats-reading-language"></div></section><section class="insight-card"><h3>Etiket (ilk 10)</h3><div id="stats-reading-tags"></div></section><h2>Kütüphane istatistikleri</h2><p class="muted" id="stats-owned-summary"></p><section class="insight-card"><h3>Yazar (ilk 10)</h3><div id="stats-collection-author"></div></section><section class="insight-card"><h3>Yayınevi (ilk 10)</h3><div id="stats-collection-publisher"></div></section><section class="insight-card"><h3>Tür (ilk 10)</h3><div id="stats-collection-genre"></div></section><section class="insight-card"><h3>Dil (ilk 10)</h3><div id="stats-collection-language"></div></section><section class="insight-card"><h3>Etiket (ilk 10)</h3><div id="stats-collection-tags"></div></section><section class="insight-card"><h3>Raf (ilk 10)</h3><div id="stats-collection-shelf"></div></section></section>
   </main>
   <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
@@ -153,6 +154,7 @@
     <button type="button" aria-controls="owned-view" aria-pressed="false">
       <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h4v16H3zM9 4h4v16H9zM15 6l4-1 3 14-4 1z"/></svg>Kütüphanem
     </button>
+    <button type="button" aria-controls="stats-view" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6"/></svg>İstatistikler</button>
   </nav>
   <dialog id="finder" aria-labelledby="finder-title">
     <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
@@ -199,7 +201,12 @@
       <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
       <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
       <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
-      <p class="muted" id="book-hint"></p>
+      <p class="muted" id="book-hint"></p><details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="book-genre" maxlength="100"></label><label class="field">Dil<input id="book-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır)<input id="book-tags" maxlength="2500"></label></details><details class="book-extra"><summary>Notlar, alıntılar ve değerlendirme</summary>
+<label class="field">Notlar<textarea id="book-notes" rows="4" maxlength="20000"></textarea></label>
+<label class="field">Puan<select id="book-rating"><option value="">Puan yok</option><option value="1">1 / 5</option><option value="2">2 / 5</option><option value="3">3 / 5</option><option value="4">4 / 5</option><option value="5">5 / 5</option></select></label>
+<label class="field">Değerlendirme<textarea id="book-review" rows="3" maxlength="20000"></textarea></label>
+<label class="field">Alıntılar (her satıra bir alıntı; ör. 42 | Alıntı metni)<textarea id="book-quotes" rows="4"></textarea></label></details>
+<details class="book-extra" id="session-panel" hidden><summary>Okuma oturumları</summary><ul id="session-history"></ul><button type="button" class="quiet" id="new-session">Yeni okuma oturumu başlat</button></details>
       <div class="editor-cover-controls" data-cover-editor></div>
       <p class="error" id="book-error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button><button type="submit" class="primary">Kaydet</button></div>
@@ -221,7 +228,7 @@
       </div>
       <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
       <div class="editor-cover-controls" data-cover-editor></div>
-      <p id="owned-error" class="error" role="alert" hidden></p>
+      <details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="owned-genre" maxlength="100"></label><label class="field">Dil<input id="owned-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır)<input id="owned-tags" maxlength="2500"></label></details><p id="owned-error" class="error" role="alert" hidden></p>
       <div class="actions"><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
@@ -275,6 +282,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261210"></script>
+  <script type="module" src="./app.js?v=20261211"></script>
 </body>
 </html>

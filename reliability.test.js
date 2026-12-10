@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261210';
-import { ownedBook } from './inventory-model.js?v=20261210';
-import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261210';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261210';
+import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261211';
+import { ownedBook } from './inventory-model.js?v=20261211';
+import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261211';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261211';
 import { readFileSync } from 'node:fs';
 
 const cover = 'data:image/jpeg;base64,/9j/4AAQ';

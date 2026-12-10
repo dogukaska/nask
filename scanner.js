@@ -15,7 +15,7 @@ async function nativeReader() {
 }
 
 async function frameReader() {
-  const { decodeFrame } = await import('./vendor/ean13.js?v=20261210');
+  const { decodeFrame } = await import('./vendor/ean13.js?v=20261211');
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Kamera görüntüsü okunamadı. ISBN’yi elle girebilirsin.');

@@ -1,10 +1,12 @@
-import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261210';
-import { searchBookCatalogs } from './catalog.js?v=20261210';
-import { bindOwnedCsv } from './owned-csv.js?v=20261210';
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261210';
+import { classificationText } from './book-details.js?v=20261211';
+import { tagOptions } from './insights.js?v=20261211';
+import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261211';
+import { searchBookCatalogs } from './catalog.js?v=20261211';
+import { bindOwnedCsv } from './owned-csv.js?v=20261211';
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261211';
 
 const $ = id => document.getElementById(id);
-const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf'];
+const fields = ['title', 'author', 'publisher', 'isbn', 'pages', 'shelf', 'genre', 'language', 'tags'];
 const byName = (a, b) => a.localeCompare(b, 'tr');
 const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocaleLowerCase('tr');
 const pageSize = 50;
@@ -23,7 +25,8 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   const selectedShelf = () => filter.startsWith(':') ? filter.slice(1) : '';
 
   function render() {
-    const { shelves } = getLibrary();
+    const { shelves, owned } = getLibrary();
+    tagOptions($('owned-tag'), owned);
     const names = [...shelves].sort(byName);
     if (filter.startsWith(':') && !names.includes(selectedShelf())) { filter = '*'; page = 1; }
     const selector = $('owned-filter');
@@ -36,10 +39,10 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   }
   function rowFor(book) {
     let entry = rowCache.get(book.id);
-    if (!entry || ['title', 'author', 'shelf', 'cover', 'customCover'].some(key => entry.book[key] !== book[key])) {
+    if (!entry || ['title', 'author', 'shelf', 'cover', 'customCover', 'genre', 'language', 'tags'].some(key => entry.book[key] !== book[key])) {
       const added = { book };
       const scope = getScope();
-      added.node = listRow(book, [book.author, book.shelf].filter(Boolean).join(' · '),
+      added.node = listRow(book, [book.author, book.shelf, classificationText(book)].filter(Boolean).join(' · '),
         'Kitabı düzenle', () => edit(added.book), '#i-pencil', () => readDeviceCover(scope, book.id));
       entry = added;
     }
@@ -94,10 +97,11 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     const terms = query ? query.split(' ') : [];
     const shown = sortedBooks.filter(book => {
       if (filter !== '*' && book.shelf !== selectedShelf()) return false;
+      if ($('owned-tag').value && !(book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===$('owned-tag').value)) return false;
       if (!terms.length) return true;
       let text = searchTexts.get(book);
       if (text === undefined) {
-        text = searchKey([book.title, book.author, book.isbn, book.publisher].join(' '));
+        text = searchKey([book.title, book.author, book.isbn, book.publisher, classificationText(book)].join(' '));
         searchTexts.set(book, text);
       }
       return terms.every(term => text.includes(term));
@@ -162,6 +166,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     showFirstPage();
     searchToggle.focus({ preventScroll: true });
   });
+  $('owned-tag').addEventListener('change', showFirstPage);
   $('owned-filter').addEventListener('change', event => { filter = event.target.value; showFirstPage(); });
   $('new-shelf').addEventListener('click', () => {
     $('shelf-name').value = '';
@@ -248,7 +253,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     if ($('finder').open) $('finder').close();
     editing = book;
     coverEditor.open(book);
-    for (const key of fields) $('owned-' + key).value = book[key] ?? (key === 'shelf' ? selectedShelf() : '');
+    for (const key of fields) $('owned-' + key).value = key === 'tags' ? (book.tags ?? []).join(', ') : book[key] ?? (key === 'shelf' ? selectedShelf() : '');
     $('owned-editor-title').textContent = book.id ? 'Kitabı düzenle' : 'Kütüphaneme ekle';
     $('owned-delete').hidden = !book.id;
     $('owned-error').hidden = true;
@@ -347,7 +352,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('scan-video').hidden = false;
     $('scan-status').textContent = 'Kitabın arkasındaki ISBN barkodunu kameraya göster.';
     try {
-      const { startIsbnScanner } = await import('./scanner.js?v=20261210');
+      const { startIsbnScanner } = await import('./scanner.js?v=20261211');
       if (!signal.aborted) await startIsbnScanner($('scan-video'), isbn => lookupScan(isbn, signal), signal);
     } catch (error) {
       if (signal.aborted) return;
@@ -359,6 +364,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   function reset() {
     stopScan();
     filter = '*';
+    $('owned-tag').value='';
     page = 1;
     indexedBooks = undefined;
     sortedBooks = [];

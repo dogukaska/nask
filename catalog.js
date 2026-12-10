@@ -1,4 +1,4 @@
-import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261210';
+import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261211';
 
 const base = 'https://openlibrary.org';
 const covers = 'https://covers.openlibrary.org';
