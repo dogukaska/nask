@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.6.1
+
+- Kütüphanede arama ve raf seçimi kompakt araç çubuğunda; gelişmiş seçenekler filtre panelinde, yönetim işlemleri tek menüde.
+
 ## 1.6.0
 
 - Seçilen yıl için kişisel okuma özeti ve metin olarak indirme.

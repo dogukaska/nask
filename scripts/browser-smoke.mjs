@@ -121,8 +121,13 @@ try {
   assert.match(await page.locator('#quote-results').textContent(), /Test alıntısı/);
   await page.locator('#quotes-dialog [data-close]').click();
   await page.locator('button[aria-controls="owned-view"]').click();
+  assert.equal(await page.locator('#owned-layout').isVisible(),false);
+  await page.locator('#owned-filters-open').click();
   await page.locator('#owned-layout').selectOption('grid');
+  await page.locator('#owned-filters-dialog button.primary').click();
+  assert.equal(await page.locator('#owned-filter-count').textContent(),'1');
   assert.equal(await page.locator('#owned-books').getAttribute('data-layout'),'grid');
+  await page.locator('#owned-actions-open').click();
   await page.locator('#owned-duplicates').click();
   assert.match(await page.locator('#duplicate-results').textContent(), /bulunamadı/);
   await page.locator('#duplicates-dialog [data-close]').click();

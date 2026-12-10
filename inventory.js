@@ -141,6 +141,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('owned-books').dataset.layout=$('owned-layout').value;
     $('owned-books').replaceChildren(...visible.map(rowFor));
     updateSelection();
+    const active = [];
+    for(const [id,defaultValue] of [['owned-smart',''],['owned-tag',''],['owned-sort','title'],['owned-layout','list']]) {
+      const control=$(id);
+      if(control.value!==defaultValue) active.push(control.selectedOptions[0]?.textContent || control.value);
+    }
+    const count=$('owned-filter-count');
+    count.hidden=!active.length;count.textContent=active.length;
+    const summary=$('owned-active-options');summary.hidden=!active.length;summary.textContent=active.join(' · ');
     renderPagers(last);
   }
   for (const pager of pagers) {
@@ -166,28 +174,25 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   const resetCsv = bindOwnedCsv($('owned-csv'), {
     getBooks: () => getLibrary().owned, importRows: saveRows, notify: notice,
   });
-  const searchToggle = $('owned-search-toggle');
-  const searchField = $('owned-search-field');
   const search = $('owned-search');
-  function showSearch(open) {
-    searchField.hidden = !open;
-    searchToggle.setAttribute('aria-expanded', String(open));
-    if (!open) search.value = '';
+  const filterDialog = $('owned-filters-dialog');
+  const actionsDialog = $('owned-actions-dialog');
+  $('owned-filters-open').onclick = () => filterDialog.showModal();
+  $('owned-actions-open').onclick = () => actionsDialog.showModal();
+  for(const id of ['new-shelf','manage-shelves','owned-select','owned-random','owned-duplicates']) {
+    $(id).addEventListener('click',()=>actionsDialog.close(),{capture:true});
   }
-  searchToggle.addEventListener('click', () => {
-    const open = searchField.hidden;
-    showSearch(open);
-    if (open) search.focus({ preventScroll: true });
+  $('owned-filters-reset').onclick = () => {
+    $('owned-smart').value=''; $('owned-tag').value=''; $('owned-sort').value='title';
+    filter='*'; $('owned-filter').value=filter;
     showFirstPage();
-  });
+  };
   search.addEventListener('input', showFirstPage);
   search.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    event.preventDefault();
-    showSearch(false);
-    showFirstPage();
-    searchToggle.focus({ preventScroll: true });
+    event.preventDefault(); search.value=''; showFirstPage();
   });
+  $('owned-select-cancel').onclick=()=>{selecting=false;selected.clear();renderBooks();};
   for(const id of ['owned-smart','owned-sort','owned-layout']) $(id).addEventListener('change',showFirstPage);
   $('owned-select').onclick=()=>{selecting=!selecting; selected.clear();renderBooks();};
   $('owned-select-page').onclick=()=>{for(const b of visible) selected.add(b.id);renderBooks();};
@@ -283,7 +288,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       const { target, shelves, owned } = changeShelf(library, sourceShelf.value,
         (merge ? mergedShelf : renamedShelf).value, merge);
       await commit({ ...library, shelves, owned });
-      showSearch(false);
+      search.value='';
       filter = ':' + target;
       page = 1;
       $('shelf-manage').close();
@@ -448,7 +453,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     rowCache.clear();
     $('owned-books').replaceChildren();
     for (const pager of pagers) { pager.replaceChildren(); pager.hidden = true; }
-    search.value='';showSearch(true);
+    search.value='';
     resetCsv();
   }
   function manual(query) {

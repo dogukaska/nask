@@ -1,6 +1,4 @@
 .page-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); width: min(294px, calc(100% - 24px)); }
-.inventory-tools { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 12px; }
-.inventory-tools .field { flex: 1 1 7rem; }
 #owned-count { scroll-margin-top: 12px; }
 .inventory-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-block: 8px 10px; }
 .inventory-pages button { min-width: 34px; min-height: 36px; padding: 0 5px; background: var(--surface);
@@ -8,8 +6,6 @@
 .inventory-pages button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .inventory-pages button:disabled { cursor: default; opacity: .4; }
 .inventory-pages span { padding-inline: 2px; color: var(--muted); }
-.inventory-actions { display: flex; align-items: center; gap: 8px; }
-#owned-search-toggle { width: 38px; height: 38px; }
 #owned-count, #owned-csv { margin-block: 16px; }
 #owned-books:empty { display: none; }
 .cover-preview-trigger { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 47px;
@@ -96,8 +92,6 @@
 .owned-filter-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin-block:8px;}
 .owned-filter-grid .field {min-width:0;}
 .owned-filter-grid select {width:100%;font-size:.82rem;}
-.collection-actions {margin-block:8px;}
-.collection-actions .quiet {font-size:.78rem;min-height:34px;padding:5px 9px;}
 #owned-selection {margin-block:8px;font-size:.82rem;}
 .owned-checkbox {width:18px;height:18px;min-height:0;flex:none;accent-color:var(--accent);}
 #owned-books[data-layout="dense"] .cover-preview-trigger {display:none;}
@@ -111,7 +105,6 @@
 #owned-books[data-layout="grid"] .book-copy {font-size:.82rem;}
 #owned-books[data-layout="grid"] .book-copy span {font-size:.72rem;}
 #owned-books[data-layout="grid"] .owned-checkbox {position:absolute;top:8px;left:8px;z-index:1;}
-#owned-search-field {margin-bottom:8px;}
 .detail-section {border-top:1px solid var(--line);margin-top:12px;padding-top:10px;overflow-wrap:anywhere;}
 .detail-section h3, #detail-body h3 {font-size:1rem;margin:4px 0;}
 .detail-section p {white-space:pre-wrap;}
@@ -130,3 +123,26 @@
 .year-report span {color:var(--muted);}
 .year-report strong {text-align:right;overflow-wrap:anywhere;min-width:0;}
 @media(min-width:700px){.owned-filter-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+
+/* Keep library controls in one lightweight toolbar; advanced options live in dialogs. */
+.owned-toolbar {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.owned-search {display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 260px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding-inline-start:10px;color:var(--muted);}
+.owned-search input {min-width:0;width:100%;background:transparent;border:0;padding-inline:2px 9px;}
+.owned-search:focus-within {outline:2px solid var(--accent);outline-offset:2px;}
+.owned-search input:focus-visible {outline:none;}
+.owned-search .icon {width:17px;height:17px;flex:none;}
+.owned-toolbar-options {display:flex;align-items:center;gap:6px;flex:1 1 260px;min-width:0;}
+.owned-shelf {flex:1;min-width:0;}
+.owned-shelf select {width:100%;font-size:.85rem;text-overflow:ellipsis;}
+.owned-filter-trigger {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-height:42px;padding:6px 9px;font-size:.82rem;}
+.owned-filter-trigger .icon {width:16px;height:16px;}
+#owned-filter-count {font-size:.7rem;background:var(--accent);color:var(--on-accent);border-radius:50%;min-width:17px;height:17px;display:grid;place-items:center;}
+#owned-actions-open {width:42px;height:42px;}
+.owned-active-options {margin-top:7px;font-size:.75rem;}
+.owned-filter-panel .field {display:grid;grid-template-columns:minmax(75px,.8fr) minmax(0,1.4fr);align-items:center;gap:10px;padding-block:9px;border-bottom:1px solid var(--line);}
+.owned-filter-panel select {min-width:0;background:transparent;border:0;font-size:.86rem;text-align:right;}
+.owned-filter-footer {justify-content:space-between;margin-top:16px;}
+.owned-actions-menu {display:grid;margin-top:6px;}
+.owned-actions-menu button {background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;min-height:44px;padding:10px 2px;font-size:.9rem;}
+.owned-actions-menu button:last-child {border-bottom:0;}
+.owned-actions-menu button:disabled {cursor:default;}
