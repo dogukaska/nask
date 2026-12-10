@@ -1,4 +1,4 @@
-import { finishDates, readingDates, runPages, readingRuns, yearStats } from './model.js?v=20261211';
+import { finishDates, readingDates, runPages, readingRuns, yearStats, today } from './model.js?v=20261211';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();
@@ -35,21 +35,82 @@ function chart(target, items) {
   }));
   if (!items.length) target.textContent='Henüz kayıt yok.';
 }
+function timelineChart(target, items, metric) {
+  const max = Math.max(1, ...items.map(item => item[metric]));
+  const unit = metric === 'completed' ? 'bitirme' : 'sayfa';
+  const detail = $('stats-chart-detail');
+  const describe = (item) => item.label + ' · ' + fmt.format(item[metric]) + ' ' + unit;
+  const total = items.reduce((sum, item) => sum + item[metric], 0);
+  const defaultDetail = total ? 'Toplam ' + fmt.format(total) + ' ' + unit + ' · ayrıntı için bir sütuna dokun.' : 'Bu dönemde henüz kayıt yok.';
+  detail.textContent = defaultDetail;
+  target.replaceChildren(...items.map(item => {
+    const control=document.createElement('button');
+    control.type='button';
+    control.className='stats-bar';
+    control.title=describe(item);
+    control.setAttribute('aria-label', describe(item));
+    const track=document.createElement('span');
+    track.className='stats-bar-track';
+    const fill=document.createElement('span');
+    fill.className='stats-bar-fill';
+    fill.style.setProperty('--bar-height', (item[metric]/max*100)+'%');
+    if (item[metric]===0) fill.hidden=true;
+    track.append(fill);
+    const label=document.createElement('span');
+    label.className='stats-bar-label';
+    label.textContent=item.label;
+    control.append(track,label);
+    const activate=()=>{
+      for(const other of target.children) other.removeAttribute('data-active');
+      control.setAttribute('data-active','');
+      detail.textContent=describe(item);
+    };
+    control.addEventListener('click',activate);
+    control.addEventListener('focus',activate);
+    return control;
+  }));
+}
 export function renderInsights(library) {
-  const current=new Date().getFullYear().toString();
+  const current=today().slice(0,4);
   const years=[...new Set([current,...library.books.flatMap(b=>[...finishDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
   const select=$('stats-year'), previous=select.value;
   select.replaceChildren(...years.map(y=>new Option(y,y)));
   select.value=years.includes(previous)?previous:current;
   const year=select.value;
-  const months=Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0'));
-  const monthly=readingTimeline(library,months), yearly=readingTimeline(library,years);
-  const monthLabel=i=>new Intl.DateTimeFormat('tr',{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2000,i,1)));
-  for(const [id,items,metric] of [['monthly-books',monthly,'completed'],['monthly-pages',monthly,'pages'],['yearly-books',yearly,'completed'],['yearly-pages',yearly,'pages']]) {
-    chart($(id),items.map((x,i)=>({label: id.startsWith('monthly')?monthLabel(i):x.label,value:x[metric]})));
-  }
   const stats=yearStats(library,year);
-  $('stats-reading-summary').textContent=fmt.format(stats.finished.length)+' farklı kitap · '+fmt.format(stats.pages)+' bilinen okunan sayfa'+(stats.missingPages?' · '+stats.missingPages+' kitabın sayfa bilgisi eksik':'');
-  $('stats-owned-summary').textContent=fmt.format(library.owned.length)+' kitap · '+fmt.format(library.owned.reduce((s,b)=>s+(b.pages||0),0))+' bilinen toplam sayfa · '+fmt.format(library.owned.filter(b=>!b.pages).length)+' sayfa bilgisi eksik';
-  for(const [prefix,books] of [['reading',stats.finished],['collection',library.owned]]) for(const key of ['author','publisher','genre','language','tags',...(prefix==='collection'?['shelf']:[])]) chart($('stats-'+prefix+'-'+key),distribution(books,key).slice(0,10));
+  $('stats-book-count').textContent=fmt.format(stats.finished.length);
+  $('stats-page-count').textContent=fmt.format(stats.pages);
+  $('stats-goal').textContent=stats.goal ? fmt.format(stats.finished.length)+'/'+fmt.format(stats.goal) : '—';
+  $('stats-reading-summary').textContent=stats.missingPages ? fmt.format(stats.missingPages)+' kitabın sayfa bilgisi eksik. ' : 'Grafikte yeniden okumalar da sayılır.';
+  $('stats-owned-count').textContent=fmt.format(library.owned.length);
+  $('stats-owned-pages').textContent=fmt.format(library.owned.reduce((s,b)=>s+(b.pages||0),0));
+  $('stats-owned-shelves').textContent=fmt.format(library.shelves.length);
+  const missing=library.owned.filter(b=>!b.pages).length;
+  $('stats-owned-summary').textContent=missing ? fmt.format(missing)+' kitabın sayfa bilgisi eksik.' : 'Bilinen toplam sayfa sayısı.';
+  function renderChart() {
+    const monthly=$('stats-period').value==='monthly';
+    const prefixes=monthly?Array.from({length:12},(_,i)=>year+'-'+String(i+1).padStart(2,'0')):[...years].reverse();
+    const monthLabel=i=>new Intl.DateTimeFormat('tr',{month:'short',timeZone:'UTC'}).format(new Date(Date.UTC(2000,i,1)));
+    const items=readingTimeline(library,prefixes).map((item,i)=>({...item,label:monthly?monthLabel(i):item.label}));
+    const target=$('stats-chart');
+    target.toggleAttribute('data-yearly',!monthly);
+    timelineChart(target,items,$('stats-metric').value);
+  }
+  function readingRank() { chart($('stats-reading-rank'),distribution(stats.finished,$('stats-reading-kind').value).slice(0,10)); }
+  function ownedRank() { chart($('stats-collection-rank'),distribution(library.owned,$('stats-collection-kind').value).slice(0,10)); }
+  $('stats-period').onchange=renderChart;
+  $('stats-metric').onchange=renderChart;
+  $('stats-reading-kind').onchange=readingRank;
+  $('stats-collection-kind').onchange=ownedRank;
+  const switches=document.querySelectorAll('[data-stats-panel]');
+  for(const button of switches) button.onclick=()=>{
+    for(const other of switches) {
+      const active=other===button;
+      other.setAttribute('aria-pressed',String(active));
+      $('stats-'+other.dataset.statsPanel+'-panel').hidden=!active;
+    }
+  };
+  renderChart();
+  readingRank();
+  ownedRank();
 }

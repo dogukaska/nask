@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.2.1
+
+- İstatistik ekranı iki bölüme ayrıldı; özet kartları, seçilebilir tek grafik ve filtrelenebilir dağılımlar eklendi.
+
 ## 1.2.0
 
 - Tür, dil, etiket, not, sayfa numaralı alıntı, puan ve değerlendirme.

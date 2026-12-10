@@ -84,8 +84,22 @@ try {
   assert.deepEqual(detailed.tags,['tarih','klasik']);
   assert.equal(detailed.quotes[0].page,12);
   await page.locator('button[aria-controls="stats-view"]').click();
-  assert.match(await page.locator('#stats-reading-summary').textContent(), /2 farklı kitap/);
-  assert.match(await page.locator('#stats-reading-genre').textContent(), /Roman/);
+  assert.equal(await page.locator('#stats-book-count').textContent(), '2');
+  assert.equal(await page.locator('#stats-chart button').count(), 12);
+  await page.locator('#stats-metric').selectOption('pages');
+  await page.locator('#stats-chart button').first().click();
+  assert.match(await page.locator('#stats-chart-detail').textContent(), /sayfa/);
+  await page.locator('#stats-period').selectOption('yearly');
+  assert.equal(await page.locator('#stats-chart button').count(), 1);
+  await page.locator('#stats-reading-kind').selectOption('genre');
+  assert.match(await page.locator('#stats-reading-rank').textContent(), /Roman/);
+  await page.locator('[data-stats-panel="collection"]').click();
+  assert.equal(await page.locator('#stats-reading-panel').isVisible(), false);
+  assert.equal(await page.locator('#stats-collection-panel').isVisible(), true);
+  assert.equal(await page.locator('#stats-owned-count').textContent(), '0');
+  await page.locator('[data-stats-panel="reading"]').click();
+  assert.equal(await page.locator('#stats-reading-panel').isVisible(), true);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {
