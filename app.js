@@ -4,14 +4,14 @@ import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, remo
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261221';
+import { setupInventory } from './inventory.js?v=20261223';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261217';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { setupUserMenu } from './user-menu.js?v=20261211';
 import { setupAccount } from './account.js?v=20261211';
 import { createSync } from './sync.js?v=20261217';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261217';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261223';
 import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';
 
 import { bindDeviceCoverEditor, readDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
@@ -1067,9 +1067,9 @@ async function refreshSync() {
   sync.refresh();
 }
 for (const id of editDialogs) $(id).addEventListener('close', refreshSync);
-for (const editor of document.querySelectorAll('.book-editor')) {
-  editor.addEventListener('close', () => {
-    editor.querySelector('.book-editor-body').scrollTop = 0;
+for (const dialog of document.querySelectorAll('.compact-dialog')) {
+  dialog.addEventListener('close', () => {
+    dialog.querySelector('.dialog-body').scrollTop = 0;
   });
 }
 window.addEventListener('storage', event => {

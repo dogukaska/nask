@@ -1,6 +1,6 @@
 import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261217';
 import { readLibrary, today, validDate, withPageCount } from './model.js?v=20261217';
-import { readCsvRecords } from './owned-csv.js?v=20261217';
+import { readCsvRecords } from './owned-csv.js?v=20261223';
 
 const idColumn = '1000Kitap v1 Book Id';
 const rereadCollection = 'iki defa okuduklarım';

@@ -1,10 +1,10 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v16';
+const CACHE = 'nask-shell-v17';
 const ASSETS = [
   "./",
   "./account-cache.js?v=20261217",
   "./account.js?v=20261211",
-  "./app.js?v=20261222",
+  "./app.js?v=20261223",
   "./book-details.js?v=20261211",
   "./insights.js?v=20261217",
   "./catalog.js?v=20261217",
@@ -20,20 +20,20 @@ const ASSETS = [
   "./icons/icon-maskable-512.png?v=4",
   "./index.html",
   "./inventory-model.js?v=20261217",
-  "./inventory.css?v=19",
-  "./inventory.js?v=20261221",
+  "./inventory.css?v=20",
+  "./inventory.js?v=20261223",
   "./library-storage.js?v=20261211",
   "./library-tools.js?v=20261217",
   "./quote-tools.js?v=20261219",
   "./workspace-tools.js?v=20261221",
   "./manifest.webmanifest?v=4",
   "./model.js?v=20261217",
-  "./owned-csv.js?v=20261217",
-  "./reading-csv.js?v=20261217",
+  "./owned-csv.js?v=20261223",
+  "./reading-csv.js?v=20261223",
   "./scanner.js?v=20261211",
   "./shelf.css",
   "./shelf.js?v=20261211",
-  "./style.css?v=20261211",
+  "./style.css?v=20261212",
   "./sync.js?v=20261217",
   "./user-menu.js?v=20261211",
   "./vendor/ean13.js?v=20261211"

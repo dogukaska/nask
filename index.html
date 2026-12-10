@@ -11,9 +11,9 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261211">
+  <link rel="stylesheet" href="./style.css?v=20261212">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=19">
+  <link rel="stylesheet" href="./inventory.css?v=20">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -208,40 +208,53 @@
     </button>
     <button type="button" aria-controls="stats-view" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6"/></svg>İstatistikler</button>
   </nav>
-  <dialog id="owned-filters-dialog" aria-labelledby="owned-filters-title">
-    <div class="dialog-heading"><h2 id="owned-filters-title">Filtrele ve sırala</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
-    <div class="owned-filter-panel">
-      <label class="field">Koleksiyon<select id="owned-smart"><option value="">Tümü</option><option value="unread">Okuma listemde bitirilmemiş</option><option value="favorite">Favoriler (4–5 puan)</option><option value="short">Kısa kitaplar (≤200 sayfa)</option><option value="missing">Eksik künye</option><option value="duplicates">Olası mükerrerler</option></select></label>
+  <dialog class="compact-dialog" id="owned-filters-dialog" aria-labelledby="owned-filters-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="owned-filters-title">Filtrele ve sırala</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <div class="fields owned-filter-panel">
+        <label class="field">Koleksiyon<select id="owned-smart"><option value="">Tümü</option><option value="unread">Okuma listemde bitirilmemiş</option><option value="favorite">Favoriler (4–5 puan)</option><option value="short">Kısa kitaplar (≤200 sayfa)</option><option value="missing">Eksik künye</option><option value="duplicates">Olası mükerrerler</option></select></label>
         <label class="field">Etiket<select id="owned-tag"></select></label>
-        <label class="field">Baş harf<select id="owned-letter"><option value="">Tümü</option></select></label><label class="field">Sırala<select id="owned-sort"><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option><option value="recent">Son kayıt sırası</option></select></label>
+        <label class="field">Baş harf<select id="owned-letter"><option value="">Tümü</option></select></label>
+        <label class="field">Sırala<select id="owned-sort"><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option><option value="recent">Son kayıt sırası</option></select></label>
         <label class="field">Görünüm<select id="owned-layout"><option value="list">Liste</option><option value="grid">Kapaklar</option><option value="dense">Yoğun liste</option></select></label>
+      </div>
     </div>
-    <div class="actions owned-filter-footer"><button type="button" class="quiet" id="owned-filters-reset">Filtreleri temizle</button><button type="button" class="primary" data-close>Bitti</button></div>
-  </dialog>
-  <dialog id="owned-actions-dialog" aria-labelledby="owned-actions-title">
-    <div class="dialog-heading"><h2 id="owned-actions-title">Kütüphane işlemleri</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
-    <div class="owned-actions-menu">
-      <button type="button" id="new-shelf">Raf oluştur</button>
-      <button type="button" id="manage-shelves" disabled>Rafı düzenle</button>
-      <button type="button" id="owned-select" aria-pressed="false">Toplu düzenle</button>
-      <button type="button" id="owned-random">Bir kitap seç</button>
-      <button type="button" id="owned-duplicates">Mükerrerleri incele</button>
+    <div class="actions dialog-actions owned-filter-footer">
+      <button type="button" class="quiet" id="owned-filters-reset">Filtreleri temizle</button>
+      <button type="button" class="primary" data-close>Bitti</button>
     </div>
   </dialog>
-  <dialog id="finder" aria-labelledby="finder-title">
-    <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <div id="owned-scan" hidden>
-      <button type="button" class="quiet" id="scan-isbn">Barkod okut</button>
-      <video id="scan-video" muted playsinline hidden></video>
-      <p id="scan-status" class="muted" role="status"></p>
+  <dialog class="compact-dialog" id="owned-actions-dialog" aria-labelledby="owned-actions-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="owned-actions-title">Kütüphane işlemleri</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <div class="owned-actions-menu">
+        <button type="button" id="new-shelf">Raf oluştur</button>
+        <button type="button" id="manage-shelves" disabled>Rafı düzenle</button>
+        <button type="button" id="owned-select" aria-pressed="false">Toplu düzenle</button>
+        <button type="button" id="owned-random">Bir kitap seç</button>
+        <button type="button" id="owned-duplicates">Mükerrerleri incele</button>
+      </div>
     </div>
-    <form id="search-form" class="search-form">
-      <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off" autofocus></label>
-      <button type="submit" class="primary">Ara</button>
-    </form>
-    <p id="search-status" class="muted" role="status">Kitabı ara, ardından kendi baskını seç.</p>
-    <ul id="results"></ul>
-    <div class="actions"><button type="button" class="quiet" id="search-back" hidden>Sonuçlara dön</button><button type="button" class="quiet" id="manual">Elle ekle</button></div>
+  </dialog>
+  <dialog class="compact-dialog" id="finder" aria-labelledby="finder-title">
+    <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <div id="owned-scan" hidden>
+        <button type="button" class="quiet" id="scan-isbn">Barkod okut</button>
+        <video id="scan-video" muted playsinline hidden></video>
+        <p id="scan-status" class="muted" role="status"></p>
+      </div>
+      <form id="search-form" class="search-form">
+        <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off" autofocus></label>
+        <button type="submit" class="primary">Ara</button>
+      </form>
+      <p id="search-status" class="muted" role="status">Kitabı ara, ardından kendi baskını seç.</p>
+      <ul id="results"></ul>
+    </div>
+    <div class="actions dialog-actions">
+      <button type="button" class="quiet" id="search-back" hidden>Sonuçlara dön</button>
+      <button type="button" class="quiet" id="manual">Elle ekle</button>
+    </div>
   </dialog>
   <template id="book-cover-fields">
     <div class="editor-cover-preview" data-cover-preview></div>
@@ -255,13 +268,13 @@
       <p class="muted" data-cover-status role="status"></p>
     </div>
   </template>
-  <dialog class="book-editor" id="editor" aria-labelledby="editor-title">
+  <dialog class="compact-dialog book-editor" id="editor" aria-labelledby="editor-title">
     <div class="dialog-heading">
       <h2 id="editor-title" tabindex="-1" autofocus>Kitap ekle</h2>
-      <button class="quiet icon-action editor-close" type="button" data-close aria-label="Kapat">×</button>
+      <button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button>
     </div>
-    <form id="book-form">
-      <div class="book-editor-body">
+    <form class="dialog-form" id="book-form">
+      <div class="dialog-body">
         <label class="field">Kitap adı<input id="book-title" required maxlength="250"></label>
         <div class="fields">
           <label class="field">Yazar<input id="author" maxlength="200"></label>
@@ -302,8 +315,8 @@
         </div>
         <div class="editor-cover-controls" data-cover-editor></div>
       </div>
-      <p class="error book-editor-error" id="book-error" role="alert" hidden></p>
-      <div class="actions book-editor-actions">
+      <p class="error dialog-feedback" id="book-error" role="alert" hidden></p>
+      <div class="actions dialog-actions">
         <button type="button" class="quiet danger" id="delete-book" hidden>Kitabı kaldır</button>
         <button type="submit" class="primary">Kaydet</button>
       </div>
@@ -313,13 +326,13 @@
     <button class="quiet icon-action cover-preview-close" type="button" data-close autofocus aria-label="Kapat">×</button>
     <div id="cover-preview-frame"></div>
   </dialog>
-  <dialog class="book-editor" id="owned-editor" aria-labelledby="owned-editor-title">
+  <dialog class="compact-dialog book-editor" id="owned-editor" aria-labelledby="owned-editor-title">
     <div class="dialog-heading">
       <h2 id="owned-editor-title" tabindex="-1" autofocus>Kütüphaneme ekle</h2>
-      <button class="quiet icon-action editor-close" type="button" data-close aria-label="Kapat">×</button>
+      <button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button>
     </div>
-    <form id="owned-form">
-      <div class="book-editor-body">
+    <form class="dialog-form" id="owned-form">
+      <div class="dialog-body">
         <label class="field">Kitap adı<input id="owned-title" required maxlength="250"></label>
         <div class="fields">
           <label class="field">Yazar<input id="owned-author" maxlength="200"></label>
@@ -341,89 +354,201 @@
         <div class="editor-cover-controls" data-cover-editor></div>
         <button type="button" class="quiet book-editor-lookup" id="owned-enrich">Eksik bilgileri bul</button>
       </div>
-      <p id="owned-error" class="error book-editor-error" role="alert" hidden></p>
-      <div class="actions book-editor-actions">
+      <p id="owned-error" class="error dialog-feedback" role="alert" hidden></p>
+      <div class="actions dialog-actions">
         <button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button>
         <button type="submit" class="primary">Kaydet</button>
       </div>
     </form>
   </dialog>
-  <dialog id="workspace-profile" aria-labelledby="profile-title"><div class="dialog-heading"><h2 id="profile-title"></h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="profile-summary" class="muted"></p><div id="profile-results" class="workspace-results"></div></dialog>
-  <dialog id="timeline-dialog" aria-labelledby="timeline-title"><div class="dialog-heading"><h2 id="timeline-title">Okuma zaman çizelgesi</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="field">Yıl<select id="timeline-year"></select></label><div id="timeline-results" class="workspace-results"></div></dialog>
-  <dialog id="global-search" aria-labelledby="global-search-title"><div class="dialog-heading"><h2 id="global-search-title">Ara</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Tüm kayıtları ara</span><input id="global-search-query" type="search" placeholder="Kitap, yazar, alıntı veya ISBN" maxlength="160"></label><div id="global-results" class="workspace-results"></div></dialog>
-  <dialog id="quick-progress" aria-labelledby="progress-title"><div class="dialog-heading"><h2 id="progress-title">Okuma kaydı</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><form id="progress-form"><p id="progress-book" class="muted"></p><label class="field">Ulaştığın sayfa<input id="progress-page" type="number" required inputmode="numeric"></label><p id="progress-error" class="error" hidden role="alert"></p><div class="actions"><button class="primary" type="submit">Kaydet</button></div></form></dialog>
-  <dialog id="book-detail" aria-labelledby="detail-title">
-    <div class="dialog-heading"><h2 id="detail-title">Kitap bilgisi</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
-    <div id="detail-body"></div><div class="actions"><button type="button" class="primary" id="detail-edit">Düzenle</button></div>
+  <dialog class="compact-dialog" id="workspace-profile" aria-labelledby="profile-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="profile-title"></h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p id="profile-summary" class="muted"></p>
+      <div id="profile-results" class="workspace-results"></div>
+    </div>
   </dialog>
-  <dialog id="bulk-dialog" aria-labelledby="bulk-title"><div class="dialog-heading"><h2 id="bulk-title">Toplu düzenle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="bulk-form"><p id="bulk-summary"></p><label class="field">Alan<select id="bulk-key"><option value="shelf">Raf</option><option value="publisher">Yayınevi</option><option value="tags">Etiket ekle</option></select></label><label class="field">Yeni değer<input id="bulk-value" required maxlength="160"></label><p id="bulk-error" class="error" hidden></p><button class="primary" type="submit">Uygula</button></form></dialog>
-  <dialog id="metadata-dialog" aria-labelledby="metadata-title"><div class="dialog-heading"><h2 id="metadata-title">Eksik bilgiler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="metadata-status" role="status" class="muted"></p><ul id="metadata-results"></ul></dialog>
-  <dialog id="duplicates-dialog" aria-labelledby="duplicates-title"><div class="dialog-heading"><h2 id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Korunacak baskıyı seç veya tüm baskıların sende olduğunu belirt. Kayıt kaldırmadan önce onay istenir.</p><div id="duplicate-results"></div></dialog>
-  <dialog id="quote-export" aria-labelledby="quote-export-title"><div class="dialog-heading"><h2 id="quote-export-title">Alıntıları indir</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Ekrandaki arama ve favori filtresine uyan alıntılar indirilir.</p><div class="actions"><button class="quiet" id="quote-export-txt" type="button">Düz metin</button><button class="primary" id="quote-export-md" type="button">Markdown</button></div></dialog>
-  <dialog id="quote-editor" aria-labelledby="quotes-title">
-    <div class="dialog-heading"><h2 id="quotes-title">Alıntı ekle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <form id="quote-form">
-      <div id="quote-book-picker"><label class="field">Kitap<input id="quote-book-query" type="search" placeholder="Kitap, yazar veya ISBN ara" autocomplete="off" maxlength="160"></label><div id="quote-book-options" class="quote-book-options" hidden></div></div>
-      <div id="quote-selected" class="quote-selected" hidden><div><strong id="quote-selected-title"></strong><p class="muted" id="quote-selected-meta"></p></div><button class="quiet" id="quote-book-change" type="button">Değiştir</button></div>
-      <p class="muted" id="quote-owned-hint" hidden>Kitap, alıntıyla birlikte Okuyacağım listesine eklenir. Kütüphanedeki kayıt değişmez.</p>
-      <label class="field">Alıntı<textarea id="quote-text" rows="3" maxlength="5000" required placeholder="Alıntıyı yaz veya yapıştır"></textarea></label>
-      <p id="quote-error" class="error" role="alert" hidden></p>
-      <div class="quote-form-footer">
-        <label class="field quote-page-field">Sayfa <input id="quote-page" type="number" min="1" max="100000" inputmode="numeric" placeholder="İsteğe bağlı"></label>
-        <div class="actions"><button class="quiet" type="button" data-close>Vazgeç</button><button class="primary" id="quote-save" type="submit">Kaydet</button></div>
+  <dialog class="compact-dialog" id="timeline-dialog" aria-labelledby="timeline-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="timeline-title">Okuma zaman çizelgesi</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <label class="field">Yıl<select id="timeline-year"></select></label>
+      <div id="timeline-results" class="workspace-results"></div>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="global-search" aria-labelledby="global-search-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="global-search-title">Ara</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Tüm kayıtları ara</span><input id="global-search-query" type="search" placeholder="Kitap, yazar, alıntı veya ISBN" maxlength="160"></label>
+      <div id="global-results" class="workspace-results"></div>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="quick-progress" aria-labelledby="progress-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="progress-title">Okuma kaydı</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="progress-form">
+      <div class="dialog-body">
+        <p id="progress-book" class="muted"></p>
+        <label class="field">Ulaştığın sayfa<input id="progress-page" type="number" required inputmode="numeric"></label>
+      </div>
+      <p id="progress-error" class="error dialog-feedback" hidden role="alert"></p>
+      <div class="actions dialog-actions">
+        <button class="primary" type="submit">Kaydet</button>
       </div>
     </form>
   </dialog>
-  <dialog id="shelf-editor" aria-labelledby="new-shelf-title">
-    <div class="dialog-heading"><h2 id="new-shelf-title">Raf oluştur</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <form id="new-shelf-form">
-      <label class="field">Raf adı<input id="shelf-name" required maxlength="80"></label>
-      <p id="shelf-error" class="error" role="alert" hidden></p>
-      <div class="actions"><button type="submit" class="primary">Oluştur</button></div>
+  <dialog class="compact-dialog" id="book-detail" aria-labelledby="detail-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="detail-title">Kitap bilgisi</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <div id="detail-body"></div>
+    </div>
+    <div class="actions dialog-actions">
+      <button type="button" class="primary" id="detail-edit">Düzenle</button>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="bulk-dialog" aria-labelledby="bulk-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="bulk-title">Toplu düzenle</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="bulk-form">
+      <div class="dialog-body">
+        <p id="bulk-summary"></p>
+        <label class="field">Alan<select id="bulk-key"><option value="shelf">Raf</option><option value="publisher">Yayınevi</option><option value="tags">Etiket ekle</option></select></label>
+        <label class="field">Yeni değer<input id="bulk-value" required maxlength="160"></label>
+      </div>
+      <p id="bulk-error" class="error dialog-feedback" hidden></p>
+      <div class="actions dialog-actions">
+        <button class="primary" type="submit">Uygula</button>
+      </div>
     </form>
   </dialog>
-  <dialog id="shelf-manage" aria-labelledby="manage-shelf-title">
-    <div class="dialog-heading"><h2 id="manage-shelf-title">Rafı düzenle</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <form id="manage-shelf-form">
-      <label class="field">Düzenlenecek raf<select id="manage-shelf-source"></select></label>
-      <label class="field">İşlem<select id="manage-shelf-mode"><option value="rename">Adını değiştir</option><option value="merge">Başka rafla birleştir</option></select></label>
-      <label class="field">Yeni raf adı<input id="manage-shelf-name" required maxlength="80"></label>
-      <label class="field" hidden>Hedef raf<select id="manage-shelf-target" disabled required></select></label>
-      <p id="manage-shelf-summary" class="muted" aria-live="polite"></p>
-      <p id="manage-shelf-error" class="error" role="alert" hidden></p>
-      <div class="actions"><button id="manage-shelf-save" class="primary" type="submit">Adı kaydet</button></div>
+  <dialog class="compact-dialog" id="metadata-dialog" aria-labelledby="metadata-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="metadata-title">Eksik bilgiler</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p id="metadata-status" role="status" class="muted"></p>
+      <ul id="metadata-results"></ul>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="duplicates-dialog" aria-labelledby="duplicates-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p class="muted">Korunacak baskıyı seç veya tüm baskıların sende olduğunu belirt. Kayıt kaldırmadan önce onay istenir.</p>
+      <div id="duplicate-results"></div>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="quote-export" aria-labelledby="quote-export-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="quote-export-title">Alıntıları indir</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p class="muted">Ekrandaki arama ve favori filtresine uyan alıntılar indirilir.</p>
+    </div>
+    <div class="actions dialog-actions">
+      <button class="quiet" id="quote-export-txt" type="button">Düz metin</button>
+      <button class="primary" id="quote-export-md" type="button">Markdown</button>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="quote-editor" aria-labelledby="quotes-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="quotes-title">Alıntı ekle</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="quote-form">
+      <div class="dialog-body">
+        <div id="quote-book-picker">
+          <label class="field">Kitap<input id="quote-book-query" type="search" placeholder="Kitap, yazar veya ISBN ara" autocomplete="off" maxlength="160"></label>
+          <div id="quote-book-options" class="quote-book-options" hidden></div>
+        </div>
+        <div id="quote-selected" class="quote-selected" hidden>
+          <div><strong id="quote-selected-title"></strong>
+            <p class="muted" id="quote-selected-meta"></p>
+          </div>
+          <button class="quiet" id="quote-book-change" type="button">Değiştir</button>
+        </div>
+        <p class="muted" id="quote-owned-hint" hidden>Kitap, alıntıyla birlikte Okuyacağım listesine eklenir. Kütüphanedeki kayıt değişmez.</p>
+        <label class="field">Alıntı<textarea id="quote-text" rows="3" maxlength="5000" required placeholder="Alıntıyı yaz veya yapıştır"></textarea></label>
+        <label class="field">Sayfa <input id="quote-page" type="number" min="1" max="100000" inputmode="numeric" placeholder="İsteğe bağlı"></label>
+      </div>
+      <p id="quote-error" class="error dialog-feedback" role="alert" hidden></p>
+      <div class="actions dialog-actions">
+        <button class="quiet" type="button" data-close>Vazgeç</button>
+        <button class="primary" id="quote-save" type="submit">Kaydet</button>
+      </div>
     </form>
   </dialog>
-  <dialog id="goal-dialog" aria-labelledby="goal-title">
-    <div class="dialog-heading"><h2 id="goal-title">Yıllık hedef</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <form id="goal-form">
-      <label class="field">Bu yıl kaç kitap okuyacaksın?<input id="goal-input" type="number" min="1" max="999" inputmode="numeric" required></label>
-      <div class="actions"><button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+  <dialog class="compact-dialog" id="shelf-editor" aria-labelledby="new-shelf-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="new-shelf-title">Raf oluştur</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="new-shelf-form">
+      <div class="dialog-body">
+        <label class="field">Raf adı<input id="shelf-name" required maxlength="80"></label>
+      </div>
+      <p id="shelf-error" class="error dialog-feedback" role="alert" hidden></p>
+      <div class="actions dialog-actions">
+        <button type="submit" class="primary">Oluştur</button>
+      </div>
     </form>
   </dialog>
-  <dialog id="backup" aria-labelledby="backup-title">
-    <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="quiet" id="checkpoint-download">Otomatik yedek</button><button type="button" class="primary" id="download">Yedek indir</button></div>
+  <dialog class="compact-dialog" id="shelf-manage" aria-labelledby="manage-shelf-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="manage-shelf-title">Rafı düzenle</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="manage-shelf-form">
+      <div class="dialog-body">
+        <div class="fields">
+          <label class="field">Düzenlenecek raf<select id="manage-shelf-source"></select></label>
+          <label class="field">İşlem<select id="manage-shelf-mode"><option value="rename">Adını değiştir</option><option value="merge">Başka rafla birleştir</option></select></label>
+        </div>
+        <label class="field">Yeni raf adı<input id="manage-shelf-name" required maxlength="80"></label>
+        <label class="field" hidden>Hedef raf<select id="manage-shelf-target" disabled required></select></label>
+        <p id="manage-shelf-summary" class="muted" aria-live="polite"></p>
+      </div>
+      <p id="manage-shelf-error" class="error dialog-feedback" role="alert" hidden></p>
+      <div class="actions dialog-actions">
+        <button id="manage-shelf-save" class="primary" type="submit">Adı kaydet</button>
+      </div>
+    </form>
   </dialog>
-  <dialog id="reading-import" aria-labelledby="reading-import-title">
-    <div class="dialog-heading"><h2 id="reading-import-title">Okuma kayıtları</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
-    <p id="reading-import-summary"></p>
-    <p class="muted" id="reading-import-detail"></p>
-    <p class="muted" id="reading-import-progress" role="status" hidden>Kapaklar aranıyor…</p>
-    <p class="error" id="reading-import-error" role="alert" hidden></p>
-    <div class="actions"><button type="button" class="primary" id="reading-import-save">Kitapları ekle</button></div>
+  <dialog class="compact-dialog" id="goal-dialog" aria-labelledby="goal-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="goal-title">Yıllık hedef</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <form class="dialog-form" id="goal-form">
+      <div class="dialog-body">
+        <label class="field">Bu yıl kaç kitap okuyacaksın?<input id="goal-input" type="number" min="1" max="999" inputmode="numeric" required></label>
+      </div>
+      <div class="actions dialog-actions">
+        <button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </form>
   </dialog>
-  <dialog id="sync-conflict" aria-labelledby="sync-conflict-title">
-    <div class="dialog-heading"><h2 id="sync-conflict-title">Eşitleme farkları</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
-    <p class="muted">Her iki cihazda değişen bu kayıtlar için hangi sürümün kalacağını seç.</p>
-    <ul id="sync-conflict-list"></ul>
-    <div class="actions"><button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button><button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button></div>
+  <dialog class="compact-dialog" id="backup" aria-labelledby="backup-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="backup-title">Yedekler</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden>
+        <button type="button" class="quiet" id="restore">Yükle</button>
+        <button type="button" class="quiet" id="checkpoint-download">Otomatik yedek</button>
+        <button type="button" class="primary" id="download">Yedek indir</button>
+      </div>
+    </div>
   </dialog>
-  <dialog id="account-dialog" aria-labelledby="account-dialog-title">
-    <div class="dialog-heading"><h2 id="account-dialog-title">Dijital Çakı hesabı</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
-    <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
+  <dialog class="compact-dialog" id="reading-import" aria-labelledby="reading-import-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="reading-import-title">Okuma kayıtları</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p id="reading-import-summary"></p>
+      <p class="muted" id="reading-import-detail"></p>
+      <p class="muted" id="reading-import-progress" role="status" hidden>Kapaklar aranıyor…</p>
+      <p class="error" id="reading-import-error" role="alert" hidden></p>
+    </div>
+    <div class="actions dialog-actions">
+      <button type="button" class="primary" id="reading-import-save">Kitapları ekle</button>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="sync-conflict" aria-labelledby="sync-conflict-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="sync-conflict-title">Eşitleme farkları</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <p class="muted">Her iki cihazda değişen bu kayıtlar için hangi sürümün kalacağını seç.</p>
+      <ul id="sync-conflict-list"></ul>
+    </div>
+    <div class="actions dialog-actions">
+      <button type="button" class="quiet" data-sync-choice="cloud">Hesaptakini kullan</button>
+      <button type="button" class="primary" data-sync-choice="local">Bu cihazdakini kullan</button>
+    </div>
+  </dialog>
+  <dialog class="compact-dialog" id="account-dialog" aria-labelledby="account-dialog-title">
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="account-dialog-title">Dijital Çakı hesabı</h2><button type="button" class="quiet icon-action dialog-close" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-body">
+      <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
+    </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261222"></script>
+  <script type="module" src="./app.js?v=20261223"></script>
 </body>
 </html>

@@ -133,11 +133,16 @@ export function bindOwnedCsv(container, { getBooks, importRows, notify }) {
       <button type="button" class="quiet" data-template>Boş şablon indir</button>
       <input type="file" accept=".csv,text/csv" hidden>
     </div>
-    <dialog aria-labelledby="owned-csv-title">
-      <div class="dialog-heading"><h2 id="owned-csv-title">CSV içe aktar</h2>
-        <button type="button" class="quiet" data-cancel aria-label="Kapat">×</button></div>
-      <p data-summary></p><ul data-sample></ul><p data-errors></p><ul data-messages></ul>
-      <div class="actions"><button type="button" class="quiet" data-cancel>Vazgeç</button>
+    <dialog class="compact-dialog" aria-labelledby="owned-csv-title">
+      <div class="dialog-heading"><h2 id="owned-csv-title" tabindex="-1" autofocus>CSV içe aktar</h2>
+        <button type="button" class="quiet icon-action dialog-close" data-cancel aria-label="Kapat">×</button></div>
+      <div class="dialog-body">
+        <p data-summary></p>
+        <ul data-sample></ul>
+        <p data-errors></p>
+        <ul data-messages></ul>
+      </div>
+      <div class="actions dialog-actions"><button type="button" class="quiet" data-cancel>Vazgeç</button>
         <button type="button" class="primary" data-confirm>Kitapları ekle</button></div>
     </dialog>`;
   const find = selector => container.querySelector(selector);

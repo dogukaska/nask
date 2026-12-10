@@ -4,7 +4,7 @@ import { classificationText } from './book-details.js?v=20261211';
 import { tagOptions } from './insights.js?v=20261217';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261217';
 import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
-import { bindOwnedCsv } from './owned-csv.js?v=20261217';
+import { bindOwnedCsv } from './owned-csv.js?v=20261223';
 import { bindDeviceCoverEditor, readDeviceCover } from './device-cover.js?v=20261211';
 
 const $ = id => document.getElementById(id);
