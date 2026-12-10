@@ -62,7 +62,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       const added = { book };
       const scope = getScope();
       added.node = listRow(book, [book.author, book.shelf, classificationText(book)].filter(Boolean).join(' · '),
-        'Ayrıntılar', () => showDetail(added.book,()=>edit(added.book)), '', () => readDeviceCover(scope, book.id));
+        'Ayrıntılar', () => showDetail(added.book,()=>edit(added.book)), '#i-info', () => readDeviceCover(scope, book.id));
       entry = added;
     }
     entry.book = book;
