@@ -1,4 +1,5 @@
-import { readInventory, safeCover, customCoverFields } from './inventory-model.js?v=20261210';
+import { readingDetails } from './book-details.js?v=20261211';
+import { readInventory, safeCover, customCoverFields } from './inventory-model.js?v=20261211';
 export const states = {
   planned: 'Okuyacağım', reading: 'Okuyorum', finished: 'Okudum', paused: 'Yarıda bıraktım',
 };
@@ -6,7 +7,12 @@ const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanb
 export const today = () => dayFormatter.format(new Date());
 export const blankLibrary = () => ({ version: 1, books: [], goals: {}, shelves: [], owned: [] });
 export const lastPage = book => book.log.reduce((sum, entry) => sum + entry.pages, 0);
-export const finishDates = book => [...(book.earlierFinishedOn ?? []), book.firstFinishedOn, book.finishedOn].filter(Boolean);
+const ownFinishDates = book => [...(book.earlierFinishedOn ?? []), book.firstFinishedOn, book.finishedOn].filter(Boolean);
+export const readingRuns = book => [...(book.sessions ?? []), book];
+export const finishDates = book => readingRuns(book).flatMap(ownFinishDates);
+export const readingDates = book => readingRuns(book).flatMap(run => run.log.map(entry => entry.date));
+export const sessionCount = book => readingRuns(book).length;
+
 
 export function validDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -47,7 +53,7 @@ export function readLibrary(value) {
     }).sort((a, b) => a.date.localeCompare(b.date));
     const parsed = { id: book.id, key: text(book.key, 90), title: text(book.title, 250), author: text(book.author, 200),
       publisher: text(book.publisher, 160), edition: text(book.edition, 90), isbn: text(book.isbn, 25), cover: safeCover(book.cover), ...customCoverFields(book),
-      pages, status: book.status, finishedOn: book.finishedOn || '', log };
+      pages, status: book.status, finishedOn: book.finishedOn || '', log, ...readingDetails(book) };
     if (book.status === 'finished' && book.readTwice === true) {
       const first = book.firstFinishedOn;
       if (first && (!validDate(first) || !parsed.finishedOn || first > parsed.finishedOn)) {
@@ -77,6 +83,23 @@ export function readLibrary(value) {
       const completionPages = count(book.completionPages, true);
       if (completionPages > (log.find(entry => entry.date === parsed.finishedOn)?.pages ?? 0)) throw new Error('Bitiş sayfaları ilerlemeyle uyuşmuyor.');
       parsed.completionPages = completionPages;
+    }
+    if (book.sessions !== undefined) {
+      if (!Array.isArray(book.sessions) || book.sessions.length > 1000) throw new Error('Okuma oturumları geçersiz.');
+      const sessions = book.sessions.map((run, index) => {
+        if (!run || !['finished', 'paused'].includes(run.status)) throw new Error('Arşivlenmiş oturum geçersiz.');
+        const validated = readLibrary({version: 1, goals: {}, books: [{
+          id: String(index), title: 'Oturum', status: run.status, pages: run.pages, log: run.log,
+          finishedOn: run.finishedOn, pausedOn: run.pausedOn, readTwice: run.readTwice,
+          firstFinishedOn: run.firstFinishedOn, earlierFinishedOn: run.earlierFinishedOn,
+          completionPages: run.completionPages
+        }]}).books[0];
+        const {status, pages, log, finishedOn, pausedOn, readTwice, firstFinishedOn, earlierFinishedOn, completionPages} = validated;
+        return {status, pages, log, finishedOn, ...(pausedOn ? {pausedOn} : {}), ...(readTwice ? {readTwice} : {}),
+          ...(firstFinishedOn ? {firstFinishedOn} : {}), ...(earlierFinishedOn ? {earlierFinishedOn} : {}),
+          ...(completionPages !== undefined ? {completionPages} : {})};
+      });
+      if (sessions.length) parsed.sessions = sessions;
     }
     return parsed;
   });
@@ -155,19 +178,27 @@ export function withPageCount(book, pages) {
   return { ...book, pages, log, completionPages: (book.completionPages ?? 0) + remaining };
 }
 
-const earlierReads = book => finishDates(book).slice(0, -1).filter(date => date < book.finishedOn);
-export const totalReadPages = book => lastPage(book) + earlierReads(book).length * (book.pages ?? 0);
+const earlierReads = book => ownFinishDates(book).slice(0, -1).filter(date => date < book.finishedOn);
+export const runPages = (run, prefix = '') => run.log.reduce((sum, entry) => sum + (entry.date.startsWith(prefix) ? entry.pages : 0), 0)
+  + earlierReads(run).filter(date => date.startsWith(prefix)).length * (run.pages ?? 0);
+export const totalReadPages = book => readingRuns(book).reduce((sum, run) => sum + runPages(run), 0);
+export function startReadingSession(library, id) {
+  const book = library.books.find(row => row.id === id);
+  if (!book || !['finished','paused'].includes(book.status)) throw new Error('Yeni oturum için mevcut okumayı bitir veya yarıda bırak.');
+  const {status, pages, log, finishedOn, pausedOn, readTwice, firstFinishedOn, earlierFinishedOn, completionPages} = book;
+  const sessions = [...(book.sessions ?? []), {status, pages, log, finishedOn, pausedOn, readTwice, firstFinishedOn, earlierFinishedOn, completionPages}];
+  const next = {...book, sessions, status: 'reading', log: [], finishedOn: '', pausedOn: '', readTwice: false,
+    firstFinishedOn: '', earlierFinishedOn: [], completionPages: undefined};
+  return readLibrary({...library, books: library.books.map(row => row.id === id ? next : row)});
+}
 
 export function yearStats(library, year) {
   const prefix = String(year) + '-';
   const finished = library.books.filter(book => finishDates(book).some(date => date.startsWith(prefix)));
   return {
     finished,
-    pages: library.books.reduce((sum, book) => sum
-      + book.log.reduce((total, entry) => total + (entry.date.startsWith(prefix) ? entry.pages : 0), 0)
-      + earlierReads(book).filter(date => date.startsWith(prefix)).length * (book.pages ?? 0), 0),
-    missingPages: finished.filter(book => !book.pages && (
-      !lastPage(book) || earlierReads(book).some(date => date.startsWith(prefix)))).length,
+    pages: library.books.reduce((sum, book) => sum + readingRuns(book).reduce((total, run) => total + runPages(run, prefix), 0), 0),
+    missingPages: finished.filter(book => readingRuns(book).some(run => !run.pages && ownFinishDates(run).some(date => date.startsWith(prefix)) && (!lastPage(run) || earlierReads(run).some(date => date.startsWith(prefix))))).length,
     goal: library.goals[year] ?? 0,
   };
 }

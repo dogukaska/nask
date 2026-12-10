@@ -8,6 +8,8 @@ Kişisel okuma rafı, okuma listesi ve fiziksel kitap koleksiyonu. Türkçe, mob
 
 - **Rafım:** Yıl seçimi, sürüklenebilir kitap kapakları, yıllık hedef ve okuma istatistikleri.
 - **Okuma Listem:** Kitap adı, yazar veya ISBN ile arama; mevcut kayıtlarından, Open Library ve Google Books’tan seçim; barkod tarama veya elle ekleme. Okuma durumunu, sayfayı ve tarihi kaydet. Birden fazla okumanın bitirme tarihlerini ekleyebilirsin.
+- **Kitap ayrıntıları:** Tür, dil, etiket, not, sayfa numaralı alıntı, 1–5 puan ve değerlendirme. Bitmiş veya yarıda bırakılmış kitaplardan yeni okuma oturumu başlatılabilir; eski ilerleme korunur.
+- **İstatistikler:** Aylık ve yıllık bitirme/sayfa grafikleri; yazar, yayınevi, tür, dil, etiket ve raf dağılımları.
 - **Kütüphanem:** Fiziksel kitaplarını raflara ayır, raf adını değiştir veya rafları birleştir. ISBN ile arama, sayfalama ve CSV aktarımı mevcut.
 - **Yedekler:** JSON ile tüm kitaplığını, ilerleme kayıtlarını, hedefleri, rafları ve özel kapakları yedekle. 1000Kitap CSV dosyasından okuma geçmişini aktar.
 - **Kapaklar:** Katalog kapağı veya cihazdan özel JPEG kapak. İşlenen fotoğraflar en büyük kenarı 900 piksel olacak şekilde sıkıştırılır.

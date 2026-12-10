@@ -1,3 +1,4 @@
+import { classification } from './book-details.js?v=20261211';
 const clean = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
 const fold = value => value.trim().normalize('NFC').toLocaleLowerCase('tr');
 
@@ -114,7 +115,7 @@ export function ownedBook(book) {
   }
   const isbn = canonicalIsbn(book.isbn);
   return { id: book.id || (isbn ? 'isbn-' + isbn : crypto.randomUUID()), title, author: clean(book.author, 200),
-    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), ...customCoverFields(book), shelf: clean(book.shelf, 80) };
+    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), ...customCoverFields(book), ...classification(book), shelf: clean(book.shelf, 80) };
 }
 export function readInventory({ owned = [], shelves = [] }) {
   if (!Array.isArray(owned) || owned.length > 10000 || !Array.isArray(shelves) || shelves.length > 10000) {

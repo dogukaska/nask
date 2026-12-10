@@ -46,3 +46,14 @@
   border-radius: 4px; flex: none; }
 .editor-cover-controls .muted { margin-top: 4px; }
 [data-cover-status]:empty { display: none; }
+.page-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); width: min(390px, calc(100% - 16px)); }
+.book-extra { border: 1px solid var(--line, #8885); padding: .7rem; border-radius: .6rem; }
+.book-extra summary { cursor: pointer; font-weight: 600; }
+.book-extra[open] summary { margin-bottom: .7rem; }
+.book-extra .field { margin-top: .55rem; }
+.insight-card { border: 1px solid var(--line, #8885); border-radius: .7rem; padding: .85rem; margin: .7rem 0; }
+.insight-card h3 { font-size: 1rem; margin: 0 0 .7rem; }
+.insight-row { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(40px, 1fr) auto; align-items: center; gap: .55rem; font-size: .82rem; margin: .35rem 0; }
+.insight-row span { overflow-wrap: anywhere; }
+.insight-row progress { width: 100%; height: .65rem; accent-color: var(--accent); }
+#stats-view h2 { margin-top: 1.5rem; }

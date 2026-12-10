@@ -1,16 +1,18 @@
-import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261210';
-import { setupInventory } from './inventory.js?v=20261210';
-import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261210';
-import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261210';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261210';
-import { setupUserMenu } from './user-menu.js?v=20261210';
-import { setupAccount } from './account.js?v=20261210';
-import { createSync } from './sync.js?v=20261210';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261210';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261210';
+import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
+import { renderInsights, tagOptions } from './insights.js?v=20261211';
+import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
+import { setupInventory } from './inventory.js?v=20261211';
+import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261211';
+import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261211';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261211';
+import { setupUserMenu } from './user-menu.js?v=20261211';
+import { setupAccount } from './account.js?v=20261211';
+import { createSync } from './sync.js?v=20261211';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261211';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261211';
 
-import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261210';
-import { bindShelf } from './shelf.js?v=20261210';
+import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
+import { bindShelf } from './shelf.js?v=20261211';
 
 const $ = id => document.getElementById(id);
 const guestKey = 'okuma-rafi-v1';
@@ -281,11 +283,11 @@ function libraryRow(book) {
   const progress = book.pages ? amount.format(page) + ' / ' + amount.format(book.pages) + ' sayfa'
     : page ? amount.format(page) + ' sayfa' : '';
   const dated = finishDates(book).length;
-  const status = book.readTwice ? 'Birden fazla okudum' : states[book.status];
+  const status = book.readTwice || (book.status === 'finished' && finishDates(book).length>1) ? 'Birden fazla okudum' : states[book.status];
   const date = book.pausedOn || book.finishedOn;
   const dateLabel = date ? dayLabel.format(new Date(date)) : '';
   const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
-  return listRow(book, [book.author, status, dateLabel, note, progress].filter(Boolean).join(' · '),
+  return listRow(book, [book.author, status, dateLabel, note, progress, classificationText(book), book.rating ? book.rating + '/5' : ''].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil', () => readDeviceCover(readingCoverScope(), book.id));
 }
 const inventory = setupInventory({
@@ -309,9 +311,11 @@ function chooseBook(book) {
 function renderBookList() {
   const books = library.books;
   const query = searchKey($('library-query').value);
-  const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice)
+  tagOptions($('reading-tag'), books);
+  const tag = $('reading-tag').value;
+  const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice || finishDates(book).length>1)
     : statusFilter ? books.filter(book => book.status === statusFilter) : books;
-  const shown = query ? filtered.filter(book => query.split(' ').every(term => searchKey([book.title, book.author, book.publisher, book.isbn].join(' ')).includes(term))) : filtered;
+  const shown = filtered.filter(book => (!tag || (book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===tag)) && (!query || query.split(' ').every(term => searchKey([book.title, book.author, book.publisher, book.isbn, classificationText(book)].join(' ')).includes(term))));
   $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
@@ -320,6 +324,8 @@ function renderBookList() {
   $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
 }
 $('library-query').addEventListener('input', renderBookList);
+$('reading-tag').addEventListener('change', renderBookList);
+$('stats-year').addEventListener('change',()=>renderInsights(library));
 function render(animated) {
   if (animated) pendingSpine = animated;
   const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
@@ -327,13 +333,13 @@ function render(animated) {
   const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
   for (const book of library.books) {
     for (const date of finishDates(book)) years.add(date.slice(0, 4));
-    for (const entry of book.log) years.add(entry.date.slice(0, 4));
+    for (const date of readingDates(book)) years.add(date.slice(0, 4));
   }
   $('year').replaceChildren(...[...years].sort().reverse().map(item => new Option(item, item)));
   $('year').value = year;
   const stats = yearStats(library, year);
   $('count').textContent = amount.format(stats.finished.length);
-  $('all-books').textContent = 'Tüm yıllar · ' + amount.format(library.books.filter(book => book.status === 'finished').length);
+  $('all-books').textContent = 'Tüm yıllar · ' + amount.format(library.books.filter(book => book.status === 'finished' || finishDates(book).length).length);
   $('pages-read').textContent = stats.pages || !stats.missingPages ? amount.format(stats.pages) : '—';
   const allPages = library.books.reduce((sum, book) => sum + totalReadPages(book), 0);
   $('all-pages').textContent = 'Tüm yıllar · ' + (allPages || !library.books.some(book => book.finishedOn && !book.pages)
@@ -378,6 +384,7 @@ function render(animated) {
   }));
   if (!$('books-view').hidden) renderBookList();
   if (!$('owned-view').hidden) inventory.render();
+  if (!$('stats-view').hidden) renderInsights(library);
 }
 bindShelf($('shelf'), {
   open(id) {
@@ -491,6 +498,16 @@ function openEditor(book = {}) {
   $('first-finish').max = today();
   $('first-finish').value = book.firstFinishedOn || '';
   $('earlier-finish').value = (book.earlierFinishedOn ?? []).join('\n');
+  for (const key of ['genre','language','notes','review','rating']) $('book-'+key).value=book[key] ?? '';
+  $('book-tags').value=(book.tags ?? []).join(', ');
+  $('book-quotes').value=formatQuotes(book.quotes);
+  $('session-panel').hidden=!existing;
+  $('new-session').hidden=!['finished','paused'].includes(book.status);
+  $('session-history').replaceChildren(...(existing ? readingRuns(book).map((run,i)=>{
+    const item=document.createElement('li');
+    item.textContent=(i+1)+'. '+states[run.status]+' · '+lastPage(run)+' sayfa'+(run.finishedOn||run.pausedOn?' · '+(run.finishedOn||run.pausedOn):'');
+    return item;
+  }) : []));
   $('delete-book').hidden = !existing;
   $('book-error').hidden = true;
   editorFields();
@@ -542,7 +559,7 @@ $('book-form').addEventListener('submit', async event => {
     const enteredIsbn = $('book-isbn').value;
     const isbn = enteredIsbn === editing.isbn ? editing.isbn : canonicalIsbn(enteredIsbn);
     const next = saveBook(library, { ...editing, isbn, title: $('book-title').value, author: $('author').value,
-      publisher: $('publisher').value, pages: $('book-pages').value, status,
+      publisher: $('publisher').value, ...Object.fromEntries(['genre','language','tags','notes','review','rating'].map(k=>[k,$('book-'+k).value])), quotes:parseQuotes($('book-quotes').value), pages: $('book-pages').value, status,
       readTwice: $('read-twice').checked, firstFinishedOn: $('first-finish').disabled ? '' : $('first-finish').value,
       earlierFinishedOn: $('earlier-finish').disabled ? [] : $('earlier-finish').value.split(/\s+/).filter(Boolean),
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
@@ -558,6 +575,15 @@ $('book-form').addEventListener('submit', async event => {
     $('book-error').textContent = error.message;
     $('book-error').hidden = false;
   }
+});
+$('new-session').addEventListener('click', async ()=>{
+  if (readingCoverEditor.busy() || !confirm('Kaydedilmiş okuma arşivlenecek. Kaydedilmemiş değişiklikler varsa önce Kaydet. Devam edilsin mi?')) return;
+  try {
+    const id=editing.id;
+    await commit(startReadingSession(library,id));
+    $('editor').close(); render(); openEditor(library.books.find(b=>b.id===id));
+    notice('Yeni okuma oturumu başlatıldı.');
+  } catch(error) { $('book-error').textContent=error.message; $('book-error').hidden=false; }
 });
 $('delete-book').addEventListener('click', async () => {
   if (readingCoverEditor.busy()) return;
@@ -609,8 +635,10 @@ for (const tab of pageTabs) {
       $(button.getAttribute('aria-controls')).hidden = button !== tab;
     }
     const showBooks = !$('books-view').hidden;
+    $('add').hidden = !$('stats-view').hidden;
     $('main-title').textContent = tab.textContent.trim();
     if (!$('owned-view').hidden) inventory.render();
+    if (!$('stats-view').hidden) renderInsights(library);
     if (showBooks) {
       statusFilter = defaultStatusFilter;
       updateFilterTrigger();
@@ -843,6 +871,7 @@ setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   for (const dialog of editDialogs) $(dialog).close();
   coverPreview.close();
   inventory.reset();
+  $('reading-tag').value='';
   sync.connect(null);
   storageKey = nextKey;
   library = blankLibrary(); base = blankLibrary(); storageRaw = null;

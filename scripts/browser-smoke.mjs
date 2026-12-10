@@ -49,13 +49,13 @@ try {
   await page.locator('#book-form button[type=submit]').click();
   await page.locator('#editor').waitFor({ state: 'hidden' });
   const readSaved = () => page.evaluate(async () => {
-    const { readStoredLibrary } = await import('/library-storage.js?v=20261210');
+    const { readStoredLibrary } = await import('/library-storage.js?v=20261211');
     return JSON.parse(await readStoredLibrary('okuma-rafi-v1'));
   });
   assert.match((await readSaved()).books[0].customCover, /^data:image\/jpeg;base64,/);
   // Compare-and-swap prevents an old tab from replacing a newer write.
   assert.equal(await page.evaluate(async () => {
-    const { storeLibrary } = await import('/library-storage.js?v=20261210');
+    const { storeLibrary } = await import('/library-storage.js?v=20261211');
     return (await storeLibrary('test-cas', null, 'first')) && !(await storeLibrary('test-cas', null, 'stale'));
   }), true);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -69,6 +69,23 @@ try {
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#count').textContent === '2');
   assert.match((await readSaved()).books.find(book => book.title === 'Test kitabı').customCover, /^data:image\/jpeg;base64,/);
+  // New details and statistics also work offline, without touching a real account.
+  await page.locator('#shelf [data-book-id]').first().click();
+  await page.locator('#editor .book-extra summary').first().click();
+  await page.locator('#book-genre').fill('Roman');
+  await page.locator('#book-tags').fill('tarih, klasik');
+  await page.locator('#editor .book-extra summary').nth(1).click();
+  await page.locator('#book-notes').fill('Test notu');
+  await page.locator('#book-rating').selectOption('5');
+  await page.locator('#book-quotes').fill('12 | Test alıntısı');
+  await page.locator('#book-form button[type=submit]').click();
+  await page.locator('#editor').waitFor({state:'hidden'});
+  const detailed=(await readSaved()).books.find(b=>b.notes==='Test notu');
+  assert.deepEqual(detailed.tags,['tarih','klasik']);
+  assert.equal(detailed.quotes[0].page,12);
+  await page.locator('button[aria-controls="stats-view"]').click();
+  assert.match(await page.locator('#stats-reading-summary').textContent(), /2 farklı kitap/);
+  assert.match(await page.locator('#stats-reading-genre').textContent(), /Roman/);
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {

@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## 1.2.0
+
+- Tür, dil, etiket, not, sayfa numaralı alıntı, puan ve değerlendirme.
+- Ayrı okuma oturumları ve geçmişi koruyan yeniden okuma.
+- Aylık ve yıllık okuma, koleksiyon dağılımları ve etiket filtreleri.
+
 ## 1.1.0 (geliştirme)
 
 - Kitaplık kayıtları ve revizyon önbelleği IndexedDB'ye taşındı; eski LocalStorage verisini koruyan geçiş eklendi.
