@@ -12,7 +12,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -42,8 +42,10 @@ try {
     return canvas.toDataURL('image/png').split(',')[1];
   });
   await page.locator('#shelf [data-book-id]').click();
+  await page.locator('#editor').waitFor({ state: 'visible' });
   await page.locator('#book-form [data-cover-file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
-  await page.waitForFunction(() => document.querySelector('#book-form [data-cover-status]').textContent.includes('hazır'));
+  await page.waitForFunction(() => document.querySelector('#book-form [data-cover-status]').textContent !== '' && !document.querySelector('#book-form button[type=submit]').disabled);
+  assert.match(await page.locator('#book-form [data-cover-status]').textContent(), /hazır/);
   await page.locator('#book-form button[type=submit]').click();
   await page.locator('#editor').waitFor({ state: 'hidden' });
   const readSaved = () => page.evaluate(async () => {
