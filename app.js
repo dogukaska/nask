@@ -1,10 +1,10 @@
-import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,deletedRecords,restoreRecord,initialLetter} from './workspace-tools.js?v=20261220';
+import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261221';
 import {matchesSearch} from './library-tools.js?v=20261217';
 import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261220';
+import { setupInventory } from './inventory.js?v=20261221';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261217';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
@@ -61,7 +61,7 @@ async function loadStorage() {
 }
 await loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'global-search', 'quick-progress', 'workspace-profile', 'timeline-dialog', 'quote-export', 'trash-dialog', 'owned-filters-dialog', 'owned-actions-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'global-search', 'quick-progress', 'workspace-profile', 'timeline-dialog', 'quote-export', 'owned-filters-dialog', 'owned-actions-dialog'];
 const sync = createSync({
   read: () => ({ key: storageKey, raw: storageRaw, library, base }),
   async store(snapshot, next, remote) {
@@ -110,31 +110,17 @@ async function writeLibrary(next, remote = base) {
   if (serialized !== expected) try { localStorage.setItem(key + ":changed", crypto.randomUUID()); } catch {}
   return true;
 }
-async function archiveRecords(records, key=storageKey) {
-  if(!records.length)return;
-  const archiveKey=key+':trash';
-  for(let attempt=0;attempt<3;attempt++){
-    const raw=await readStoredLibrary(archiveKey);
-    const prior=raw?JSON.parse(raw):[];
-    const added=records.map(record=>({...record,trashId:crypto.randomUUID(),deletedAt:today()}));
-    if(await storeLibrary(archiveKey,raw,JSON.stringify([...added,...prior])))return;
-  }
-  throw Error('Kurtarma kaydı güvenli biçimde oluşturulamadı. Silme işlemi iptal edildi.');
-}
 async function createCheckpoint(snapshot,key=storageKey){
   const checkpointKey=key+':checkpoint',raw=await readStoredLibrary(checkpointKey);
   if(raw&&JSON.parse(raw).date===today())return;
   if(!snapshot.books.length&&!snapshot.owned.length&&!Object.keys(snapshot.goals).length)return;
   await storeLibrary(checkpointKey,raw,JSON.stringify({date:today(),library:snapshot}));
 }
-async function commit(next, extraTrash=[]) {
+async function commit(next) {
   try {
     if (loadingStorage) throw new Error('Kitaplık yükleniyor. Biraz sonra tekrar dene.');
     if (storageProblem) throw new Error('Kayıtlar açılamadı. Yedeğini yükleyerek geri dönebilirsin.');
-    const key=storageKey, raw=storageRaw, snapshot=library;
-    const records=[...deletedRecords(snapshot,next),...extraTrash];
-    await archiveRecords(records,key);
-    if(key!==storageKey||raw!==storageRaw)throw Error('Kitaplık değişti. Tekrar dene.');
+    const key=storageKey, snapshot=library;
     if (!await writeLibrary(next)) throw new Error('Kitaplık başka bir sekmede değişti. Sayfayı yenile.');
     void createCheckpoint(snapshot,key).catch(()=>{});
     sync.refresh(true);
@@ -425,7 +411,7 @@ function renderQuotes() {
     const actions=make('div','','quote-actions');
     const favorite=action(favorites.has(quoteKey(q))?'★':'☆',()=>toggleFavorite(q),'quiet');favorite.setAttribute('aria-label','Favori alıntı');favorite.setAttribute('aria-pressed',String(favorites.has(quoteKey(q))));actions.append(favorite,action('Düzenle',()=>openQuoteEditor({source:'reading',book:q.book},q)),
       action('Kopyala',async()=>{try{await navigator.clipboard.writeText(q.text);notice('Alıntı kopyalandı.');}catch{notice('Kopyalanamadı. Metni seçerek kopyalayabilirsin.');}}),
-      action('Sil',async()=>{if(!confirm('Bu alıntı silinsin mi?'))return;try{await commit(removeQuote(library,q),[{group:"quote",bookId:q.bookId,bookTitle:q.book.title,quote:{text:q.text,page:q.page}}]);renderQuotes();notice('Alıntı silindi.');}catch(e){notice(e.message);}}));
+      action('Sil',async()=>{if(!confirm('Bu alıntı silinsin mi?'))return;try{await commit(removeQuote(library,q));renderQuotes();notice('Alıntı silindi.');}catch(e){notice(e.message);}}));
     section.append(actions);target.append(section);
   }
 }
@@ -807,9 +793,8 @@ $('delete-book').addEventListener('click', async () => {
   if (readingCoverEditor.busy()) return;
   if (!confirm('Bu kitabı ve okuma ilerlemesini kaldırmak istiyor musun?')) return;
   try {
-    const id = editing.id, scope = readingCoverScope();
+    const id = editing.id;
     await commit({ ...library, books: library.books.filter(book => book.id !== id) });
-    // Keep device cover available for recovery.
     $('editor').close();
     render();
   } catch (error) {
@@ -908,29 +893,6 @@ async function updateGoal(target) {
 $('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
 $('goal-clear').addEventListener('click', () => updateGoal(0));
 $('reload-page').addEventListener('click', () => location.reload());
-async function renderTrash(){
-  const key=storageKey,target=$('trash-results');target.replaceChildren();
-  try{
-    const raw=await readStoredLibrary(key+':trash');if(key!==storageKey)return;
-    const records=raw?JSON.parse(raw):[];
-    if(!records.length)target.append(make('p','Silinen kayıt yok.','muted'));
-    for(const record of records){
-      const row=make('div','','trash-row'),text=make('div');
-      text.append(make('strong',record.book?.title||record.bookTitle),make('p',[record.group==='quote'?'Alıntı':record.group==='owned'?'Kütüphane':'Okuma kaydı',record.deletedAt,record.quote?.text].filter(Boolean).join(' · '),'muted'));
-      const restore=action('Geri yükle',async()=>{
-        if(key!==storageKey||restore.disabled)return;restore.disabled=true;
-        try{
-          await commit(restoreRecord(library,record));
-          const archiveKey=key+':trash',current=await readStoredLibrary(archiveKey);
-          if(current)await storeLibrary(archiveKey,current,JSON.stringify(JSON.parse(current).filter(x=>x.trashId!==record.trashId)));
-          render();await renderTrash();notice('Kayıt geri yüklendi.');
-        }catch(e){notice(e.message);}finally{restore.disabled=false;}
-      });
-      row.append(text,restore);target.append(row);
-    }
-  }catch(e){target.append(make('p','Kurtarma kayıtları açılamadı.','error'));}
-}
-$('trash-open').onclick=()=>{closeUserMenu();$('trash-dialog').showModal();void renderTrash();};
 $('checkpoint-download').onclick=async()=>{
   const key=storageKey;
   try{
@@ -1126,7 +1088,7 @@ setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   sync.connect(null);
   storageKey = nextKey;
   library = blankLibrary(); base = blankLibrary(); storageRaw = null;
-  for(const id of ['books','owned-books','shelf','detail-body','profile-results','timeline-results','global-results','trash-results'])$(id).replaceChildren();
+  for(const id of ['books','owned-books','shelf','detail-body','profile-results','timeline-results','global-results'])$(id).replaceChildren();
   await loadStorage();
   if (storageKey !== nextKey) return;
   loadReadingPreferences();

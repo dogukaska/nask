@@ -1,4 +1,4 @@
-import {initialLetter} from './workspace-tools.js?v=20261220';
+import {initialLetter} from './workspace-tools.js?v=20261221';
 import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261217';
 import { classificationText } from './book-details.js?v=20261211';
 import { tagOptions } from './insights.js?v=20261217';
@@ -442,9 +442,8 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     if (!confirm('Kitap fiziksel kütüphanenden kaldırılsın mı?')) return;
     try {
       const library = getLibrary();
-      const id = editing.id, scope = getScope();
+      const id = editing.id;
       await commit({ ...library, owned: library.owned.filter(row => row.id !== id) });
-      // Keep device cover available for recovery.
       $('owned-editor').close();
       render();
       notice('Kitap kütüphanenden kaldırıldı.');

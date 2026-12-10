@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=17">
+  <link rel="stylesheet" href="./inventory.css?v=18">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -56,7 +56,6 @@
         </div>
         <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
-        <button id="trash-open" class="user-action" type="button">Silinen kayıtlar</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
         <div class="user-theme" role="group" aria-label="Tema">
           <span>Tema</span>
@@ -196,7 +195,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.11.0</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.11.1</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -358,7 +357,6 @@
       <div class="actions"><button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
-  <dialog id="trash-dialog" aria-labelledby="trash-title"><div class="dialog-heading"><h2 id="trash-title">Silinen kayıtlar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Bu cihazda silmeden önce saklanan kayıtlar. Geri yükleme mevcut kayıtların üzerine yazmaz.</p><div id="trash-results" class="workspace-results"></div></dialog>
   <dialog id="backup" aria-labelledby="backup-title">
     <div class="dialog-heading"><h2 id="backup-title">Yedekler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <div class="actions"><input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden><button type="button" class="quiet" id="restore">Yükle</button><button type="button" class="quiet" id="checkpoint-download">Otomatik yedek</button><button type="button" class="primary" id="download">Yedek indir</button></div>
@@ -382,6 +380,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261220"></script>
+  <script type="module" src="./app.js?v=20261221"></script>
 </body>
 </html>

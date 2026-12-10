@@ -151,12 +151,8 @@ try {
   page.once('dialog',dialog=>dialog.accept());
   await page.locator('#quote-results').getByRole('button',{name:'Sil',exact:true}).click();
   await page.waitForFunction(()=>!document.querySelector('#quote-results').textContent.includes('Yeni alıntı'));
-  await page.locator('#user-toggle').click();
-  await page.locator('#trash-open').click();
-  await page.locator('#trash-results').getByRole('button',{name:'Geri yükle'}).first().click();
-  await page.waitForFunction(()=>document.querySelector('#trash-results').textContent.includes('Silinen kayıt yok'));
-  await page.locator('#trash-dialog [data-close]').click();
-  assert.match(await page.locator('#quote-results').textContent(),/Yeni alıntı/);
+  assert.equal(await page.locator('#trash-open, #trash-dialog').count(),0);
+  assert.equal((await readSaved()).books.find(b=>b.title==='Test kitabı').quotes.some(q=>q.text==='Yeni alıntı'),false);
   await page.locator('#reading-books-tab').click();
   await page.locator('button[aria-controls="owned-view"]').click();
   assert.equal(await page.locator('#owned-layout').isVisible(),false);

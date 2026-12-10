@@ -205,10 +205,6 @@
 .quote-toolbar button[aria-pressed=true],.quote-actions button[aria-pressed=true] {color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .profile-quote {font-size:.82rem;font-style:italic;color:var(--muted)}
 
-.trash-row {display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
-.trash-row>div {min-width:0}
-.trash-row p {font-size:.82rem}
-.trash-row button {flex:none}
 
 .reading-filter-controls {display:grid;gap:8px;padding:8px 4px 3px;border-top:1px solid var(--line);margin-top:5px}
 .reading-filter-controls select {font-size:.85rem;min-height:36px}

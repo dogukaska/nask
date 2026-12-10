@@ -49,22 +49,4 @@ export function exportQuotes(quotes,markdown=false){
   return quotes.map(q=>[markdown?'## '+q.book.title:q.book.title,[q.book.author,q.page?'s. '+q.page:''].filter(Boolean).join(' · '),q.text].join('\n')).join('\n\n---\n\n');
 }
 
-export function deletedRecords(before,after) {
-  return ['books','owned'].flatMap(group=>{
-    const ids=new Set(after[group].map(b=>b.id));
-    return before[group].filter(b=>!ids.has(b.id)).map(book=>({group,book}));
-  });
-}
-export function restoreRecord(library,record){
-  if(record.group==='quote'){
-    const book=library.books.find(b=>b.id===record.bookId);
-    if(!book)throw Error('Önce alıntının kitabını geri yükle.');
-    const quote=record.quote;
-    if((book.quotes??[]).some(q=>q.text===quote.text&&q.page===quote.page))throw Error('Bu alıntı zaten mevcut.');
-    return readLibrary({...library,books:library.books.map(b=>b.id===book.id?{...b,quotes:[...(b.quotes??[]),quote]}:b)});
-  }
-  if(!['books','owned'].includes(record.group))throw Error('Geçersiz kurtarma kaydı.');
-  if(library[record.group].some(b=>b.id===record.book.id))throw Error('Bu kayıt zaten mevcut; mevcut verinin üzerine yazılmadı.');
-  return readLibrary({...library,[record.group]:[...library[record.group],record.book]});
-}
 export function initialLetter(title){return title.trim().charAt(0).toLocaleUpperCase('tr');}

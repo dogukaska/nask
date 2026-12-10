@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.11.1
+
+- Silinen kayıtlar menüsü ve yeni silme arşivi kaldırıldı; otomatik yedekler korundu.
+
 ## 1.11.0
 
 - Cihaz içi silinen kayıtlar ve günlük otomatik yedek; geri yükleme mevcut kayıtların üzerine yazmaz.
