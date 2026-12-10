@@ -29,6 +29,8 @@ const catalogCoverPaths = new Map([
   ['https://everestyayinlari.com', /^\/media\/catalog\/product\/.+\.(?:jpe?g|png|webp)$/i],
   ['https://www.dergikapinda.com', /^\/idea\/lc\/23\/myassets\/products\/\d+\/[\w-]+\.(?:jpe?g|png|webp)$/i],
   ['https://alakarga.com.tr', /^\/books\/full\/\d+\.(?:jpe?g|png|webp)$/i],
+  ['https://www.iskultur.com.tr', /^\/dosyalar\/\d{4}\/\d{2}\/[\w-]+\.(?:jpe?g|png|webp)$/i],
+  ['https://img.iskultur.com.tr', /^\/webp\/\d{4}\/\d{2}\/[\w-]+\.(?:jpe?g|png|webp)$/i],
   ['https://www.nubihar.com', /^\/shop\/covers\/project\/\d+$/],
   ['https://birikimdergisi.com', /^\/Images\/UserFiles\/Images\/Spot\/[\w-]+\.(?:jpe?g|png|webp)$/i],
   ['https://iletisim.com.tr', /^\/Images\/UserFiles\/Images\/Spot\/.+\.(?:jpe?g|png|webp)$/i],
