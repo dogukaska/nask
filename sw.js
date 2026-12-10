@@ -1,5 +1,5 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v2';
+const CACHE = 'nask-shell-v3';
 const ASSETS = [
   "./",
   "./account-cache.js?v=20261210",
@@ -33,8 +33,23 @@ const ASSETS = [
   "./user-menu.js?v=20261210",
   "./vendor/ean13.js?v=20261210"
 ];
+// Public shared scripts only; never cache authentication or other API responses.
+const SHARED = ['/hesap/session.js?v=1', '/hesap/config.js?v=1',
+  '/hesap/cloud.js?v=3', '/hesap/vendor/supabase.js?v=2.120.0', '/hesap/portrait.js?v=1',
+  '/footer-links.css?v=1'];
+const sharedUrls = new Set(SHARED.map(path => new URL(path, self.registration.scope).href));
+async function cacheShared(cache, request) {
+  const response = await fetch(request);
+  if (response.ok && /javascript|ecmascript|text\/css/i.test(response.headers.get('content-type') || '')) {
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then(async cache => {
+    await cache.addAll(ASSETS);
+    await Promise.allSettled(SHARED.map(path => cacheShared(cache, path)));
+  }));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('nask-shell-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
@@ -49,6 +64,11 @@ self.addEventListener('fetch', event => {
         const response = await fetch(request);
         return response.ok ? response : (await cache.match('./index.html')) || response;
       } catch { return cache.match('./index.html'); }
+    }));
+  } else if (sharedUrls.has(request.url)) {
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      try { return await cacheShared(cache, request); }
+      catch { return (await cache.match(request)) || Response.error(); }
     }));
   } else if (allowed.has(request.url)) {
     event.respondWith(caches.open(CACHE).then(async cache => {

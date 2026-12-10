@@ -45,6 +45,7 @@ export function mergeLibraries(base, local, remote, decisions = new Map()) {
 }
 
 class SyncUnavailable extends Error {}
+class CloudQuota extends Error {}
 function checked(result) {
   if (['42P01', 'PGRST205', '42501'].includes(result.error?.code)) throw new SyncUnavailable();
   if (result.error) throw result.error;
@@ -69,6 +70,7 @@ export async function writeCloudLibrary(client, id, row, revision, library, part
       expected: row?.revision ?? null, next_revision: revision, snapshot: library,
     }).abortSignal(signal));
   }
+  if (new Blob([JSON.stringify(library)]).size > 14_000_000) throw new CloudQuota();
   const table = () => client.from('nask_libraries');
   const result = await (row
     ? table().update({ revision, library }).eq('user_id', id).eq('revision', row.revision)
@@ -128,7 +130,8 @@ export function createSync({ read, store, ready, report, showConflicts }) {
       report('Diğer cihazda kayıt değişti. Eşitleme yeniden denenecek.');
     } catch (error) {
       if (account !== active) return;
-      report(error instanceof SyncUnavailable ? 'Bulut eşitleme henüz hazır değil.'
+      report(error instanceof CloudQuota ? 'Bulut kitaplık sınırına ulaşıldı. Yerel kayıtlar korundu; yedeğini indir.'
+        : error instanceof SyncUnavailable ? 'Bulut eşitleme henüz hazır değil.'
         : 'Eşitleme bekliyor. Bu cihazdaki kayıtların güvende.');
     } finally {
       clearTimeout(timeout);

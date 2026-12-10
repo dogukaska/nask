@@ -6,6 +6,7 @@
 - Özel kitap kapakları okuma ve envanter modellerinin, JSON yedeğinin ve bulut eşitlemesinin parçası oldu.
 - Uygulama kabuğu için service worker eklendi.
 - İkiden fazla geçmiş bitirme tarihini saklama ve sayfa toplamlarına dahil etme desteği eklendi.
+- Okuma durumunu değiştirirken geçmişin korunması, bitirme tarihinin güvenli düzeltilmesi ve okuma listesinde arama.
 - Katalog kapak aramalarında bağımsız istek hatalarından sonra devam edebilme.
 - Ortak hesap modüllerini yeniden bağlanınca kontrol etme.
 - GitHub Actions test iş akışı, ek regresyon testleri ve kaynak doğrulaması.

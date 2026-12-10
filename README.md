@@ -17,7 +17,7 @@ Kişisel okuma rafı, okuma listesi ve fiziksel kitap koleksiyonu. Türkçe, mob
 
 IndexedDB, kitaplık için ana yerel depodur. İlk açılış eski LocalStorage verisini kopyalar; eski kaynak kurtarma için olduğu gibi bırakılır. Özel kapakların eski cihaz veritabanındaki kopyaları da uygun kayıtlarla eşleşince kitaplığa taşınır. Yeni kayıtlar eski uygulama sürümünde görünmez; birden fazla sekmede farklı sürümlerle düzenleme yapma. Yedeklerini düzenli indir.
 
-Service worker ilk başarılı çevrimiçi açılıştan sonra Nask’ın kendi uygulama dosyalarını önbelleğe alır. Katalog sorgusu, harici kapak, giriş ve bulut eşitleme internet gerektirebilir. Ortak hesap modülleri başka bir Dijital Çakı deposundan sunulur; yerel geliştirmede misafir modu çalışır. Hesap modülü erişilemezse giriş yapılamaz, mevcut yerel misafir verisi korunur.
+Service worker ilk başarılı çevrimiçi açılıştan sonra Nask’ın kendi uygulama dosyalarını önbelleğe alır. Kullanılabilirse ortak hesap modüllerinin yalnızca herkese açık, sabit JavaScript dosyaları da çevrimdışı açılış için önbelleğe alınır. Katalog sorgusu, harici kapak, giriş ve bulut eşitleme internet gerektirebilir. Ortak hesap modülleri başka bir Dijital Çakı deposundan sunulur; yerel geliştirmede misafir modu çalışır. Hesap modülü erişilemezse giriş yapılamaz, mevcut yerel misafir verisi korunur.
 
 ## Geliştirme
 

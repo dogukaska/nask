@@ -34,6 +34,28 @@ try {
   }
   await addBook('Test kitabı');
   assert.equal(await page.locator('#count').textContent(), '1');
+  // Create a real image using the browser, then exercise the private cover editor.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 100; canvas.height = 150;
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#286c44'; ctx.fillRect(0, 0, 100, 150);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#shelf [data-book-id]').click();
+  await page.locator('#book-form [data-cover-file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.waitForFunction(() => document.querySelector('#book-form [data-cover-status]').textContent.includes('hazır'));
+  await page.locator('#book-form button[type=submit]').click();
+  await page.locator('#editor').waitFor({ state: 'hidden' });
+  const readSaved = () => page.evaluate(async () => {
+    const { readStoredLibrary } = await import('/library-storage.js?v=20261210');
+    return JSON.parse(await readStoredLibrary('okuma-rafi-v1'));
+  });
+  assert.match((await readSaved()).books[0].customCover, /^data:image\/jpeg;base64,/);
+  // Compare-and-swap prevents an old tab from replacing a newer write.
+  assert.equal(await page.evaluate(async () => {
+    const { storeLibrary } = await import('/library-storage.js?v=20261210');
+    return (await storeLibrary('test-cas', null, 'first')) && !(await storeLibrary('test-cas', null, 'stale'));
+  }), true);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller && document.querySelector('#count').textContent === '1');
@@ -44,6 +66,7 @@ try {
   assert.equal(await page.locator('#count').textContent(), '2');
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#count').textContent === '2');
+  assert.match((await readSaved()).books.find(book => book.title === 'Test kitabı').customCover, /^data:image\/jpeg;base64,/);
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {

@@ -716,7 +716,7 @@ async function previewReadingCsv(file, targetKey) {
     const twice = parsed.books.filter(book => book.readTwice).length;
     const paused = parsed.books.filter(book => book.status === 'paused').length;
     const coverChanges = parsed.books.filter(book => book.previousCover).length;
-    const summary = finished || paused ? finished + ' okunan kitap (' + twice + ' iki kere okunan), '
+    const summary = finished || paused ? finished + ' okunan kitap (' + twice + ' tekrar okunan), '
       + paused + ' yarıda bırakılan kitap.' : '';
     $('reading-import-summary').textContent = [summary, coverChanges ? coverChanges + ' kapak güncellemesi.' : '']
       .filter(Boolean).join(' ');
