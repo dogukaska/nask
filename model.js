@@ -1,5 +1,5 @@
 import { readingDetails } from './book-details.js?v=20261211';
-import { readInventory, safeCover, customCoverFields } from './inventory-model.js?v=20261211';
+import { readInventory, safeCover, customCoverFields } from './inventory-model.js?v=20261217';
 export const states = {
   planned: 'Okuyacağım', reading: 'Okuyorum', finished: 'Okudum', paused: 'Yarıda bıraktım',
 };

@@ -106,6 +106,12 @@ export function customCoverFields(book) {
   return Object.hasOwn(book, 'customCover') ? { customCover: customCover(book.customCover) } : {};
 }
 
+// A pair is remembered by record id, so newly added editions are still reviewed.
+function duplicateReviewFields(book) {
+  if(!Array.isArray(book.duplicateReviewedWith)) return {};
+  const ids=[...new Set(book.duplicateReviewedWith.filter(id=>typeof id==='string' && id && id!==book.id && id.length<=250))].sort().slice(0,10000);
+  return ids.length ? {duplicateReviewedWith:ids} : {};
+}
 export function ownedBook(book) {
   const title = clean(book?.title, 250);
   if (!title) throw new Error('Kitap adını gir.');
@@ -115,7 +121,7 @@ export function ownedBook(book) {
   }
   const isbn = canonicalIsbn(book.isbn);
   return { id: book.id || (isbn ? 'isbn-' + isbn : crypto.randomUUID()), title, author: clean(book.author, 200),
-    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), ...customCoverFields(book), ...classification(book), shelf: clean(book.shelf, 80) };
+    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), ...customCoverFields(book), ...classification(book), ...duplicateReviewFields(book), shelf: clean(book.shelf, 80) };
 }
 export function readInventory({ owned = [], shelves = [] }) {
   if (!Array.isArray(owned) || owned.length > 10000 || !Array.isArray(shelves) || shelves.length > 10000) {

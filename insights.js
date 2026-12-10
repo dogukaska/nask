@@ -1,5 +1,5 @@
-import {dailyReading} from './library-tools.js?v=20261215';
-import { finishDates, readingDates, runPages, readingRuns, yearStats, today } from './model.js?v=20261211';
+import {dailyReading} from './library-tools.js?v=20261217';
+import { finishDates, readingDates, runPages, readingRuns, yearStats, today } from './model.js?v=20261217';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();

@@ -102,7 +102,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261215');
+    const { renderInsights } = await import('/insights.js?v=20261217');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
@@ -127,6 +127,28 @@ try {
   await page.locator('#owned-filters-dialog button.primary').click();
   assert.equal(await page.locator('#owned-filter-count').textContent(),'1');
   assert.equal(await page.locator('#owned-books').getAttribute('data-layout'),'grid');
+  await page.locator('#owned-actions-open').click();
+  await page.locator('#owned-duplicates').click();
+  assert.match(await page.locator('#duplicate-results').textContent(), /bulunamadı/);
+  await page.locator('#duplicates-dialog [data-close]').click();
+  // Seed two different editions in isolated browser storage, then review them without deleting.
+  await page.evaluate(async()=>{
+    const {readStoredLibrary,storeLibrary}=await import('/library-storage.js?v=20261211');
+    const key='okuma-rafi-v1',raw=await readStoredLibrary(key),lib=JSON.parse(raw);
+    lib.owned=[{id:'edition-a',title:'Aynı eser',author:'Yazar',publisher:'A',pages:100},{id:'edition-b',title:'Aynı eser',author:'Yazar',publisher:'B',pages:120}];
+    if(!await storeLibrary(key,raw,JSON.stringify(lib)))throw Error('Seed failed');
+  });
+  await page.reload();
+  await page.locator('button[aria-controls="owned-view"]').click();
+  await page.locator('#owned-actions-open').click();
+  await page.locator('#owned-duplicates').click();
+  assert.equal(await page.locator('#duplicate-results input[type=radio]').count(),2);
+  await page.getByRole('button',{name:'Tüm baskılar bende var'}).click();
+  await page.waitForFunction(()=>document.querySelector('#duplicate-results').textContent.includes('bulunamadı'));
+  assert.equal((await readSaved()).owned.length,2);
+  assert.equal((await readSaved()).owned[0].duplicateReviewedWith[0],'edition-b');
+  await page.reload();
+  await page.locator('button[aria-controls="owned-view"]').click();
   await page.locator('#owned-actions-open').click();
   await page.locator('#owned-duplicates').click();
   assert.match(await page.locator('#duplicate-results').textContent(), /bulunamadı/);

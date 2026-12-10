@@ -1,9 +1,9 @@
-import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261215';
+import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261217';
 import { classificationText } from './book-details.js?v=20261211';
-import { tagOptions } from './insights.js?v=20261215';
-import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261211';
-import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261215';
-import { bindOwnedCsv } from './owned-csv.js?v=20261211';
+import { tagOptions } from './insights.js?v=20261217';
+import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261217';
+import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
+import { bindOwnedCsv } from './owned-csv.js?v=20261217';
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261211';
 
 const $ = id => document.getElementById(id);
@@ -208,18 +208,73 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     if(!pool.length){notice('Bu seçimde bitirilmemiş kitap bulunamadı.');return;}
     const book=pool[Math.floor(Math.random()*pool.length)];showDetail(book,()=>edit(book));
   };
-  $('owned-duplicates').onclick=()=>{
+  const duplicateDialog=$('duplicates-dialog');
+  const fieldLabels={author:'Yazar',publisher:'Yayınevi',isbn:'ISBN',pages:'Sayfa sayısı',cover:'Kapak',customCover:'Özel kapak',shelf:'Raf',genre:'Tür',language:'Dil',tags:'Etiketler'};
+  const describeChanges=plan=>plan.changes.map(key=>{
+    const value=plan.book[key];
+    return fieldLabels[key]+(['cover','customCover'].includes(key)?' eklenecek':': '+(Array.isArray(value)?value.join(', '):value));
+  }).join(' · ');
+  const editionLabel=b=>[b.title,b.author,b.publisher||'Yayınevi belirtilmemiş',b.pages?b.pages+' sayfa':'Sayfa belirtilmemiş',b.isbn?'ISBN '+b.isbn:'',b.shelf].filter(Boolean).join(' · ');
+  let duplicateBusy=false;
+  function renderDuplicates(){
     const groups=duplicateGroups(getLibrary().owned), target=$('duplicate-results');
     target.replaceChildren();
-    if(!groups.length){target.textContent='Olası mükerrer kitap bulunamadı.';}
-    for(const group of groups){
-      const section=document.createElement('section');section.className='stats-card';
+    if(!groups.length){target.textContent='Olası mükerrer kitap bulunamadı.';return;}
+    for(const [index,group] of groups.entries()){
+      const section=document.createElement('section');section.className='stats-card duplicate-group';
       const title=document.createElement('h3');title.textContent=group[0].title;section.append(title);
-      for(const b of group){const button=document.createElement('button');button.type='button';button.className='quiet';button.textContent=[b.author,b.publisher,b.pages?b.pages+' sayfa':'',b.isbn].filter(Boolean).join(' · ')||b.title;button.onclick=()=>{$('duplicates-dialog').close();edit(b);};section.append(button);}
-      target.append(section);
+      const list=document.createElement('div');list.className='duplicate-editions';section.append(list);
+      const ids=group.map(b=>b.id);
+      let keeperId='';
+      const controls=document.createElement('div');controls.className='actions duplicate-actions';
+      const preview=document.createElement('p');preview.className='muted duplicate-preview';preview.hidden=true;
+      const button=(label,mode,style)=>{
+        const el=document.createElement('button');el.type='button';el.className=style;el.textContent=label;
+        el.disabled=mode!=='keep-all';
+        el.onclick=async()=>{
+          if(duplicateBusy)return;
+          const keeper=group.find(b=>b.id===keeperId), others=group.filter(b=>b.id!==keeperId);
+          try{
+            if(mode!=='keep-all'){
+              if(!keeper)return;
+              const plan=mode==='merge'?duplicateMergePreview(keeper,others):null;
+              const additions=(plan&&describeChanges(plan))||'Yok';
+              if(!confirm('Korunacak kayıt:\n'+editionLabel(keeper)+'\n\nKaldırılacak '+others.length+' kayıt:\n'+others.map(editionLabel).join('\n')+(plan?'\n\nTamamlanacak alanlar: '+additions:'')+'\n\nOkuma kayıtları değişmeyecek. Onaylıyor musun?'))return;
+            }
+            const next=resolveDuplicateGroup(getLibrary(),ids,mode,keeperId);
+            duplicateBusy=true;target.setAttribute('aria-busy','true');
+            for(const b of target.querySelectorAll('button,input'))b.disabled=true;
+            await commit(next);
+            for(const id of ids)rowCache.delete(id);
+            render();renderDuplicates();
+            notice(mode==='keep-all'?'Baskılar korundu, tekrar önerilmeyecek.':mode==='merge'?'Kayıtlar birleştirildi.':'Seçilen baskı korundu.');
+          }catch(error){notice(error.message);renderDuplicates();}
+          finally{duplicateBusy=false;target.removeAttribute('aria-busy');}
+        };
+        controls.append(el);return el;
+      };
+      const keep=button('Bu baskı bende var','keep-one','primary');
+      const merge=button('Bilgileri birleştir','merge','quiet');
+      button('Tüm baskılar bende var','keep-all','quiet');
+      for(const book of group){
+        const row=document.createElement('label');row.className='duplicate-edition';
+        const radio=document.createElement('input');radio.type='radio';radio.name='duplicate-'+index;radio.value=book.id;
+        const copy=document.createElement('span');copy.textContent=editionLabel(book);
+        radio.onchange=()=>{
+          keeperId=book.id;keep.disabled=merge.disabled=false;
+          const plan=duplicateMergePreview(book,group.filter(b=>b.id!==book.id));
+          preview.textContent='Birleştirme: '+(plan.changes.length?describeChanges(plan):'Güvenle doldurulabilecek boş alan yok.');
+          preview.hidden=false;
+        };
+        row.append(radio);
+        const src=book.customCover||safeCover(book.cover);
+        if(src){const image=document.createElement('img');image.className='duplicate-cover';image.alt='';image.loading='lazy';image.src=src;image.onerror=()=>image.remove();row.append(image);}
+        row.append(copy);list.append(row);
+      }
+      section.append(preview,controls);target.append(section);
     }
-    $('duplicates-dialog').showModal();
-  };
+  }
+  $('owned-duplicates').onclick=()=>{renderDuplicates();duplicateDialog.showModal();};
   $('owned-tag').addEventListener('change', showFirstPage);
   $('owned-filter').addEventListener('change', event => { filter = event.target.value; showFirstPage(); });
   $('new-shelf').addEventListener('click', () => {
@@ -347,7 +402,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     try {
       const library = getLibrary();
       const book = ownedBook({ ...editing, ...Object.fromEntries(fields.map(key => [key, $('owned-' + key).value])) });
-      if (library.owned.some(row => row.id !== editing.id && ownedIdentity(row) === ownedIdentity(book))) {
+      if ((!editing.id || ownedIdentity(editing) !== ownedIdentity(book)) && library.owned.some(row => row.id !== editing.id && ownedIdentity(row) === ownedIdentity(book))) {
         throw new Error('Bu kitap kütüphanende zaten var.');
       }
       if (!editing.id && library.owned.some(row => row.id === book.id)) book.id = crypto.randomUUID();

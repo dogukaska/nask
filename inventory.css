@@ -146,3 +146,12 @@
 .owned-actions-menu button {background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;min-height:44px;padding:10px 2px;font-size:.9rem;}
 .owned-actions-menu button:last-child {border-bottom:0;}
 .owned-actions-menu button:disabled {cursor:default;}
+
+.duplicate-group {padding:12px;}
+.duplicate-editions {display:grid;}
+.duplicate-edition {display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:.83rem;overflow-wrap:anywhere;}
+.duplicate-edition input {width:17px;height:17px;min-height:0;flex:none;accent-color:var(--accent);}
+.duplicate-actions {margin-top:8px;gap:6px;}
+.duplicate-actions button {font-size:.78rem;padding:6px 9px;}
+.duplicate-preview {font-size:.76rem;margin-top:5px;}
+.duplicate-cover {width:33px;height:46px;object-fit:contain;flex:none;border-radius:3px;}

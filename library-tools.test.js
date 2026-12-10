@@ -1,8 +1,9 @@
+import {mergeLibraries} from './sync.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, bulkEdit, suggestedMetadata, fillMetadata, quoteArchive, dailyReading} from './library-tools.js';
+import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata, quoteArchive, dailyReading} from './library-tools.js';
 import {ownedBook} from './inventory-model.js';
-import {blankLibrary,saveBook,startReadingSession,yearStats} from './model.js';
+import {blankLibrary,readLibrary,saveBook,startReadingSession,yearStats} from './model.js';
 test('search ignores accents and tolerates a single typo but not unrelated words',()=>{
   assert.ok(matchesSearch('Suç ve Ceza · Dostoyevski','suc dostoyevksi'));
   assert.ok(matchesSearch('Rostemê Zal','rosteme'));
@@ -44,4 +45,46 @@ test('quote archive and calendar include reading history and stay consistent wit
   assert.equal(quoteArchive(lib.books,'denme').length,1);
   assert.equal(dailyReading(lib.books,'2025').get('2025-01-10'),100);
   assert.equal([...dailyReading(lib.books,'2026').values()].reduce((a,b)=>a+b,0),yearStats(lib,'2026').pages);
+});
+
+test('keep all editions persists in a JSON backup and a new edition is still suggested',()=>{
+  const a=ownedBook({title:'Roman',author:'Yazar',publisher:'A'}),b=ownedBook({title:'Roman',author:'Yazar',publisher:'B'});
+  const lib={...blankLibrary(),owned:[a,b]};
+  const reviewed=resolveDuplicateGroup(lib,[a.id,b.id],'keep-all');
+  assert.equal(reviewed.owned.length,2);
+  assert.equal(duplicateGroups(reviewed.owned).length,0);
+  const restored=readLibrary(JSON.parse(JSON.stringify(reviewed)));
+  assert.equal(duplicateGroups(restored.owned).length,0);
+  const synced=mergeLibraries(lib,reviewed,lib);
+  assert.equal(synced.conflicts.length,0);
+  assert.equal(duplicateGroups(synced.library.owned).length,0);
+  const newcomer=ownedBook({title:'Roman',author:'Yazar',publisher:'C'});
+  assert.equal(duplicateGroups([...restored.owned,newcomer]).length,1);
+  assert.equal(duplicateGroups(lib.owned).length,1);
+});
+test('keep one removes only the explicitly reviewed group and leaves reading history intact',()=>{
+  const a=ownedBook({title:'Roman',author:'Yazar',publisher:'A'}),b=ownedBook({title:'Roman',author:'Yazar',publisher:'B'}),c=ownedBook({title:'Başka',author:'Yazar'});
+  const lib={...blankLibrary(),owned:[a,b,c],books:[{id:'reading'}]};
+  const next=resolveDuplicateGroup(lib,[a.id,b.id],'keep-one',b.id);
+  assert.deepEqual(next.owned,[b,c]);
+  assert.equal(next.books,lib.books);
+  assert.equal(lib.owned.length,3);
+  assert.throws(()=>resolveDuplicateGroup(lib,[a.id,c.id],'keep-one',a.id));
+});
+test('merge fills only consistent missing fields without mixing incompatible editions',()=>{
+  const a=ownedBook({title:'Roman',author:'Yazar',publisher:'A',genre:'Roman'});
+  const b=ownedBook({title:'Roman',author:'Yazar',publisher:'A',pages:120,language:'Türkçe'});
+  const c=ownedBook({title:'Roman',author:'Yazar',publisher:'B',pages:300});
+  const lib={...blankLibrary(),owned:[a,b,c]};
+  const plan=duplicateMergePreview(a,[b,c]);
+  assert.equal(plan.book.pages,120);
+  assert.equal(plan.book.publisher,'A');
+  assert.equal(plan.book.genre,'Roman');
+  assert.equal(plan.book.language,'Türkçe');
+  const next=resolveDuplicateGroup(lib,[a.id,b.id,c.id],'merge',a.id);
+  assert.equal(next.owned.length,1);
+  assert.equal(next.owned[0].id,a.id);
+  assert.equal(next.owned[0].pages,120);
+  assert.equal(duplicateMergePreview(a,[c]).book.pages,null);
+  assert.equal(duplicateMergePreview(a,[b,{...b,pages:140}]).book.pages,null);
 });

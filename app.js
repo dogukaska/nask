@@ -1,16 +1,16 @@
-import {matchesSearch, quoteArchive} from './library-tools.js?v=20261215';
+import {matchesSearch, quoteArchive} from './library-tools.js?v=20261217';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261215';
+import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261216';
-import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261211';
-import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261211';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261215';
+import { setupInventory } from './inventory.js?v=20261217';
+import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261217';
+import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { setupUserMenu } from './user-menu.js?v=20261211';
 import { setupAccount } from './account.js?v=20261211';
-import { createSync } from './sync.js?v=20261211';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261211';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261211';
+import { createSync } from './sync.js?v=20261217';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261217';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';
 
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
 import { bindShelf } from './shelf.js?v=20261211';

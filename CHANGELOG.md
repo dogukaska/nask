@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.6.2
+
+- Mükerrer incelemesinde seçilen baskıyı koruma, farklı baskıları kalıcı olarak onaylama ve boş alanları güvenli birleştirme.
+
 ## 1.6.1
 
 - Kütüphanede arama ve raf seçimi kompakt araç çubuğunda; gelişmiş seçenekler filtre panelinde, yönetim işlemleri tek menüde.

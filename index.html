@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=13">
+  <link rel="stylesheet" href="./inventory.css?v=14">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -183,7 +183,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.1</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.2</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -298,7 +298,7 @@
   </dialog>
   <dialog id="bulk-dialog" aria-labelledby="bulk-title"><div class="dialog-heading"><h2 id="bulk-title">Toplu düzenle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="bulk-form"><p id="bulk-summary"></p><label class="field">Alan<select id="bulk-key"><option value="shelf">Raf</option><option value="publisher">Yayınevi</option><option value="tags">Etiket ekle</option></select></label><label class="field">Yeni değer<input id="bulk-value" required maxlength="160"></label><p id="bulk-error" class="error" hidden></p><button class="primary" type="submit">Uygula</button></form></dialog>
   <dialog id="metadata-dialog" aria-labelledby="metadata-title"><div class="dialog-heading"><h2 id="metadata-title">Eksik bilgiler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="metadata-status" role="status" class="muted"></p><ul id="metadata-results"></ul></dialog>
-  <dialog id="duplicates-dialog" aria-labelledby="duplicates-title"><div class="dialog-heading"><h2 id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Aynı eser farklı baskı olabilir; hiçbir kayıt otomatik silinmez.</p><div id="duplicate-results"></div></dialog>
+  <dialog id="duplicates-dialog" aria-labelledby="duplicates-title"><div class="dialog-heading"><h2 id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Korunacak baskıyı seç veya tüm baskıların sende olduğunu belirt. Kayıt kaldırmadan önce onay istenir.</p><div id="duplicate-results"></div></dialog>
   <dialog id="quotes-dialog" aria-labelledby="quotes-title"><div class="dialog-heading"><h2 id="quotes-title">Alıntı arşivi</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="field">Alıntılarda ara<input id="quotes-query" type="search"></label><div id="quote-results"></div></dialog>
   <dialog id="shelf-editor" aria-labelledby="new-shelf-title">
     <div class="dialog-heading"><h2 id="new-shelf-title">Raf oluştur</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
@@ -350,6 +350,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261216"></script>
+  <script type="module" src="./app.js?v=20261217"></script>
 </body>
 </html>
