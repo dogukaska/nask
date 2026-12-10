@@ -4,7 +4,7 @@ import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, remo
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261223';
+import { setupInventory } from './inventory.js?v=20261224';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261217';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
@@ -301,16 +301,37 @@ function showBookDetail(book, edit) {
   if(book.publisher)content.append(make('p',book.publisher,'muted'));
   content.append(make('p',[book.pages?amount.format(book.pages)+' sayfa':'',book.shelf,classificationText(book),book.isbn?'ISBN '+book.isbn:''].filter(Boolean).join(' · '),'muted'));
   if(book.rating)content.append(make('p','Puan: '+book.rating+'/5'));
-  if(book.status)content.append(make('p',states[book.status]+' · '+amount.format(totalReadPages(book))+' okunan sayfa'));
-  for(const tag of seriesTags(book))content.append(action(tag,()=>{$('book-detail').close();openProfile(tag,seriesBooks(library,tag));},'book-title-link'));
-  head.append(jacket,content);body.append(head);
-  const section=(heading,text)=>{if(!text)return;const el=make('section','','detail-section');el.append(make('h3',heading),make('p',text));body.append(el);};
-  section('Notlar',book.notes);section('Değerlendirme',book.review);
-  section('Alıntılar',(book.quotes||[]).map(q=>(q.page?'s. '+q.page+' · ':'')+q.text).join('\n\n'));
-  const detailActions=make('div','','detail-actions');
-  if(book.status==='reading')detailActions.append(action('Sayfa güncelle',()=>{$('book-detail').close();openProgress(book);},'primary'));
-  detailActions.append(action('Alıntı ekle',()=>{$('book-detail').close();openQuoteEditor(book.status?{source:'reading',book}:quoteSelectionForOwned(library,book));},'quiet'));body.append(detailActions);
-  if(book.status)section('Okuma geçmişi',finishDates(book).join(' · ')||'Henüz bitirme tarihi yok.');
+  if (book.status) content.append(make('p', states[book.status] + ' · ' + amount.format(totalReadPages(book)) + ' okunan sayfa', 'muted'));
+  for (const tag of seriesTags(book)) {
+    content.append(action(tag, () => { $('book-detail').close(); openProfile(tag, seriesBooks(library, tag)); }, 'book-title-link'));
+  }
+  head.append(jacket, content);
+  body.append(head);
+
+  const sections = make('div', '', 'book-editor-sections detail-sections');
+  const detailSections = [
+    ['Notlar', book.notes],
+    ['Değerlendirme', book.review],
+    ['Alıntılar', (book.quotes ?? []).map(quote => (quote.page ? 's. ' + quote.page + ' · ' : '') + quote.text).join('\n\n')],
+    ['Okuma geçmişi', book.status && (finishDates(book).join(' · ') || 'Henüz bitirme tarihi yok.')],
+  ];
+  for (const [heading, value] of detailSections) {
+    if (!value) continue;
+    const details = make('details', '', 'book-extra');
+    details.append(make('summary', heading), make('p', value));
+    sections.append(details);
+  }
+  if (sections.childElementCount) body.append(sections);
+
+  const detailActions = $('detail-actions');
+  detailActions.replaceChildren();
+  if (book.status === 'reading') {
+    detailActions.append(action('Sayfa güncelle', () => { $('book-detail').close(); openProgress(book); }, 'quiet'));
+  }
+  detailActions.append(action('Alıntı ekle', () => {
+    $('book-detail').close();
+    openQuoteEditor(book.status ? { source: 'reading', book } : quoteSelectionForOwned(library, book));
+  }, 'quiet'));
   editDetail=edit;$('book-detail').showModal();
 }
 $('detail-edit').onclick=()=>{$('book-detail').close();editDetail?.();};

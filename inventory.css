@@ -1,13 +1,37 @@
 .page-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); width: min(294px, calc(100% - 24px)); }
 #owned-count { scroll-margin-top: 12px; }
-.inventory-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin-block: 5px 8px; }
-.inventory-pages button { min-width: 28px; min-height: 34px; padding: 0 5px; border-color: transparent; background: transparent;
-  color: var(--ink); font-size: .8rem; font-variant-numeric: tabular-nums; }
-.inventory-pages button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
-.inventory-pages button:hover:not([aria-current]):not(:disabled) { background: var(--surface); border-color: var(--line); }
+.inventory-pages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  margin: 5px auto 8px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.inventory-pages button {
+  min-width: 28px;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+.inventory-pages button:is([aria-label="Önceki sayfa"], [aria-label="Sonraki sayfa"]) { font-size: 1rem; }
+.inventory-pages button[aria-current="page"] { background: var(--accent); color: var(--on-accent); font-weight: 690; }
+.inventory-pages button:hover:not([aria-current]):not(:disabled) { background: var(--line); color: var(--ink); }
+.inventory-pages button:focus-visible { outline-offset: -2px; }
 .inventory-pages button:disabled { cursor: default; opacity: .4; }
-@media (pointer: coarse) { .inventory-pages button { min-width: 32px; min-height: 38px; } }
-.inventory-pages span { padding-inline: 2px; color: var(--muted); }
+@media (pointer: coarse) { .inventory-pages button { min-width: 30px; min-height: 34px; } }
+.inventory-pages span { padding-inline: 1px; color: var(--muted); font-size: .75rem; }
 #owned-count, #owned-csv { margin-block: 16px; }
 #owned-books:empty { display: none; }
 .cover-preview-trigger { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 47px;
@@ -46,6 +70,8 @@
 [data-cover-status]:empty { display: none; }
 .page-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); width: min(390px, calc(100% - 16px)); }
 .compact-dialog { --dialog-gutter: clamp(12px, 3.8vw, 20px); padding: 0; overflow: hidden; }
+.compact-dialog:not(.book-editor) { width: min(100% - 24px, 460px); }
+.compact-dialog:is(#goal-dialog, #backup, #quick-progress, #shelf-editor, #quote-export) { width: min(100% - 24px, 380px); }
 .compact-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .compact-dialog .dialog-heading { padding: 5px var(--dialog-gutter); margin: 0; }
 .compact-dialog .dialog-heading h2 { font-size: 1.32rem; }
@@ -128,7 +154,8 @@
 .compact-dialog .dialog-body > .workspace-results { max-height: none; margin: 0; overflow: visible; }
 .compact-dialog :is(.primary, .quiet):not(.icon-action) { min-height: 36px; padding: 5px 10px; font-size: .83rem; }
 .compact-dialog .owned-actions-menu { margin: 0; }
-.compact-dialog .owned-actions-menu button { min-height: 40px; padding-block: 7px; }
+.compact-dialog .owned-actions-menu button { min-height: 38px; padding-block: 6px; }
+.compact-dialog .dialog-list-action { justify-self: start; border-color: transparent; padding-inline: 4px; color: var(--muted); }
 .compact-dialog .owned-filter-footer { justify-content: space-between; }
 .owned-filter-panel > :first-child { grid-column: 1 / -1; }
 .owned-filter-panel select { text-overflow: ellipsis; }
@@ -218,17 +245,20 @@
 /* Keep library controls in one lightweight toolbar; advanced options live in dialogs. */
 .owned-toolbar {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .owned-search {display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 260px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding-inline-start:10px;color:var(--muted);}
-.owned-search input {min-width:0;width:100%;background:transparent;border:0;padding-inline:2px 9px;}
+.owned-search input {min-width:0;min-height:38px;width:100%;background:transparent;border:0;padding-inline:2px 9px;}
 .owned-search:focus-within {outline:2px solid var(--accent);outline-offset:2px;}
 .owned-search input:focus-visible {outline:none;}
 .owned-search .icon {width:17px;height:17px;flex:none;}
 .owned-toolbar-options {display:flex;align-items:center;gap:6px;flex:1 1 260px;min-width:0;}
 .owned-shelf {flex:1;min-width:0;}
 .owned-shelf select {width:100%;font-size:.85rem;text-overflow:ellipsis;}
-.owned-filter-trigger {display:inline-flex;align-items:center;gap:5px;white-space:nowrap;min-height:42px;padding:6px 9px;font-size:.82rem;}
+.owned-filter-trigger { position: relative; }
 .owned-filter-trigger .icon {width:16px;height:16px;}
-#owned-filter-count {font-size:.7rem;background:var(--accent);color:var(--on-accent);border-radius:50%;min-width:17px;height:17px;display:grid;place-items:center;}
-#owned-actions-open {width:42px;height:42px;}
+#owned-filter-count {position:absolute;inset:-4px -4px auto auto;font-size:.7rem;background:var(--accent);color:var(--on-accent);border-radius:50%;min-width:17px;height:17px;display:grid;place-items:center;}
+#owned-filter, #owned-filters-open, #owned-actions-open {min-height:38px;}
+#owned-filters-open, #owned-actions-open {width:38px;height:38px;}
+.book-row .icon-action {border-color:transparent;}
+#owned-books[data-layout="grid"] .book-row .icon-action {align-self:end;}
 .owned-active-options {margin-top:7px;font-size:.75rem;}
 .owned-actions-menu {display:grid;margin-top:6px;}
 .owned-actions-menu button {background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;min-height:44px;padding:10px 2px;font-size:.9rem;}
@@ -267,18 +297,19 @@
 .quote-book-options > p {padding:6px 0;font-size:.85rem}
 
 /* Consistent compact detail and action surfaces */
-.detail-header {display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
-.detail-cover {position:relative;width:76px;height:112px;flex:none;border-radius:5px}
-.detail-info {display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.detail-header {display:flex;align-items:flex-start;gap:10px}
+.detail-cover {position:relative;width:56px;height:82px;flex:none;border-radius:5px}
+.detail-info {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .detail-info h3 {margin:0;font-size:1.05rem}
 .detail-info p {font-size:.85rem}
-.detail-actions {display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.detail-actions {display:flex;gap:5px;flex-wrap:wrap;margin-inline-end:auto;min-width:0}
 .book-title-link {border:0;background:none;text-align:start;font-weight:650;padding:0;color:inherit;line-height:inherit}
-.detail-section p {white-space:pre-wrap;overflow-wrap:anywhere}
+.detail-sections {margin-top:10px;}
+.detail-sections p {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem;padding-inline:4px;}
 
 .intro-actions {display:flex;align-items:center;gap:6px;flex:none}
 .workspace-results {display:grid;max-height:55dvh;overflow:auto;margin-top:8px}
-.workspace-result {display:grid;gap:3px;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:inherit;padding:10px 3px;overflow-wrap:anywhere;min-height:44px}
+.workspace-result {display:grid;gap:3px;text-align:start;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:inherit;padding:7px 3px;overflow-wrap:anywhere;min-height:38px}
 .workspace-result span {font-size:.82rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 
 .quote-toolbar {display:flex;gap:6px;align-items:center;margin-top:4px}
