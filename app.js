@@ -1,4 +1,5 @@
-import {matchesSearch, quoteArchive} from './library-tools.js?v=20261217';
+import {matchesSearch} from './library-tools.js?v=20261217';
+import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261218';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
 import { renderInsights, tagOptions } from './insights.js?v=20261217';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
@@ -38,6 +39,7 @@ let loadingStorage = false;
 const defaultStatusFilter = 'finished';
 let statusFilter = defaultStatusFilter;
 let pendingSpine;
+let readingPanel='books', quoteSelection=null, quoteReference=null;
 async function loadStorage() {
   const key = storageKey;
   loadingStorage = true;
@@ -58,7 +60,7 @@ async function loadStorage() {
 }
 await loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quotes-dialog', 'owned-filters-dialog', 'owned-actions-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'owned-filters-dialog', 'owned-actions-dialog'];
 const sync = createSync({
   read: () => ({ key: storageKey, raw: storageRaw, library, base }),
   async store(snapshot, next, remote) {
@@ -287,21 +289,69 @@ function showBookDetail(book, edit) {
   const section=(heading,text)=>{if(!text)return;const el=make('section','','detail-section');el.append(make('h3',heading),make('p',text));body.append(el);};
   section('Notlar',book.notes);section('Değerlendirme',book.review);
   section('Alıntılar',(book.quotes||[]).map(q=>(q.page?'s. '+q.page+' · ':'')+q.text).join('\n\n'));
+  body.append(action('Alıntı ekle',()=>{$('book-detail').close();openQuoteEditor(book.status?{source:'reading',book}:quoteSelectionForOwned(library,book));},'quiet'));
   if(book.status)section('Okuma geçmişi',finishDates(book).join(' · ')||'Henüz bitirme tarihi yok.');
   editDetail=edit;$('book-detail').showModal();
 }
 $('detail-edit').onclick=()=>{$('book-detail').close();editDetail?.();};
+function updateReadingPanel() {
+  for(const panel of ['books','quotes']){
+    $('reading-'+panel+'-panel').hidden=readingPanel!==panel;
+    $('reading-'+panel+'-tab').setAttribute('aria-pressed',String(readingPanel===panel));
+  }
+  const label=!$('books-view').hidden&&readingPanel==='quotes'?'Alıntı ekle':'Kitap ekle';
+  $('add').setAttribute('aria-label',label);$('add').title=label;
+  if(!$('books-view').hidden)(readingPanel==='quotes'?renderQuotes:renderBookList)();
+}
+for(const panel of ['books','quotes'])$('reading-'+panel+'-tab').onclick=()=>{readingPanel=panel;updateReadingPanel();};
 function renderQuotes() {
   const target=$('quote-results');target.replaceChildren();
-  const quotes=quoteArchive(library.books,$('quotes-query').value);
-  if(!quotes.length)target.append(make('p','Alıntı bulunamadı.','muted'));
+  const quotes=quoteEntries(library,$('quotes-query').value);
+  $('quote-count').textContent=amount.format(quotes.length)+' alıntı';
+  if(!quotes.length)target.append(make('p',$('quotes-query').value?'Aramana uygun alıntı yok.':'Henüz alıntın yok. + ile ilk alıntını ekle.','muted'));
   for(const q of quotes){
-    const section=make('section','','detail-section');section.append(make('p',q.text),make('p',[q.title,q.author,q.page?'s. '+q.page:''].filter(Boolean).join(' · '),'muted'));
-    const button=action('Kitabı aç',()=>{const b=library.books.find(b=>b.id===q.id);if(b){$('quotes-dialog').close();showBookDetail(b,()=>openEditor(b));}},'quiet');section.append(button);target.append(section);
+    const section=make('article','','quote-row');
+    const source=action(q.book.title,()=>showBookDetail(q.book,()=>openEditor(q.book)),'quote-source');
+    section.append(source,make('p',[q.book.author,q.page?'s. '+q.page:''].filter(Boolean).join(' · '),'muted'),make('p',q.text,'quote-text'));
+    const actions=make('div','','quote-actions');
+    actions.append(action('Düzenle',()=>openQuoteEditor({source:'reading',book:q.book},q)),
+      action('Kopyala',async()=>{try{await navigator.clipboard.writeText(q.text);notice('Alıntı kopyalandı.');}catch{notice('Kopyalanamadı. Metni seçerek kopyalayabilirsin.');}}),
+      action('Sil',async()=>{if(!confirm('Bu alıntı silinsin mi?'))return;try{await commit(removeQuote(library,q));renderQuotes();notice('Alıntı silindi.');}catch(e){notice(e.message);}}));
+    section.append(actions);target.append(section);
   }
 }
-$('open-quotes').onclick=()=>{$('quotes-query').value='';renderQuotes();$('quotes-dialog').showModal();};
+function renderQuoteOptions() {
+  const target=$('quote-book-options');target.replaceChildren();
+  const options=quoteBookOptions(library,$('quote-book-query').value);
+  if(!options.length)target.append(make('p','Kitap bulunamadı.','muted'));
+  for(const option of options){
+    const b=option.book,button=action('',()=>selectQuoteBook(option),'quote-option');
+    button.append(make('strong',b.title),make('span',[b.author,b.publisher,option.source==='reading'?states[b.status]:'Kütüphanem'].filter(Boolean).join(' · '),'muted'));target.append(button);
+  }
+}
+function selectQuoteBook(option) {
+  quoteSelection=option;
+  $('quote-book-picker').hidden=!!option;$('quote-selected').hidden=!option;
+  $('quote-owned-hint').hidden=option?.source!=='owned';
+  $('quote-book-change').hidden=!!quoteReference;
+  if(option){$('quote-selected-title').textContent=option.book.title;$('quote-selected-meta').textContent=[option.book.author,option.book.publisher].filter(Boolean).join(' · ');}
+  else renderQuoteOptions();
+}
+function openQuoteEditor(option=null,ref=null) {
+  quoteReference=ref; $('quotes-title').textContent=ref?'Alıntıyı düzenle':'Alıntı ekle';
+  $('quote-book-query').value='';$('quote-text').value=ref?.text||'';$('quote-page').value=ref?.page??'';
+  $('quote-error').hidden=true;selectQuoteBook(option);$('quote-editor').showModal();
+  $(option?'quote-text':'quote-book-query').focus();
+}
+$('quote-book-change').onclick=()=>{selectQuoteBook(null);$('quote-book-query').focus();};
+$('quote-book-query').addEventListener('input',renderQuoteOptions);
 $('quotes-query').addEventListener('input',renderQuotes);
+$('quote-form').addEventListener('submit',async event=>{
+  event.preventDefault();const button=$('quote-save');if(button.disabled)return;button.disabled=true;
+  try{await commit(writeQuote(library,quoteSelection,{text:$('quote-text').value,page:$('quote-page').value},quoteReference));$('quote-editor').close();render();notice('Alıntı kaydedildi.');}
+  catch(e){$('quote-error').textContent=e.message;$('quote-error').hidden=false;}
+  finally{button.disabled=false;}
+});
 const readingCoverScope = () => storageKey + ':reading';
 const readingCoverEditor = bindDeviceCoverEditor($('book-form'), $('book-cover-fields'), readingCoverScope, safeCover);
 function libraryRow(book) {
@@ -416,7 +466,7 @@ function render(animated) {
     item.append(spine);
     return item;
   }));
-  if (!$('books-view').hidden) renderBookList();
+  if (!$('books-view').hidden) updateReadingPanel();
   if (!$('owned-view').hidden) inventory.render();
   if (!$('stats-view').hidden) renderInsights(library);
 }
@@ -549,6 +599,7 @@ function openEditor(book = {}) {
 }
 
 $('add').addEventListener('click', () => {
+  if(!$('books-view').hidden&&readingPanel==='quotes'){openQuoteEditor();return;}
   resetSearch();
   $('owned-scan').hidden = false;
   searchResults = [];
@@ -593,7 +644,7 @@ $('book-form').addEventListener('submit', async event => {
     const enteredIsbn = $('book-isbn').value;
     const isbn = enteredIsbn === editing.isbn ? editing.isbn : canonicalIsbn(enteredIsbn);
     const next = saveBook(library, { ...editing, isbn, title: $('book-title').value, author: $('author').value,
-      publisher: $('publisher').value, ...Object.fromEntries(['genre','language','tags','notes','review','rating'].map(k=>[k,$('book-'+k).value])), quotes:parseQuotes($('book-quotes').value), pages: $('book-pages').value, status,
+      publisher: $('publisher').value, ...Object.fromEntries(['genre','language','tags','notes','review','rating'].map(k=>[k,$('book-'+k).value])), quotes:$('book-quotes').value===formatQuotes(editing.quotes)?editing.quotes:parseQuotes($('book-quotes').value), pages: $('book-pages').value, status,
       readTwice: $('read-twice').checked, firstFinishedOn: $('first-finish').disabled ? '' : $('first-finish').value,
       earlierFinishedOn: $('earlier-finish').disabled ? [] : $('earlier-finish').value.split(/\s+/).filter(Boolean),
       current: status === 'planned' ? 0 : $('current-page').value, date: $('read-date').disabled ? '' : $('read-date').value });
@@ -676,8 +727,8 @@ for (const tab of pageTabs) {
     if (showBooks) {
       statusFilter = defaultStatusFilter;
       updateFilterTrigger();
-      renderBookList();
-    } else if (pendingSpine) render();
+      updateReadingPanel();
+    } else {updateReadingPanel();if(pendingSpine)render();}
     window.scrollTo(0, 0);
   });
 }
@@ -906,6 +957,7 @@ setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   coverPreview.close();
   inventory.reset();
   $('reading-tag').value='';
+  readingPanel='books';quoteSelection=null;quoteReference=null;$('quotes-query').value='';$('quote-results').replaceChildren();
   sync.connect(null);
   storageKey = nextKey;
   library = blankLibrary(); base = blankLibrary(); storageRaw = null;

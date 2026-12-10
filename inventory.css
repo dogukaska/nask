@@ -155,3 +155,21 @@
 .duplicate-actions button {font-size:.78rem;padding:6px 9px;}
 .duplicate-preview {font-size:.76rem;margin-top:5px;}
 .duplicate-cover {width:33px;height:46px;object-fit:contain;flex:none;border-radius:3px;}
+
+/* Compact reading list / quotation workspace */
+.quote-tabs {display:flex;gap:.35rem;margin-bottom:1rem;border-bottom:1px solid var(--line,#8884)}
+.quote-tabs button {border:0;border-radius:0;background:transparent;padding:.55rem .85rem;border-bottom:2px solid transparent}
+.quote-tabs button[aria-pressed="true"] {border-bottom-color:currentColor;font-weight:650}
+.quote-count {margin:.65rem 0;font-size:.85rem}
+.quote-row {padding:.85rem 0;border-bottom:1px solid var(--line,#8884);overflow-wrap:anywhere}
+.quote-row p {margin:.25rem 0}
+.quote-source {background:none;border:0;padding:0;text-align:left;font-weight:650;color:inherit;cursor:pointer}
+.quote-text {white-space:pre-wrap;line-height:1.55}
+.quote-actions {display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}
+.quote-actions button {font-size:.78rem;padding:.3rem .55rem}
+.quote-book-options {max-height:12rem;overflow:auto;display:grid;margin:.4rem 0 .8rem}
+.quote-option {display:grid;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line,#8884);padding:.55rem;gap:.15rem;cursor:pointer}
+.quote-option span {font-size:.8rem}
+.quote-selected {display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.8rem;overflow-wrap:anywhere}
+.quote-selected p {margin:.15rem 0}
+.quote-page-field {max-width:13rem}

@@ -116,10 +116,10 @@ try {
   assert.equal(await page.locator('#stats-reading-panel').isVisible(), true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
   await page.locator('button[aria-controls="books-view"]').click();
-  await page.locator('#open-quotes').click();
+  await page.locator('#reading-quotes-tab').click();
   await page.locator('#quotes-query').fill('Test alıntısı');
   assert.match(await page.locator('#quote-results').textContent(), /Test alıntısı/);
-  await page.locator('#quotes-dialog [data-close]').click();
+  await page.locator('#reading-books-tab').click();
   await page.locator('button[aria-controls="owned-view"]').click();
   assert.equal(await page.locator('#owned-layout').isVisible(),false);
   await page.locator('#owned-filters-open').click();

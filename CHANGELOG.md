@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## 1.6.3
+
+- Okuma listesinde kompakt alıntı sekmesi; kitap seçerek hızlı ekleme, arama, düzenleme, kopyalama ve silme.
+
 ## 1.6.2
 
 - Mükerrer incelemesinde seçilen baskıyı koruma, farklı baskıları kalıcı olarak onaylama ve boş alanları güvenli birleştirme.
