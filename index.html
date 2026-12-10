@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=20261210">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./inventory.css?v=7">
   <title>Nask · Okuma Rafı</title>
@@ -106,6 +106,7 @@
 
     <section class="library" id="books-view" aria-labelledby="main-title" hidden>
       <div class="library-heading">
+        <label class="sr-only" for="library-query">Okuma listesinde ara</label><input id="library-query" type="search" placeholder="Okuma listesinde ara" maxlength="160">
         <p class="muted" id="books-status" role="status"></p>
         <details class="status-filter" id="status-filter">
           <summary class="icon-action" id="filter-trigger" aria-label="Okuma durumuna göre filtrele" title="Okuma durumuna göre filtrele">

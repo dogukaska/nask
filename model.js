@@ -73,6 +73,11 @@ export function readLibrary(value) {
     if (lastPage(parsed) > (pages ?? 100000) || (parsed.finishedOn && pages && lastPage(parsed) !== pages)) {
       throw new Error('Yedekteki ilerleme kitabın sayfa sayısıyla uyuşmuyor.');
     }
+    if (parsed.finishedOn && book.completionPages !== undefined) {
+      const completionPages = count(book.completionPages, true);
+      if (completionPages > (log.find(entry => entry.date === parsed.finishedOn)?.pages ?? 0)) throw new Error('Bitiş sayfaları ilerlemeyle uyuşmuyor.');
+      parsed.completionPages = completionPages;
+    }
     return parsed;
   });
   const goals = Object.fromEntries(Object.entries(value.goals).map(([year, target]) => {
@@ -92,25 +97,26 @@ export function saveBook(library, details, maxDate = today()) {
   const finished = details.status === 'finished';
   const readTwice = finished && details.readTwice === true;
   const undated = readTwice && !details.date;
-  const nextPage = undated ? (original ? lastPage(original) : 0)
-    : finished && pages ? pages : count(details.current || 0, true);
+  const previousPage = original ? lastPage(original) : 0;
+  const current = undated ? previousPage : finished && pages ? pages : count(details.current || 0, true);
+  if (details.status === 'planned' && current) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
+  const nextPage = details.status === 'planned' ? previousPage : current;
   if (readTwice && details.firstFinishedOn
       && (undated || !validDate(details.firstFinishedOn) || details.firstFinishedOn > date)) {
     throw new Error('İlk bitirme tarihi, son bitirme tarihinden sonra olamaz.');
   }
   if (pages && nextPage > pages) throw new Error('Okunan sayfa, kitabın toplam sayfasını aşamaz.');
-  if (details.status === 'planned' && nextPage) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
   if (readTwice && details.earlierFinishedOn?.some(value => !validDate(value) || value > (details.firstFinishedOn || date))) {
     throw new Error('Önceki bitirme tarihleri geçersiz.');
   }
   const log = (original?.log ?? []).map(entry => ({ ...entry }));
-  if (original?.finishedOn && finished && !undated && date !== original.finishedOn) {
+  let completionPages = original?.completionPages ?? 0;
+  if (original?.finishedOn && finished && !undated && date !== original.finishedOn && completionPages) {
     const completion = log.find(entry => entry.date === original.finishedOn);
     const target = log.find(entry => entry.date === date);
-    if (completion && target) {
-      target.pages += completion.pages;
-      completion.pages = 0;
-    } else if (completion) completion.date = date;
+    completion.pages -= completionPages;
+    if (target) target.pages += completionPages;
+    else log.push({ date, pages: completionPages });
   }
   const latestProgress = log.filter(entry => entry.pages).reduce((latest, entry) => entry.date > latest ? entry.date : latest, '');
   if (finished && !undated && latestProgress && date < latestProgress) {
@@ -122,16 +128,18 @@ export function saveBook(library, details, maxDate = today()) {
     const prior = log.find(entry => entry.date === date);
     if (prior) prior.pages += change;
     else log.push({ date, pages: change });
+    if (finished && !undated) completionPages += change;
   } else if (change < 0) {
     for (let i = log.length - 1; i >= 0 && change < 0; i--) {
       const removed = Math.min(log[i].pages, -change);
       log[i].pages -= removed;
+      if (finished && log[i].date === date) completionPages = Math.max(0, completionPages - removed);
       change += removed;
     }
   }
   const book = { ...details, id: original?.id ?? crypto.randomUUID(), pages,
     finishedOn: finished && !undated ? date : '', readTwice,
-    pausedOn: details.status === 'paused' ? date : '', log: log.filter(entry => entry.pages) };
+    pausedOn: details.status === 'paused' ? date : '', completionPages, log: log.filter(entry => entry.pages) };
   if (original?.finishedOn.slice(0, 4) !== book.finishedOn.slice(0, 4)) delete book.shelfIndex;
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
@@ -144,7 +152,7 @@ export function withPageCount(book, pages) {
   const final = log.at(-1);
   if (final?.date === book.finishedOn) log[log.length - 1] = { ...final, pages: final.pages + remaining };
   else log.push({ date: book.finishedOn, pages: remaining });
-  return { ...book, pages, log };
+  return { ...book, pages, log, completionPages: (book.completionPages ?? 0) + remaining };
 }
 
 const earlierReads = book => finishDates(book).slice(0, -1).filter(date => date < book.finishedOn);

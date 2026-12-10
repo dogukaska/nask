@@ -55,3 +55,19 @@ test('offline shell includes every local JS module referenced by application', (
     }
   }
 });
+
+test('returning a book to planned preserves reading history and resume progress', () => {
+  let lib = saveBook(blankLibrary(), { title: 'Kitap', pages: 300, status: 'reading', current: 75, date: '2025-12-31' }, date);
+  const log = lib.books[0].log;
+  lib = saveBook(lib, { ...lib.books[0], status: 'planned', current: 0 }, date);
+  assert.deepEqual(lib.books[0].log, log);
+  lib = saveBook(lib, { ...lib.books[0], status: 'reading', current: 100, date }, date);
+  assert.equal(yearStats(lib, 2025).pages, 75);
+  assert.equal(yearStats(lib, 2026).pages, 25);
+});
+test('moving a completion date moves only the pages recorded by the finish action', () => {
+  let lib = saveBook(blankLibrary(), { title: 'Kitap', pages: 100, status: 'reading', current: 80, date: '2025-12-31' }, date);
+  lib = saveBook(lib, { ...lib.books[0], status: 'finished', date: '2025-12-31' }, date);
+  lib = saveBook(lib, { ...lib.books[0], date: '2026-01-01' }, date);
+  assert.deepEqual(lib.books[0].log, [{ date: '2025-12-31', pages: 80 }, { date: '2026-01-01', pages: 20 }]);
+});

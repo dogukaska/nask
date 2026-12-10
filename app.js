@@ -1,7 +1,7 @@
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261210';
 import { setupInventory } from './inventory.js?v=20261210';
 import { blankLibrary, finishDates, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261210';
-import { canonicalIsbn, localBookMatches, safeCover } from './inventory-model.js?v=20261210';
+import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261210';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261210';
 import { setupUserMenu } from './user-menu.js?v=20261210';
 import { setupAccount } from './account.js?v=20261210';
@@ -308,14 +308,18 @@ function chooseBook(book) {
 }
 function renderBookList() {
   const books = library.books;
-  const shown = statusFilter === 'twice' ? books.filter(book => book.readTwice)
+  const query = searchKey($('library-query').value);
+  const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice)
     : statusFilter ? books.filter(book => book.status === statusFilter) : books;
+  const shown = query ? filtered.filter(book => query.split(' ').every(term => searchKey([book.title, book.author, book.publisher, book.isbn].join(' ')).includes(term))) : filtered;
   $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
+    : query ? 'Aramana uyan kitap bulunamadı.'
     : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
   $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
 }
+$('library-query').addEventListener('input', renderBookList);
 function render(animated) {
   if (animated) pendingSpine = animated;
   const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
@@ -459,7 +463,7 @@ function editorFields() {
   $('date-label').textContent = twice ? 'Kayıtlı bitirme tarihi' : finished ? 'Bitiş tarihi'
     : status === 'paused' ? 'Yarıda bırakma tarihi' : 'İlerleme tarihi';
   $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
-    : status === 'planned' ? '' : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
+    : status === 'planned' ? (editing.id && lastPage(editing) ? 'Önceki okuma ilerlemen saklanır.' : '') : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
