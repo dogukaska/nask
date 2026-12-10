@@ -1,4 +1,4 @@
-import { blankLibrary, readLibrary } from './model.js?v=13';
+import { blankLibrary, readLibrary } from './model.js?v=20261210';
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -51,6 +51,32 @@ function checked(result) {
   return result.data;
 }
 
+export async function readCloudLibrary(client, id, signal) {
+  if (typeof client.rpc === 'function') {
+    const response = await client.rpc('nask_read_library').abortSignal(signal);
+    if (!['PGRST202', '42883'].includes(response.error?.code)) {
+      return { row: checked(response), partitioned: true };
+    }
+  }
+  const row = checked(await client.from('nask_libraries').select('revision,library')
+    .eq('user_id', id).abortSignal(signal).maybeSingle());
+  return { row, partitioned: false };
+}
+
+export async function writeCloudLibrary(client, id, row, revision, library, partitioned, signal) {
+  if (partitioned) {
+    return checked(await client.rpc('nask_write_library', {
+      expected: row?.revision ?? null, next_revision: revision, snapshot: library,
+    }).abortSignal(signal));
+  }
+  const table = () => client.from('nask_libraries');
+  const result = await (row
+    ? table().update({ revision, library }).eq('user_id', id).eq('revision', row.revision)
+    : table().insert({ user_id: id, revision, library }))
+    .select('revision').abortSignal(signal).maybeSingle();
+  return result.error?.code === '23505' ? false : Boolean(checked(result));
+}
+
 export function createSync({ read, store, ready, report, showConflicts }) {
   let account;
   let controller;
@@ -65,11 +91,9 @@ export function createSync({ read, store, ready, report, showConflicts }) {
     const current = controller = new AbortController();
     const { signal } = current;
     const timeout = setTimeout(() => current.abort(), 20_000);
-    const table = () => active.client.from('nask_libraries');
     try {
       for (let attempt = 0; attempt < 4; attempt++) {
-        const row = checked(await table().select('revision,library')
-          .eq('user_id', active.id).abortSignal(signal).maybeSingle());
+        const { row, partitioned } = await readCloudLibrary(active.client, active.id, signal);
         signal.throwIfAborted();
         if (!ready()) { queued = true; return; }
         const snapshot = read();
@@ -81,7 +105,8 @@ export function createSync({ read, store, ready, report, showConflicts }) {
           report('Bazı kayıtlar iki cihazda da değişti.');
           return;
         }
-        if (!store(snapshot, merged.library, remote)) continue;
+        if (!await store(snapshot, merged.library, remote)) continue;
+        signal.throwIfAborted();
         if (row ? same(merged.library, remote) : same(merged.library, blankLibrary())) {
           decisions.clear();
           report('Kayıtlar hesabınla eşitlendi.');
@@ -89,16 +114,12 @@ export function createSync({ read, store, ready, report, showConflicts }) {
         }
 
         const revision = crypto.randomUUID();
-        const result = await (row
-          ? table().update({ revision, library: merged.library })
-            .eq('user_id', active.id).eq('revision', row.revision)
-          : table().insert({ user_id: active.id, revision, library: merged.library }))
-          .select('revision').abortSignal(signal).maybeSingle();
+        if (!await writeCloudLibrary(active.client, active.id, row, revision, merged.library, partitioned, signal)) continue;
         signal.throwIfAborted();
-        if (result.error?.code === '23505' || !checked(result)) continue;
 
         const latest = read();
-        if (!same(latest.base, remote) || !store(latest, latest.library, merged.library)) continue;
+        if (!same(latest.base, remote) || !await store(latest, latest.library, merged.library)) continue;
+        signal.throwIfAborted();
         if (!same(latest.library, merged.library)) { queued = true; return; }
         decisions.clear();
         report('Kayıtlar hesabınla eşitlendi.');

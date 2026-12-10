@@ -1,0 +1,16 @@
+# Sürüm notları
+
+## 1.1.0 (geliştirme)
+
+- Kitaplık kayıtları ve revizyon önbelleği IndexedDB'ye taşındı; eski LocalStorage verisini koruyan geçiş eklendi.
+- Özel kitap kapakları okuma ve envanter modellerinin, JSON yedeğinin ve bulut eşitlemesinin parçası oldu.
+- Uygulama kabuğu için service worker eklendi.
+- İkiden fazla geçmiş bitirme tarihini saklama ve sayfa toplamlarına dahil etme desteği eklendi.
+- Katalog kapak aramalarında bağımsız istek hatalarından sonra devam edebilme.
+- Ortak hesap modüllerini yeniden bağlanınca kontrol etme.
+- GitHub Actions test iş akışı, ek regresyon testleri ve kaynak doğrulaması.
+- İsteğe bağlı, henüz üretimde uygulanmamış bölümlenmiş Supabase şeması ve geriye uyumlu RPC istemcisi.
+
+## Önceki durum
+
+Kişisel raf, okuma listesi, fiziksel envanter, 1000Kitap CSV aktarımı, ISBN taraması, tema ve Dijital Çakı hesabıyla eşitleme.

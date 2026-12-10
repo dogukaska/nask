@@ -2,10 +2,41 @@
 
 [Nask’ı aç](https://dogukaska.github.io/nask/)
 
-Okuduğun kitapları ekle, kaldığın sayfayı ve yıllık okuma hedefini takip et. Bitirdiğin kitaplar seçili yılın rafında görünür.
+Kişisel okuma rafı, okuma listesi ve fiziksel kitap koleksiyonu. Türkçe, mobil uyumlu ve bağımlılıksız bir HTML/CSS/JavaScript uygulaması.
 
-**Kitap ekle** ile kitap adı, yazar veya ISBN ara. Önce kendi kayıtların gösterilir. Okuma Listem ve Kütüphanem’e eklerken ISBN barkodunu da okutabilirsin. Kendi baskını seçtiğinde mevcut kapak, yazar, yayınevi ve sayfa bilgileri doldurulur. Baskı bilgileri eksikse soruları elle tamamlayabilirsin. **Okuyacağım**, **Okuyorum**, **Okudum** ve **Yarıda bıraktım** durumları kullanılabilir.
+## Kullanım
 
-Okuduğun sayfalar kaydettiğin ilerleme tarihine göre ilgili yıla yazılır. Bir kitabı bitirdiğinde sadece henüz işlenmemiş sayfalar eklenir. Özette sayfa bilgisi eksik kitaplar gösterilir. Bu bilgiyi kitap düzenleme ekranından girebilirsin.
+- **Rafım:** Yıl seçimi, sürüklenebilir kitap kapakları, yıllık hedef ve okuma istatistikleri.
+- **Okuma Listem:** Kitap adı, yazar veya ISBN ile arama; mevcut kayıtlarından, Open Library ve Google Books’tan seçim; barkod tarama veya elle ekleme. Okuma durumunu, sayfayı ve tarihi kaydet. Birden fazla okumanın bitirme tarihlerini ekleyebilirsin.
+- **Kütüphanem:** Fiziksel kitaplarını raflara ayır, raf adını değiştir veya rafları birleştir. ISBN ile arama, sayfalama ve CSV aktarımı mevcut.
+- **Yedekler:** JSON ile tüm kitaplığını, ilerleme kayıtlarını, hedefleri, rafları ve özel kapakları yedekle. 1000Kitap CSV dosyasından okuma geçmişini aktar.
+- **Kapaklar:** Katalog kapağı veya cihazdan özel JPEG kapak. İşlenen fotoğraflar en büyük kenarı 900 piksel olacak şekilde sıkıştırılır.
+- **Hesap:** Üyeliksiz kayıtlar bu tarayıcıda, hesaplı kayıtlar ayrı yerel alanda tutulur. Dijital Çakı hesabı ile cihazlar arası eşitleme yapılır. Çakışmalarda yerel veya bulut sürümünü seç.
 
-Nask’ta mevcut Dijital Çakı hesabınla giriş yapabilir veya üyeliksiz devam edebilirsin. Aynı hesapla giriş yaptığın cihazlarda kitaplar, okuma ilerlemesi ve yıllık hedefler eşitlenir. Bağlantı yokken değişiklikler tarayıcıda kalır ve bağlantı geri geldiğinde gönderilir. Aynı kayıt iki cihazda değiştiyse kullanıcı menüsünden hangi sürümün kalacağını seçebilirsin. Üyeliksiz kayıtlar bu tarayıcıda kalır. **Yedekler** üzerinden JSON dosyası indirip başka tarayıcıya aktarabilirsin. Çevrimiçi arama sorguları Open Library ve Google Books’a gider. [Open Library](https://openlibrary.org/dev/docs/api/search)
+## Depolama ve çevrimdışı kullanım
+
+IndexedDB, kitaplık için ana yerel depodur. İlk açılış eski LocalStorage verisini kopyalar; eski kaynak kurtarma için olduğu gibi bırakılır. Özel kapakların eski cihaz veritabanındaki kopyaları da uygun kayıtlarla eşleşince kitaplığa taşınır. Yeni kayıtlar eski uygulama sürümünde görünmez; birden fazla sekmede farklı sürümlerle düzenleme yapma. Yedeklerini düzenli indir.
+
+Service worker ilk başarılı çevrimiçi açılıştan sonra Nask’ın kendi uygulama dosyalarını önbelleğe alır. Katalog sorgusu, harici kapak, giriş ve bulut eşitleme internet gerektirebilir. Ortak hesap modülleri başka bir Dijital Çakı deposundan sunulur; yerel geliştirmede misafir modu çalışır. Hesap modülü erişilemezse giriş yapılamaz, mevcut yerel misafir verisi korunur.
+
+## Geliştirme
+
+Node.js 24 ve Python 3 gerekir.
+
+- `npm test` — iş mantığı testleri
+- `npm run check` — JavaScript sözdizimi doğrulaması
+- `npm start` — http://127.0.0.1:3211/
+
+Her push ve PR için GitHub Actions test çalıştırır. Yeni dağıtımda değişen dosya URL’leri, `sw.js` önbellek adı ve precache listesi birlikte güncellenmelidir.
+
+## Supabase
+
+Mevcut dağıtım `supabase/nask-libraries.sql` tablosunu kullanabilir. Kullanıcı başına tek satırda 15 MB sınırı vardır. Alternatif `supabase/nask-partitioned.sql`, kayıtları ayrı satırlarda saklayan ve atomik revizyon kontrollü yazma sağlayan iki RPC tanımlar. Yeni istemci RPC yoksa mevcut tabloyu kullanır. Özel kapaklar da veriyle eşitlenir; eski 15 MB sınırına ulaşılırsa yerel kayıtlar kalır, bulut yazımı başarısız olabilir.
+
+**Üretim geçişi:** Önce staging üzerinde iki hesap, eski kayıtlar, eşzamanlı yazma, silme, RLS ve eski istemci davranışı test edilmeli. Yeni istemci yayınlandıktan sonra eski açık istemciler kapatılmalı; ardından SQL uygulanmalı. İlk değişiklik eski kaydı bölümlenmiş tablolara kopyalar; eski tablo silinmez. Eski istemciler bölümlenmiş verileri okuyamaz. Geri dönüş için yeni tablolardan güncel verinin yedeği alınmalı; eski tabloya doğrudan dönmek yeni işlem kaybına yol açabilir.
+
+## Gizlilik
+
+Katalog aramaları Open Library ve Google Books’a gider. Hesap ve bulut verileri Supabase üzerinden işlenir. Yerel yedek özel kapaklar dahil kişisel veriler içerir. Service worker özel JSON veya hesap API yanıtlarını önbelleğe almaz.
+
+[Sürüm notları](CHANGELOG.md)

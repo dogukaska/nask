@@ -92,6 +92,19 @@ export function safeCover(value) {
     return url.origin === 'https://img.kitapyurdu.com' && url.pathname.startsWith('/v1/getImage/') ? url.href : '';
   } catch { return ''; }
 }
+// Only locally generated JPEG data is accepted; never interpret arbitrary data URLs.
+export function customCover(value) {
+  if (value === '') return '';
+  if (typeof value !== 'string' || value.length > 2_000_000
+      || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    throw new Error('Geçersiz özel kitap kapağı.');
+  }
+  return value;
+}
+export function customCoverFields(book) {
+  return Object.hasOwn(book, 'customCover') ? { customCover: customCover(book.customCover) } : {};
+}
+
 export function ownedBook(book) {
   const title = clean(book?.title, 250);
   if (!title) throw new Error('Kitap adını gir.');
@@ -101,7 +114,7 @@ export function ownedBook(book) {
   }
   const isbn = canonicalIsbn(book.isbn);
   return { id: book.id || (isbn ? 'isbn-' + isbn : crypto.randomUUID()), title, author: clean(book.author, 200),
-    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), shelf: clean(book.shelf, 80) };
+    publisher: clean(book.publisher, 160), isbn, pages, cover: safeCover(book.cover), ...customCoverFields(book), shelf: clean(book.shelf, 80) };
 }
 export function readInventory({ owned = [], shelves = [] }) {
   if (!Array.isArray(owned) || owned.length > 10000 || !Array.isArray(shelves) || shelves.length > 10000) {

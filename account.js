@@ -18,7 +18,12 @@ export async function setupAccount({ notice, closeUserMenu, onSession }) {
     if (userId !== previous) onSession(userId, client);
   }
 
-  try {
+  let initializing = false;
+  let initialized = false;
+  async function initialize() {
+    if (initializing || initialized) return;
+    initializing = true;
+    try {
     const { hasStoredSession, sessionStorageKey } = await import('/hesap/session.js?v=1');
     async function connectAccount() {
       if (ready || connecting || !hasStoredSession()) return connecting;
@@ -52,12 +57,17 @@ export async function setupAccount({ notice, closeUserMenu, onSession }) {
     }
 
     window.addEventListener('pageshow', connectAccount);
+    window.addEventListener('online', connectAccount);
     window.addEventListener('storage', event => {
       if (event.key === sessionStorageKey) connectAccount();
     });
+    initialized = true;
     await connectAccount();
-  } catch {
-    // The reading shelf is usable while the shared account page is unavailable.
-    render(null);
+    } catch {
+      // The reading shelf is usable while the shared account page is unavailable.
+      render(null);
+    } finally { initializing = false; }
   }
+  window.addEventListener('online', initialize);
+  await initialize();
 }
