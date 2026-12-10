@@ -93,6 +93,8 @@ try {
   assert.equal(await page.locator('#stats-chart button').count(), 1);
   await page.locator('#stats-reading-kind').selectOption('genre');
   assert.match(await page.locator('#stats-reading-rank').textContent(), /Roman/);
+  assert.equal(await page.locator('#reading-calendar button').count() >= 365,true);
+  assert.match(await page.locator('#year-report').textContent(), /Okunan sayfa/);
   await page.locator('[data-stats-panel="collection"]').click();
   assert.equal(await page.locator('#stats-reading-panel').isVisible(), false);
   assert.equal(await page.locator('#stats-collection-panel').isVisible(), true);
@@ -100,7 +102,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261214');
+    const { renderInsights } = await import('/insights.js?v=20261215');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
@@ -113,6 +115,17 @@ try {
   await page.locator('[data-stats-panel="reading"]').click();
   assert.equal(await page.locator('#stats-reading-panel').isVisible(), true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+  await page.locator('button[aria-controls="books-view"]').click();
+  await page.locator('#open-quotes').click();
+  await page.locator('#quotes-query').fill('Test alıntısı');
+  assert.match(await page.locator('#quote-results').textContent(), /Test alıntısı/);
+  await page.locator('#quotes-dialog [data-close]').click();
+  await page.locator('button[aria-controls="owned-view"]').click();
+  await page.locator('#owned-layout').selectOption('grid');
+  assert.equal(await page.locator('#owned-books').getAttribute('data-layout'),'grid');
+  await page.locator('#owned-duplicates').click();
+  assert.match(await page.locator('#duplicate-results').textContent(), /bulunamadı/);
+  await page.locator('#duplicates-dialog [data-close]').click();
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {

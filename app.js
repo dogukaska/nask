@@ -1,10 +1,11 @@
+import {matchesSearch, quoteArchive} from './library-tools.js?v=20261215';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261214';
+import { renderInsights, tagOptions } from './insights.js?v=20261215';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261211';
-import { setupInventory } from './inventory.js?v=20261214';
+import { setupInventory } from './inventory.js?v=20261215';
 import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261211';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261211';
-import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261211';
+import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261215';
 import { setupUserMenu } from './user-menu.js?v=20261211';
 import { setupAccount } from './account.js?v=20261211';
 import { createSync } from './sync.js?v=20261211';
@@ -57,7 +58,7 @@ async function loadStorage() {
 }
 await loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quotes-dialog'];
 const sync = createSync({
   read: () => ({ key: storageKey, raw: storageRaw, library, base }),
   async store(snapshot, next, remote) {
@@ -276,6 +277,31 @@ function listRow(book, description, label, click, symbol, loadDeviceCover) {
   item.append(copy, button);
   return item;
 }
+let editDetail;
+function showBookDetail(book, edit) {
+  const body=$('detail-body');body.replaceChildren();
+  const title=make('h3',book.title);body.append(title);
+  body.append(make('p',[book.author,book.publisher,book.pages?amount.format(book.pages)+' sayfa':'',book.shelf,classificationText(book),book.isbn?'ISBN '+book.isbn:''].filter(Boolean).join(' · '),'muted'));
+  if(book.rating)body.append(make('p','Puan: '+book.rating+'/5'));
+  if(book.status)body.append(make('p',states[book.status]+' · '+amount.format(totalReadPages(book))+' okunan sayfa'));
+  const section=(heading,text)=>{if(!text)return;const el=make('section','','detail-section');el.append(make('h3',heading),make('p',text));body.append(el);};
+  section('Notlar',book.notes);section('Değerlendirme',book.review);
+  section('Alıntılar',(book.quotes||[]).map(q=>(q.page?'s. '+q.page+' · ':'')+q.text).join('\n\n'));
+  if(book.status)section('Okuma geçmişi',finishDates(book).join(' · ')||'Henüz bitirme tarihi yok.');
+  editDetail=edit;$('book-detail').showModal();
+}
+$('detail-edit').onclick=()=>{$('book-detail').close();editDetail?.();};
+function renderQuotes() {
+  const target=$('quote-results');target.replaceChildren();
+  const quotes=quoteArchive(library.books,$('quotes-query').value);
+  if(!quotes.length)target.append(make('p','Alıntı bulunamadı.','muted'));
+  for(const q of quotes){
+    const section=make('section','','detail-section');section.append(make('p',q.text),make('p',[q.title,q.author,q.page?'s. '+q.page:''].filter(Boolean).join(' · '),'muted'));
+    const button=action('Kitabı aç',()=>{const b=library.books.find(b=>b.id===q.id);if(b){$('quotes-dialog').close();showBookDetail(b,()=>openEditor(b));}},'quiet');section.append(button);target.append(section);
+  }
+}
+$('open-quotes').onclick=()=>{$('quotes-query').value='';renderQuotes();$('quotes-dialog').showModal();};
+$('quotes-query').addEventListener('input',renderQuotes);
 const readingCoverScope = () => storageKey + ':reading';
 const readingCoverEditor = bindDeviceCoverEditor($('book-form'), $('book-cover-fields'), readingCoverScope, safeCover);
 function libraryRow(book) {
@@ -287,11 +313,13 @@ function libraryRow(book) {
   const date = book.pausedOn || book.finishedOn;
   const dateLabel = date ? dayLabel.format(new Date(date)) : '';
   const note = book.readTwice && dated < 2 ? (dated ? 'Bir okumanın tarihi eksik' : 'Bitirme tarihleri eksik') : '';
-  return listRow(book, [book.author, status, dateLabel, note, progress, classificationText(book), book.rating ? book.rating + '/5' : ''].filter(Boolean).join(' · '),
+  const row=listRow(book, [book.author, status, dateLabel, note, progress, classificationText(book), book.rating ? book.rating + '/5' : ''].filter(Boolean).join(' · '),
     'Kitabı düzenle', () => openEditor(book), '#i-pencil', () => readDeviceCover(readingCoverScope(), book.id));
+  const detail=action('Ayrıntılar',()=>showBookDetail(book,()=>openEditor(book)),'quiet');row.append(detail);return row;
 }
 const inventory = setupInventory({
   getLibrary: () => library, getScope: () => storageKey, commit, listRow, notice,
+  showDetail: showBookDetail,
   isReading: () => $('owned-view').hidden, onReadingScan: openEditor,
 });
 function localSearch(query) {
@@ -315,16 +343,22 @@ function renderBookList() {
   const tag = $('reading-tag').value;
   const filtered = statusFilter === 'twice' ? books.filter(book => book.readTwice || finishDates(book).length>1)
     : statusFilter ? books.filter(book => book.status === statusFilter) : books;
-  const shown = filtered.filter(book => (!tag || (book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===tag)) && (!query || query.split(' ').every(term => searchKey([book.title, book.author, book.publisher, book.isbn, classificationText(book)].join(' ')).includes(term))));
+  const shown = filtered.filter(book => (!tag || (book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===tag)) && (!query || matchesSearch([book.title, book.author, book.publisher, book.isbn, classificationText(book)].join(' '),query)));
   $('books-status').textContent = [statusLabel(), amount.format(shown.length) + ' kitap'].filter(Boolean).join(' · ');
   $('empty-books').hidden = shown.length > 0;
   $('empty-books').textContent = !books.length ? 'Kitap ekleyerek okumalarını kaydetmeye başla.'
     : query ? 'Aramana uyan kitap bulunamadı.'
     : statusFilter === 'reading' ? 'Şu anda okuduğun bir kitap yok.' : 'Bu durumda kayıtlı kitap yok.';
-  $('books').replaceChildren(...[...shown].reverse().map(libraryRow));
+  const mode=$('reading-sort').value;
+  const title=(a,b)=>a.title.localeCompare(b.title,'tr');
+  const ordered=[...shown];
+  if(mode==='recent')ordered.reverse();
+  else ordered.sort((a,b)=>mode==='author'?a.author.localeCompare(b.author,'tr')||title(a,b):mode==='pages'?(a.pages??Infinity)-(b.pages??Infinity)||title(a,b):mode==='rating'?(b.rating||0)-(a.rating||0)||title(a,b):title(a,b));
+  $('books').replaceChildren(...ordered.map(libraryRow));
 }
 $('library-query').addEventListener('input', renderBookList);
 $('reading-tag').addEventListener('change', renderBookList);
+$('reading-sort').addEventListener('change',renderBookList);
 $('stats-year').addEventListener('change',()=>renderInsights(library));
 function render(animated) {
   if (animated) pendingSpine = animated;

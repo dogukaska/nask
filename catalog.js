@@ -21,7 +21,7 @@ async function lookup(path, signal) {
 
 function edition(row, book) {
   return {
-    ...book, title: row.title || book.title, edition: row.key || '', publisher: row.publishers?.[0] || '',
+    ...book, title: row.title || book.title, edition: row.key || '', published: row.publish_date || '', publisher: row.publishers?.[0] || '',
     isbn: row.isbn_13?.[0] || row.isbn_10?.[0] || '', pages: Number.isSafeInteger(row.number_of_pages)
       && row.number_of_pages > 0 && row.number_of_pages <= 100000 ? row.number_of_pages : null,
     cover: cover(row.covers?.find(id => id > 0)) || (row.key === book.preferredEdition ? book.cover : ''),
@@ -153,7 +153,7 @@ async function searchGoogleBooks(query, signal) {
     q: isbn ? 'isbn:' + isbn : query,
     maxResults: 10,
     printType: 'books',
-    fields: 'items(id,volumeInfo(title,authors,publisher,pageCount,industryIdentifiers,imageLinks))',
+    fields: 'items(id,volumeInfo(title,authors,publisher,pageCount,industryIdentifiers,imageLinks,publishedDate))',
   });
   const response = await fetch('https://www.googleapis.com/books/v1/volumes?' + params, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(6500)]),
@@ -171,7 +171,7 @@ async function searchGoogleBooks(query, signal) {
       title: book.title, author: book.authors?.join(', ') || '', publisher: book.publisher || '',
       isbn: isbn || codes[0] || '',
       pages: Number.isSafeInteger(book.pageCount) && book.pageCount > 0 && book.pageCount <= 100000 ? book.pageCount : null,
-      cover: safeCover(thumbnail), edition: 'google-books:' + id, source: 'Google Books',
+      published: book.publishedDate || '', cover: safeCover(thumbnail), edition: 'google-books:' + id, source: 'Google Books',
     }];
   });
 }

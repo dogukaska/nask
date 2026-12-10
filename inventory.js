@@ -1,7 +1,8 @@
+import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261215';
 import { classificationText } from './book-details.js?v=20261211';
-import { tagOptions } from './insights.js?v=20261214';
+import { tagOptions } from './insights.js?v=20261215';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261211';
-import { searchBookCatalogs } from './catalog.js?v=20261211';
+import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261215';
 import { bindOwnedCsv } from './owned-csv.js?v=20261211';
 import { bindDeviceCoverEditor, readDeviceCover, writeDeviceCover } from './device-cover.js?v=20261211';
 
@@ -12,12 +13,21 @@ const sameName = (a, b) => a.trim().toLocaleLowerCase('tr') === b.trim().toLocal
 const pageSize = 50;
 const coverCacheSize = pageSize * 3;
 
-export function setupInventory({ getLibrary, getScope, commit, listRow, notice, isReading, onReadingScan }) {
+export function setupInventory({ getLibrary, getScope, commit, listRow, notice, isReading, onReadingScan, showDetail }) {
   let editing;
   let filter = '*';
   let camera;
   let page = 1;
   let indexedBooks;
+  let displayed = [], visible = [];
+  let selecting = false;
+  const selected = new Set();
+  function updateSelection() {
+    $('owned-select').setAttribute('aria-pressed',String(selecting));
+    $('owned-selection').hidden=!selecting;
+    $('owned-selection-count').textContent=selected.size+' kitap seçildi';
+    $('owned-bulk').disabled=!selected.size;
+  }
   let sortedBooks = [];
   const searchTexts = new WeakMap();
   const rowCache = new Map();
@@ -43,14 +53,22 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
       const added = { book };
       const scope = getScope();
       added.node = listRow(book, [book.author, book.shelf, classificationText(book)].filter(Boolean).join(' · '),
-        'Kitabı düzenle', () => edit(added.book), '#i-pencil', () => readDeviceCover(scope, book.id));
+        'Ayrıntılar', () => showDetail(added.book,()=>edit(added.book)), '', () => readDeviceCover(scope, book.id));
       entry = added;
     }
     entry.book = book;
     rowCache.delete(book.id);
     rowCache.set(book.id, entry);
     if (rowCache.size > coverCacheSize) rowCache.delete(rowCache.keys().next().value);
-    return entry.node;
+    const node=entry.node;
+    node.querySelector('.owned-checkbox')?.remove();
+    if(selecting) {
+      const control=document.createElement('input');control.type='checkbox';control.className='owned-checkbox';control.checked=selected.has(book.id);
+      control.setAttribute('aria-label',book.title+' seç');
+      control.onchange=()=>{if(control.checked) selected.add(book.id);else selected.delete(book.id);updateSelection();};
+      node.prepend(control);
+    }
+    return node;
   }
   function renderPagers(last) {
     const start = Math.max(1, Math.min(page - 1, last - 3));
@@ -88,14 +106,19 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     }
   }
   function renderBooks() {
-    const { owned } = getLibrary();
+    const { owned, books } = getLibrary();
+    if(selected.size){const ids=new Set(owned.map(b=>b.id));for(const id of selected) if(!ids.has(id))selected.delete(id);}
     if (owned !== indexedBooks) {
       indexedBooks = owned;
       sortedBooks = [...owned].sort((a, b) => byName(a.title, b.title));
     }
     const query = searchKey($('owned-search').value);
     const terms = query ? query.split(' ') : [];
-    const shown = sortedBooks.filter(book => {
+    const index=readingIndex(books);
+    const mode=$('owned-smart').value;
+    const duplicates=mode==='duplicates'?new Set(duplicateGroups(owned).flat().map(b=>b.id)):null;
+    const shown = ($('owned-sort').value==='title'?sortedBooks:sortCollection(owned,$('owned-sort').value,index)).filter(book => {
+      if(duplicates ? !duplicates.has(book.id) : !smartMatch(book,mode,index)) return false;
       if (filter !== '*' && book.shelf !== selectedShelf()) return false;
       if ($('owned-tag').value && !(book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===$('owned-tag').value)) return false;
       if (!terms.length) return true;
@@ -104,7 +127,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
         text = searchKey([book.title, book.author, book.isbn, book.publisher, classificationText(book)].join(' '));
         searchTexts.set(book, text);
       }
-      return terms.every(term => text.includes(term));
+      return matchesSearch(text,query);
     });
     const last = Math.max(1, Math.ceil(shown.length / pageSize));
     page = Math.min(page, last);
@@ -112,9 +135,12 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     const range = last > 1 ? ' · ' + (offset + 1).toLocaleString('tr') + '–'
       + Math.min(offset + pageSize, shown.length).toLocaleString('tr') : '';
     $('owned-count').textContent = shown.length ? shown.length.toLocaleString('tr') + ' kitap' + range
-      : query ? 'Eşleşen kitap bulunamadı.'
+      : query || mode || $('owned-tag').value ? 'Eşleşen kitap bulunamadı.'
       : filter === '*' ? 'Sahip olduğun ilk kitabı + ile ekleyebilirsin.' : 'Bu rafta henüz kitap yok.';
-    $('owned-books').replaceChildren(...shown.slice(offset, offset + pageSize).map(rowFor));
+    displayed=shown; visible=shown.slice(offset,offset+pageSize);
+    $('owned-books').dataset.layout=$('owned-layout').value;
+    $('owned-books').replaceChildren(...visible.map(rowFor));
+    updateSelection();
     renderPagers(last);
   }
   for (const pager of pagers) {
@@ -151,11 +177,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
   searchToggle.addEventListener('click', () => {
     const open = searchField.hidden;
     showSearch(open);
-    if (open) {
-      filter = '*';
-      $('owned-filter').value = filter;
-      search.focus({ preventScroll: true });
-    }
+    if (open) search.focus({ preventScroll: true });
     showFirstPage();
   });
   search.addEventListener('input', showFirstPage);
@@ -166,6 +188,33 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     showFirstPage();
     searchToggle.focus({ preventScroll: true });
   });
+  for(const id of ['owned-smart','owned-sort','owned-layout']) $(id).addEventListener('change',showFirstPage);
+  $('owned-select').onclick=()=>{selecting=!selecting; selected.clear();renderBooks();};
+  $('owned-select-page').onclick=()=>{for(const b of visible) selected.add(b.id);renderBooks();};
+  $('owned-bulk').onclick=()=>{$('bulk-summary').textContent=selected.size+' kitap güncellenecek.';$('bulk-value').value='';$('bulk-error').hidden=true;$('bulk-dialog').showModal();};
+  $('bulk-form').onsubmit=async event=>{
+    event.preventDefault();const ids=[...selected];
+    try {await commit(bulkEdit(getLibrary(),ids,$('bulk-key').value,$('bulk-value').value));selected.clear();selecting=false;$('bulk-dialog').close();render();notice('Seçilen kitaplar güncellendi.');}
+    catch(error){showError('bulk-error',error.message);}
+  };
+  $('owned-random').onclick=()=>{
+    const index=readingIndex(getLibrary().books);
+    const pool=displayed.filter(b=>smartMatch(b,'unread',index));
+    if(!pool.length){notice('Bu seçimde bitirilmemiş kitap bulunamadı.');return;}
+    const book=pool[Math.floor(Math.random()*pool.length)];showDetail(book,()=>edit(book));
+  };
+  $('owned-duplicates').onclick=()=>{
+    const groups=duplicateGroups(getLibrary().owned), target=$('duplicate-results');
+    target.replaceChildren();
+    if(!groups.length){target.textContent='Olası mükerrer kitap bulunamadı.';}
+    for(const group of groups){
+      const section=document.createElement('section');section.className='stats-card';
+      const title=document.createElement('h3');title.textContent=group[0].title;section.append(title);
+      for(const b of group){const button=document.createElement('button');button.type='button';button.className='quiet';button.textContent=[b.author,b.publisher,b.pages?b.pages+' sayfa':'',b.isbn].filter(Boolean).join(' · ')||b.title;button.onclick=()=>{$('duplicates-dialog').close();edit(b);};section.append(button);}
+      target.append(section);
+    }
+    $('duplicates-dialog').showModal();
+  };
   $('owned-tag').addEventListener('change', showFirstPage);
   $('owned-filter').addEventListener('change', event => { filter = event.target.value; showFirstPage(); });
   $('new-shelf').addEventListener('click', () => {
@@ -260,6 +309,33 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     if (hint) showError('owned-error', hint);
     $('owned-editor').showModal();
   }
+  let enrichment;
+  $('metadata-dialog').addEventListener('close',()=>enrichment?.abort());
+  $('owned-enrich').onclick=async()=>{
+    enrichment?.abort();const controller=enrichment=new AbortController();
+    const book=Object.fromEntries(fields.map(k=>[k,$('owned-'+k).value]));
+    if(!book.isbn&&(!book.title.trim()||!book.author.trim())) {showError('owned-error','Güvenilir eşleşme için kitap adı ve yazar veya ISBN gir.');return;}
+    const target=$('metadata-results'),status=$('metadata-status');
+    target.replaceChildren(); status.textContent='Open Library ve Google Books aranıyor…';$('metadata-dialog').showModal();
+    try{
+      const candidates=await searchBookCatalogs(book.isbn || [book.title,book.author].join(' '),controller.signal);
+      const works=candidates.filter(c=>!c.edition&&c.key&&suggestedMetadata(book,[{...c,pages:1}]).length).slice(0,3);
+      const editions=await Promise.allSettled(works.map(c=>searchEditions(c,controller.signal)));
+      const matches=suggestedMetadata(book,[...candidates.filter(c=>c.edition),...editions.flatMap(r=>r.status==='fulfilled'?r.value.map(c=>({...c,source:'Open Library'})):[])]);
+
+      if(controller.signal.aborted)return;
+      status.textContent=matches.length?'Baskıyı kontrol edip seç. Yalnızca boş alanlar doldurulur.':'Güvenilir eşleşme bulunamadı.';
+      for(const candidate of matches){
+        const row=listRow(candidate,[candidate.author,candidate.publisher,candidate.pages?candidate.pages+' sayfa':'',candidate.isbn,candidate.published,candidate.source].filter(Boolean).join(' · '),'Boş alanları doldur',()=>{
+          let result;try{result=fillMetadata({...editing,...book},candidate);}catch(error){status.textContent=error.message;return;}
+          for(const key of ['author','publisher','isbn','pages']) if(!$('owned-'+key).value && result[key]) $('owned-'+key).value=result[key];
+          if(!editing.cover && result.cover) editing={...editing,cover:result.cover};
+          $('metadata-dialog').close();
+          notice('Bilgileri kontrol edip kaydet.');
+        });target.append(row);
+      }
+    }catch(error){if(!controller.signal.aborted)status.textContent=error.message;}
+  };
   $('owned-form').addEventListener('submit', async event => {
     event.preventDefault();
     if (coverEditor.busy()) return;
@@ -365,13 +441,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     stopScan();
     filter = '*';
     $('owned-tag').value='';
+    $('owned-smart').value='';$('owned-sort').value='title';selecting=false;selected.clear();
     page = 1;
     indexedBooks = undefined;
     sortedBooks = [];
     rowCache.clear();
     $('owned-books').replaceChildren();
     for (const pager of pagers) { pager.replaceChildren(); pager.hidden = true; }
-    showSearch(false);
+    search.value='';showSearch(true);
     resetCsv();
   }
   function manual(query) {

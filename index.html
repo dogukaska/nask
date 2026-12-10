@@ -13,7 +13,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261211">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./inventory.css?v=11">
+  <link rel="stylesheet" href="./inventory.css?v=12">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -115,7 +115,7 @@
           <div class="filter-options" role="group" aria-label="Okuma durumu" id="filter-options"></div>
         </details>
       </div>
-      <label class="field">Etiket<select id="reading-tag"></select></label><ul id="books"></ul>
+      <div class="owned-filter-grid"><label class="field">Etiket<select id="reading-tag"></select></label><label class="field">Sırala<select id="reading-sort"><option value="recent">Son kayıt sırası</option><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option></select></label></div><button class="quiet" type="button" id="open-quotes">Alıntı arşivi</button><ul id="books"></ul>
       <p id="empty-books" class="muted"></p>
     </section>
     <section class="library" id="owned-view" aria-labelledby="main-title" hidden>
@@ -126,16 +126,23 @@
           <button class="quiet icon-action" id="manage-shelves" type="button" aria-label="Rafı düzenle" title="Rafı düzenle" disabled>
             <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
           </button>
-          <button class="quiet icon-action" id="owned-search-toggle" type="button" aria-label="Kütüphanede ara" aria-expanded="false" aria-controls="owned-search-field">
+          <button class="quiet icon-action" id="owned-search-toggle" type="button" aria-label="Kütüphanede ara" aria-expanded="true" aria-controls="owned-search-field">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
           </button>
         </div>
       </div>
-      <label class="field" id="owned-search-field" hidden>
+      <label class="field" id="owned-search-field">
         <span class="sr-only">Kitap veya yazar ara</span>
         <input id="owned-search" type="search" placeholder="Kitap veya yazar adı" autocomplete="off">
       </label>
-      <label class="field">Etiket<select id="owned-tag"></select></label><p class="muted" id="owned-count" role="status"></p>
+      <div class="owned-filter-grid">
+        <label class="field">Koleksiyon<select id="owned-smart"><option value="">Tümü</option><option value="unread">Okuma listemde bitirilmemiş</option><option value="favorite">Favoriler (4–5 puan)</option><option value="short">Kısa kitaplar (≤200 sayfa)</option><option value="missing">Eksik künye</option><option value="duplicates">Olası mükerrerler</option></select></label>
+        <label class="field">Etiket<select id="owned-tag"></select></label>
+        <label class="field">Sırala<select id="owned-sort"><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option><option value="recent">Son kayıt sırası</option></select></label>
+        <label class="field">Görünüm<select id="owned-layout"><option value="list">Liste</option><option value="grid">Kapaklar</option><option value="dense">Yoğun liste</option></select></label>
+      </div>
+      <div class="actions collection-actions"><button class="quiet" id="owned-select" type="button" aria-pressed="false">Toplu düzenle</button><button class="quiet" id="owned-random" type="button">Bir kitap seç</button><button class="quiet" id="owned-duplicates" type="button">Mükerrerleri incele</button></div>
+      <div class="actions" id="owned-selection" hidden><span id="owned-selection-count" role="status"></span><button class="quiet" id="owned-select-page" type="button">Bu sayfayı seç</button><button class="primary" id="owned-bulk" type="button" disabled>Seçilenleri düzenle</button></div><p class="muted" id="owned-count" role="status"></p>
       <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları" hidden></nav>
       <ul id="owned-books"></ul>
       <nav class="inventory-pages" data-owned-pages aria-label="Kütüphane sayfaları, liste sonu" hidden></nav>
@@ -162,6 +169,8 @@
           <div id="stats-chart" class="stats-chart" role="group" aria-label="Okuma grafiği"></div>
           <p id="stats-chart-detail" class="stats-note muted" aria-live="polite"></p>
         </section>
+        <section class="stats-card"><div class="stats-heading"><h3>Okuma takvimi</h3></div><div class="reading-calendar-scroll"><div id="reading-calendar" class="reading-calendar" role="group" aria-label="Günlük okuma"></div></div><p id="calendar-detail" class="stats-note muted" aria-live="polite"></p></section>
+        <section class="stats-card"><div class="stats-heading"><h3>Yılın özeti</h3><button class="quiet" type="button" id="download-year-report">İndir</button></div><div id="year-report" class="year-report"></div></section>
         <section class="stats-card">
           <div class="stats-heading"><h3>Okuma dağılımı</h3><label class="stats-select"><span class="sr-only">Okuma dağılımı ölçütü</span><select id="stats-reading-kind"><option value="author">Yazar</option><option value="publisher">Yayınevi</option><option value="genre">Tür</option><option value="language">Dil</option><option value="tags">Etiket</option></select></label></div>
           <div id="stats-reading-rank"></div>
@@ -184,7 +193,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.2.3</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.6.0</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -270,9 +279,17 @@
       <label class="field">Raf<input id="owned-shelf" maxlength="80" list="shelf-names" placeholder="Raf seç veya adını yaz"><datalist id="shelf-names"></datalist></label>
       <div class="editor-cover-controls" data-cover-editor></div>
       <details class="book-extra"><summary>Tür, dil ve etiketler</summary><label class="field">Tür<input id="owned-genre" maxlength="100"></label><label class="field">Dil<input id="owned-language" maxlength="100"></label><label class="field">Etiketler (virgülle ayır)<input id="owned-tags" maxlength="2500"></label></details><p id="owned-error" class="error" role="alert" hidden></p>
-      <div class="actions"><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
+      <div class="actions"><button type="button" class="quiet" id="owned-enrich">Eksik bilgileri bul</button><button type="button" class="quiet danger" id="owned-delete" hidden>Kütüphanemden kaldır</button><button type="submit" class="primary">Kaydet</button></div>
     </form>
   </dialog>
+  <dialog id="book-detail" aria-labelledby="detail-title">
+    <div class="dialog-heading"><h2 id="detail-title">Kitap bilgisi</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div>
+    <div id="detail-body"></div><div class="actions"><button type="button" class="primary" id="detail-edit">Düzenle</button></div>
+  </dialog>
+  <dialog id="bulk-dialog" aria-labelledby="bulk-title"><div class="dialog-heading"><h2 id="bulk-title">Toplu düzenle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="bulk-form"><p id="bulk-summary"></p><label class="field">Alan<select id="bulk-key"><option value="shelf">Raf</option><option value="publisher">Yayınevi</option><option value="tags">Etiket ekle</option></select></label><label class="field">Yeni değer<input id="bulk-value" required maxlength="160"></label><p id="bulk-error" class="error" hidden></p><button class="primary" type="submit">Uygula</button></form></dialog>
+  <dialog id="metadata-dialog" aria-labelledby="metadata-title"><div class="dialog-heading"><h2 id="metadata-title">Eksik bilgiler</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p id="metadata-status" role="status" class="muted"></p><ul id="metadata-results"></ul></dialog>
+  <dialog id="duplicates-dialog" aria-labelledby="duplicates-title"><div class="dialog-heading"><h2 id="duplicates-title">Olası mükerrer kitaplar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><p class="muted">Aynı eser farklı baskı olabilir; hiçbir kayıt otomatik silinmez.</p><div id="duplicate-results"></div></dialog>
+  <dialog id="quotes-dialog" aria-labelledby="quotes-title"><div class="dialog-heading"><h2 id="quotes-title">Alıntı arşivi</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><label class="field">Alıntılarda ara<input id="quotes-query" type="search"></label><div id="quote-results"></div></dialog>
   <dialog id="shelf-editor" aria-labelledby="new-shelf-title">
     <div class="dialog-heading"><h2 id="new-shelf-title">Raf oluştur</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div>
     <form id="new-shelf-form">
@@ -323,6 +340,6 @@
     <iframe id="account-frame" title="Dijital Çakı oturum ekranı"></iframe>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261214"></script>
+  <script type="module" src="./app.js?v=20261215"></script>
 </body>
 </html>

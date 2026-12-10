@@ -1,3 +1,4 @@
+import {dailyReading} from './library-tools.js?v=20261215';
 import { finishDates, readingDates, runPages, readingRuns, yearStats, today } from './model.js?v=20261211';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
@@ -84,6 +85,36 @@ function timelineChart(target, items, metric) {
     return control;
   }));
 }
+function renderCalendar(library,year) {
+  const daily=dailyReading(library.books,year), target=$('reading-calendar'), detail=$('calendar-detail');
+  const start=new Date(Date.UTC(Number(year),0,1)), end=new Date(Date.UTC(Number(year)+1,0,1));
+  const weekday=(start.getUTCDay()+6)%7;
+  const max=Math.max(1,...daily.values()), fragment=document.createDocumentFragment();
+  for(let i=0;i<weekday;i++){const space=document.createElement('span');space.setAttribute('aria-hidden','true');fragment.append(space);}
+  for(let d=new Date(start);d<end;d.setUTCDate(d.getUTCDate()+1)){
+    const date=d.toISOString().slice(0,10), count=daily.get(date)||0;
+    const button=document.createElement('button');button.type='button';button.className='calendar-day';
+    const label=new Intl.DateTimeFormat('tr',{dateStyle:'medium',timeZone:'UTC'}).format(d)+' · '+fmt.format(count)+' sayfa';
+    button.title=label;button.setAttribute('aria-label',label);
+    button.dataset.level=count?String(Math.max(1,Math.ceil(count/max*4))):'0';
+    button.onclick=button.onfocus=()=>{detail.textContent=label;};
+    fragment.append(button);
+  }
+  target.replaceChildren(fragment);
+  detail.textContent=fmt.format(daily.size)+' kayıtlı okuma günü · Gün seçerek ayrıntıyı gör.';
+  return daily;
+}
+function renderYearReport(library,year,stats,daily) {
+  const top=distribution(stats.finished,'author').find(x=>x.label!=='Belirtilmemiş');
+  const longest=stats.finished.filter(b=>b.pages).sort((a,b)=>b.pages-a.pages)[0];
+  const rereads=library.books.reduce((n,b)=>n+finishDates(b).filter(x=>x.startsWith(year+'-')).length,0);
+  const report=[['Bitirilen kitap',fmt.format(stats.finished.length)],['Okuma bitirişi',fmt.format(rereads)],['Okunan sayfa',fmt.format(stats.pages)],['Kayıtlı okuma günü',fmt.format(daily.size)],['Hedef',stats.goal?fmt.format(stats.finished.length)+' / '+fmt.format(stats.goal):'Belirlenmedi'],['En çok okunan yazar',top?top.label+' · '+fmt.format(top.value):'—'],['En uzun kitap',longest?longest.title+' · '+fmt.format(longest.pages)+' sayfa':'—']];
+  const target=$('year-report');target.replaceChildren(...report.map(([label,value])=>{const row=document.createElement('div');const name=document.createElement('span');name.textContent=label;const text=document.createElement('strong');text.textContent=value;row.append(name,text);return row;}));
+  $('download-year-report').onclick=()=>{
+    const text='NASK · '+year+' okuma özeti\n\n'+report.map(([label,value])=>label+': '+value).join('\n')+(stats.missingPages?'\nEksik sayfa bilgisi: '+stats.missingPages:'');
+    const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='nask-'+year+'-okuma-ozeti.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+}
 export function renderInsights(library) {
   const current=today().slice(0,4);
   const years=[...new Set([current,...library.books.flatMap(b=>[...finishDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
@@ -92,6 +123,8 @@ export function renderInsights(library) {
   select.value=years.includes(previous)?previous:current;
   const year=select.value;
   const stats=yearStats(library,year);
+  const daily=renderCalendar(library,year);
+  renderYearReport(library,year,stats,daily);
   $('stats-book-count').textContent=fmt.format(stats.finished.length);
   $('stats-page-count').textContent=fmt.format(stats.pages);
   $('stats-goal').textContent=stats.goal ? fmt.format(stats.finished.length)+'/'+fmt.format(stats.goal) : '—';

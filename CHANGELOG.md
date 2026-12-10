@@ -1,5 +1,21 @@
 # Sürüm notları
 
+## 1.6.0
+
+- Seçilen yıl için kişisel okuma özeti ve metin olarak indirme.
+
+## 1.5.0
+
+- Kitap ayrıntıları, günlük okuma takvimi, alıntı arşivi ve rastgele okunmamış kitap seçimi.
+
+## 1.4.0
+
+- Seçili kitaplarda toplu düzenleme, olası mükerrerlerin incelenmesi ve katalogdan onaylı eksik künye tamamlama.
+
+## 1.3.0
+
+- Yazım hatasına toleranslı arama, liste/kapak/yoğun liste, akıllı koleksiyonlar ve sıralama.
+
 ## 1.2.3
 
 - Koleksiyon dağılımında tüm gruplar tek sayfada; sayfalama kaldırıldı.
