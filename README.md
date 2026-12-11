@@ -42,3 +42,10 @@ Mevcut dağıtım `supabase/nask-libraries.sql` tablosunu kullanabilir. Kullanı
 Katalog aramaları Open Library ve Google Books’a gider. Hesap ve bulut verileri Supabase üzerinden işlenir. Yerel yedek özel kapaklar dahil kişisel veriler içerir. Service worker özel JSON veya hesap API yanıtlarını önbelleğe almaz.
 
 [Sürüm notları](CHANGELOG.md)
+
+
+## Film ve diziler (v1.12.0)
+
+Kitap ekranından bağımsız `media.html` arşivi; film, dizi, izleme listesi, sezon/bölüm ve kişisel puanlar. Kayıtlar ayrı IndexedDB anahtarlarında ve oturum açıldığında ayrı `nask_media_archives` tablosunda tutulur. Kitap verileriyle birleşmez. Eşitleme çakışmalarında otomatik veri ezilmez; yerel JSON yedek alınabilir.
+
+Katalog için `supabase/nask-media.sql` ve `supabase/functions/nask-media-catalog/index.ts` kullanılır. Edge Function Secrets ekranına `TMDB_TOKEN` (API Read Access Token) ve `OMDB_API_KEY` eklenir; TVmaze anahtarsızdır. Otomatik arama için kullanıcı oturumu gerekir. Anahtarlar istemciye gönderilmez. Manuel kayıtlar internet olmadan da çalışır. Hikâye görseli 1080×1920 PNG olarak cihazda oluşturulur; paylaşım menüsü uygun cihazlarda açılır, Instagram'a kendiliğinden gönderilmez. CORS nedeniyle afiş indirilemezse sade bir görsel kullanılır.
