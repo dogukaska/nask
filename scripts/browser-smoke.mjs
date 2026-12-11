@@ -236,6 +236,21 @@ try {
   await page.locator('a.media-switch').click();
   await page.waitForSelector('#main-title');
   assert.deepEqual(await readSaved(), booksBeforeMedia);
+  // Explicit dark theme follows the workspace, with a softer palette and matching browser color.
+  await page.evaluate(()=>localStorage.setItem('okuma-rafi-tema','dark'));
+  await page.reload();
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--background').trim()),'#3b454a');
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#3b454a');
+  await page.locator('a.media-switch').click();
+  await page.waitForFunction(()=>document.documentElement.dataset.area==='media'&&document.documentElement.dataset.theme==='dark');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--background').trim()),'#3e4940');
+  assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#3e4940');
+  await page.evaluate(()=>localStorage.setItem('okuma-rafi-tema','light'));
+  await page.reload();
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--background').trim()),'#f0f4ed');
+
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {

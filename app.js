@@ -1046,7 +1046,7 @@ function applyTheme(theme) {
   if (theme === 'system') delete root.dataset.theme;
   else root.dataset.theme = theme;
   const dark = theme === 'dark' || (theme === 'system' && systemTheme.matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#242a2e' : '#f4f2ee';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#3b454a' : '#f4f2ee';
   for (const button of themeButtons) {
     const chosen = button.dataset.themeChoice === theme;
     button.setAttribute('aria-pressed', String(chosen));

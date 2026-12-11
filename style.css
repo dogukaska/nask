@@ -11,13 +11,14 @@
   --wood: #6e4d39;
   --interior: #392a24;
   --trim: #a77b54;
+  --dialog-scrim: #1c1915a6;
   --page-nav-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 8px));
   --page-nav-clearance: calc(var(--page-nav-bottom) + 64px);
   scroll-padding-bottom: var(--page-nav-clearance);
   font-family: "Instrument Sans", system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --background: #242a2e; --surface: #2e363a; --ink: #eceeea; --muted: #bec9c9; --line: #48565a; --accent: #bbd1da; --on-accent: #263840; --danger: #f5a39b; --wood: #584331; --interior: #29211d; --trim: #866646; } }
-:root[data-theme="dark"] { color-scheme: dark; --background: #242a2e; --surface: #2e363a; --ink: #eceeea; --muted: #bec9c9; --line: #48565a; --accent: #bbd1da; --on-accent: #263840; --danger: #f5a39b; --wood: #584331; --interior: #29211d; --trim: #866646; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --dialog-scrim: #1c25285c; --background: #3b454a; --surface: #465258; --ink: #e8ece9; --muted: #c3d0d1; --line: #647279; --accent: #d1e0e3; --on-accent: #304148; --danger: #f2b5aa; --wood: #75604e; --interior: #4b4038; --trim: #a28465; } }
+:root[data-theme="dark"] { color-scheme: dark; --dialog-scrim: #1c25285c; --background: #3b454a; --surface: #465258; --ink: #e8ece9; --muted: #c3d0d1; --line: #647279; --accent: #d1e0e3; --on-accent: #304148; --danger: #f2b5aa; --wood: #75604e; --interior: #4b4038; --trim: #a28465; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .reading-check { display: flex; align-items: center; gap: 8px; min-height: 42px; }
@@ -230,7 +231,7 @@ input, select { background: var(--surface); padding: 8px 10px; min-height: 42px;
 footer { display: flex; gap: 8px; padding-block: 18px 28px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
 footer a { color: inherit; text-underline-offset: 3px; }
 dialog { width: min(100% - 24px, 525px); max-height: 88dvh; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 17px; }
-dialog::backdrop { background: #1c1915a6; }
+dialog::backdrop { background: var(--dialog-scrim); }
 .dialog-heading { margin-bottom: 13px; }
 .field { display: grid; min-width: 0; gap: 4px; font-size: .87rem; }
 .field :is(input,select) { width: 100%; }
