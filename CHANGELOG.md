@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## v1.13.0
+
+- Film ve diziler için yıllık izleme grafiği, takvim, zaman çizelgesi, indirilebilir yıl özeti ve çok ölçütlü dağılım.
+- Film/dizi kapsamı seçimi; hesaplamalar yalnızca kayıtlı tarih ve bilinen süreleri kullanır.
+
 ## v1.12.5
 
 - Film ve dizi arama penceresi kitap bölümündeki kompakt düzene uyarlandı; küçük arama ve manuel ekleme kontrolleri.

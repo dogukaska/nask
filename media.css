@@ -44,3 +44,10 @@
 #media-manual .icon { width:15px; height:15px; }
 .media-filters :is(input,select) { min-height:38px; padding:5px 8px; }
 @media(pointer:coarse) { .media-filters :is(input,select) { font-size:1rem; min-height:40px; } }
+
+#media-stats .stats-switch { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:18px; }
+#media-stats .media-metrics { margin-bottom:8px; }
+#media-timeline-results { gap:12px; }
+.media-timeline-day h3 { font-size:.85rem; color:var(--muted); margin:0 0 5px; }
+.media-timeline-row { display:grid; gap:2px; border-bottom:1px solid var(--line); padding:6px 0; font-size:.85rem; }
+.media-timeline-row small { font-size:.76rem; }
