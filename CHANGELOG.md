@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.13.2
+
+- Her iki bölümde ortak mat antrasit ve kırık beyaz koyu tema; açık temalar değişmedi.
+
 ## v1.13.1
 
 - Kitap ve film/dizi koyu temaları yumuşatıldı: daha açık mavi-gri ve adaçayı yüzeyleri, dengeli kontrast ve daha hafif pencere karartması.
