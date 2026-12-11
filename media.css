@@ -8,23 +8,23 @@
 /* Same header switch and fixed navigation as the book workspace. */
 .media-switch{color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;align-items:center;font-weight:650;padding:7px 10px;border-radius:10px;background:transparent;border:1px solid var(--line);white-space:nowrap}.media-switch .icon{width:14px;height:14px;flex:none}.media-switch:hover{background:var(--surface)}.media-page-tabs{grid-template-columns:repeat(4,minmax(0,1fr));width:min(390px,calc(100% - 16px))}.media-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 22px;gap:8px}.media-metrics .metric{min-width:0;padding:12px}.media-metrics .metric strong{font-size:clamp(1.1rem,3.5vw,1.8rem);overflow-wrap:anywhere}.media-filters{grid-template-columns: minmax(0,1fr) auto}.media-row .quiet{min-height:34px}.media-filters:has(#media-kind:not([hidden])){grid-template-columns:minmax(0,1fr) auto}.media-page-tabs .icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}@media(max-width:520px){.media-filters input{grid-column:auto}.media-metrics .metric{padding:9px}.media-metrics .metric span{font-size:.72rem}.media-switch{padding:6px 8px;font-size:.74rem}}
 
-/* A separate, muted plum palette; layout and shared components stay unchanged. */
+/* A separate, muted sage palette; layout and shared components stay unchanged. */
 :root[data-area="media"] {
-  --background:#f5f0f2;
-  --surface:#fcf8fa;
-  --ink:#392e35;
-  --muted:#72606b;
-  --line:#e3d7de;
-  --accent:#795b70;
-  --on-accent:#fff9fc;
+  --background:#f0f4ed;
+  --surface:#f9fbf6;
+  --ink:#303c32;
+  --muted:#596b5b;
+  --line:#d7e0d2;
+  --accent:#54745b;
+  --on-accent:#f7fcf5;
 }
 @media(prefers-color-scheme:dark) {
   :root[data-area="media"]:not([data-theme]) {
-    --background:#2b262b; --surface:#352e35; --ink:#f0e9ef;
-    --muted:#cbbbc6; --line:#51444f; --accent:#d5b4ca; --on-accent:#392a36;
+    --background:#252d27; --surface:#303a32; --ink:#e8efe6;
+    --muted:#b9c9b8; --line:#445448; --accent:#b5d1af; --on-accent:#293b2b;
   }
 }
 :root[data-area="media"][data-theme="dark"] {
-  --background:#2b262b; --surface:#352e35; --ink:#f0e9ef;
-  --muted:#cbbbc6; --line:#51444f; --accent:#d5b4ca; --on-accent:#392a36;
+  --background:#252d27; --surface:#303a32; --ink:#e8efe6;
+  --muted:#b9c9b8; --line:#445448; --accent:#b5d1af; --on-accent:#293b2b;
 }
