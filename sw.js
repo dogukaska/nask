@@ -1,10 +1,15 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v18';
+const CACHE = 'nask-shell-v19';
 const ASSETS = [
   "./",
+  "./media.html",
+  "./media.css?v=1",
+  "./media.js?v=1",
+  "./media-model.js?v=1",
+  "./story-card.js?v=1",
   "./account-cache.js?v=20261217",
   "./account.js?v=20261211",
-  "./app.js?v=20261224",
+  "./app.js?v=20261225",
   "./book-details.js?v=20261211",
   "./insights.js?v=20261217",
   "./catalog.js?v=20261217",
@@ -67,8 +72,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(caches.open(CACHE).then(async cache => {
       try {
         const response = await fetch(request);
-        return response.ok ? response : (await cache.match('./index.html')) || response;
-      } catch { return cache.match('./index.html'); }
+        return response.ok ? response : (await cache.match(new URL(request.url).pathname.endsWith('/media.html') ? './media.html' : './index.html')) || response;
+      } catch { return cache.match(new URL(request.url).pathname.endsWith('/media.html') ? './media.html' : './index.html'); }
     }));
   } else if (sharedUrls.has(request.url)) {
     event.respondWith(caches.open(CACHE).then(async cache => {

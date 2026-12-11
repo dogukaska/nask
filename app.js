@@ -1,3 +1,4 @@
+import {openStory} from './story-card.js?v=1';
 import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261221';
 import {matchesSearch} from './library-tools.js?v=20261217';
 import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
@@ -332,6 +333,7 @@ function showBookDetail(book, edit) {
     $('book-detail').close();
     openQuoteEditor(book.status ? { source: 'reading', book } : quoteSelectionForOwned(library, book));
   }, 'quiet'));
+  if(book.status==='finished') detailActions.append(action('Hikâye görseli',()=>openStory({title:book.title,subtitle:book.author,label:'Okuduğum kitap',rating:book.rating?book.rating+'/5':'',poster:safeCover(book.cover)}).catch(()=>notice('Hikâye görseli oluşturulamadı.')),'quiet'));
   editDetail=edit;$('book-detail').showModal();
 }
 $('detail-edit').onclick=()=>{$('book-detail').close();editDetail?.();};

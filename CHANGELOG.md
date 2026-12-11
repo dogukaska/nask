@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## v1.12.0
+
+- Kitaplardan bağımsız film ve dizi arşivi, izleme geçmişi, sezon ve bölüm takibi.
+- TMDB, OMDb ve TVmaze katalog entegrasyonu ve ayrı hesap arşivi.
+- Okunan kitaplar ve izlenen yapımlar için 1080×1920 hikâye görseli.
+
+
 ## 1.11.1
 
 - Silinen kayıtlar menüsü ve yeni silme arşivi kaldırıldı; otomatik yedekler korundu.
