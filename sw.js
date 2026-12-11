@@ -1,11 +1,11 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v21';
+const CACHE = 'nask-shell-v22';
 const ASSETS = [
   "./",
   "./media.html",
   "./rating.js?v=1",
-  "./media.css?v=2",
-  "./media.js?v=3",
+  "./media.css?v=3",
+  "./media.js?v=4",
   "./media-model.js?v=2",
   "./story-card.js?v=1",
   "./account-cache.js?v=20261217",
@@ -39,7 +39,7 @@ const ASSETS = [
   "./scanner.js?v=20261211",
   "./shelf.css",
   "./shelf.js?v=20261211",
-  "./style.css?v=20261213",
+  "./style.css?v=20261214",
   "./sync.js?v=20261217",
   "./user-menu.js?v=20261211",
   "./vendor/ean13.js?v=20261211"

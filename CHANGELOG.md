@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.12.3
+
+- Film ve dizi alanına sıcak mürdüm teması; kitap ve film alanları arasında Dirav ile uyumlu yumuşak, yönlü geçiş.
+
 ## v1.12.2
 
 - Kitap, film ve dizi düzenleyicilerinde ortak, kompakt yıldız puanlama; mevcut puan ölçekleri ve kayıtları korunur.
