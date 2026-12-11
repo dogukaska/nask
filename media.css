@@ -20,13 +20,13 @@
 }
 @media(prefers-color-scheme:dark) {
   :root[data-area="media"]:not([data-theme]) {
-    --background:#252d27; --surface:#303a32; --ink:#e8efe6;
-    --muted:#b9c9b8; --line:#445448; --accent:#b5d1af; --on-accent:#293b2b;
+    --dialog-scrim:#2028205c; --background:#3e4940; --surface:#4a554c; --ink:#e8ece5;
+    --muted:#c6d1c1; --line:#69776a; --accent:#d4e4ce; --on-accent:#344534;
   }
 }
 :root[data-area="media"][data-theme="dark"] {
-  --background:#252d27; --surface:#303a32; --ink:#e8efe6;
-  --muted:#b9c9b8; --line:#445448; --accent:#b5d1af; --on-accent:#293b2b;
+  --dialog-scrim:#2028205c; --background:#3e4940; --surface:#4a554c; --ink:#e8ece5;
+  --muted:#c6d1c1; --line:#69776a; --accent:#d4e4ce; --on-accent:#344534;
 }
 
 /* Compact catalog finder, aligned with the book finder. */

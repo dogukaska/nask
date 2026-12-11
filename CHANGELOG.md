@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.13.1
+
+- Kitap ve film/dizi koyu temaları yumuşatıldı: daha açık mavi-gri ve adaçayı yüzeyleri, dengeli kontrast ve daha hafif pencere karartması.
+
 ## v1.13.0
 
 - Film ve diziler için yıllık izleme grafiği, takvim, zaman çizelgesi, indirilebilir yıl özeti ve çok ölçütlü dağılım.
