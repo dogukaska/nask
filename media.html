@@ -1,13 +1,67 @@
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f2ee"><title>Nask · Film ve Dizilerim</title><link rel="icon" href="./icon.svg?v=4"><link rel="stylesheet" href="./style.css?v=20261211"><link rel="stylesheet" href="./media.css?v=1"><link rel="stylesheet" href="/footer-links.css?v=1"></head>
-<body><header class="top wrap"><a class="brand" href="./"><img src="./icon.svg?v=4" width="33" height="33" alt="">Nask</a><nav class="media-switch" aria-label="Nask bölümleri"><a href="./">Kitaplar</a><a href="./media.html" aria-current="page">Film ve diziler</a></nav></header>
-<main class="wrap"><section class="intro"><h1>Film ve Dizilerim</h1><button id="media-add" class="primary icon-action" type="button" aria-label="Yapım ekle">＋</button></section>
-<p id="media-sync" class="muted" role="status">Arşiv açılıyor…</p>
-<div class="media-tabs" role="group" aria-label="Arşiv bölümleri"><button data-panel="archive" aria-pressed="true">Arşivim</button><button data-panel="watchlist" aria-pressed="false">İzleme listem</button><button data-panel="stats" aria-pressed="false">İstatistikler</button></div>
-<section id="media-list-panel"><div class="media-filters"><input id="media-query" type="search" placeholder="Arşivde ara" aria-label="Arşivde ara"><select id="media-kind" aria-label="Yapım türü"><option value="">Tümü</option><option value="movie">Filmler</option><option value="tv">Diziler</option></select><select id="media-status" aria-label="Durum"><option value="">Tüm durumlar</option><option value="watching">İzleniyor</option><option value="finished">Bitirildi</option><option value="paused">Ara verildi</option><option value="dropped">Bırakıldı</option><option value="favorite">Favoriler</option></select></div><ul id="media-list" class="media-list"></ul><p id="media-empty" class="muted">Henüz kayıt yok.</p></section>
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4f2ee"><title>Nask · Film ve Dizilerim</title><link rel="icon" href="./icon.svg?v=4"><link rel="stylesheet" href="./style.css?v=20261211"><link rel="stylesheet" href="./inventory.css?v=21"><link rel="stylesheet" href="./media.css?v=2"><link rel="stylesheet" href="/footer-links.css?v=1"></head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16l-6 7v5l-4 2v-7Z"/></symbol>
+    <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M3 20h18M5 5h4v15H5zM9 7h4v13H9zM15 7l3-1 4 13-4 1z"/></symbol>
+    <symbol id="i-book-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4V20"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z"/></symbol>
+    <symbol id="i-system" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4L3 10m0-5v5h5m-4 3a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 17v3h14v-3"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m14 6 4 4M5 19l4.5-1 9-9a2.8 2.8 0 0 0-4-4l-9 9L5 19Z"/></symbol>
+    <symbol id="i-sign-in" viewBox="0 0 24 24"><path d="M13 5h5a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-5m-8-7h9m-3-3 3 3-3 3"/></symbol>
+    <symbol id="i-sign-out" viewBox="0 0 24 24"><path d="M11 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h5m8-7h-9m6-3 3 3-3 3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </svg>
+<header class="top wrap"><a class="brand" href="./media.html"><img src="./icon.svg?v=4" width="33" height="33" alt=""><span>Nask</span></a><a class="media-switch media-switch-book" href="./" aria-label="Kitaplarım’a geç"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>Kitaplarım</a>    <div class="user-control" id="user-control">
+      <button id="user-toggle" data-dc-portrait class="icon-button user-toggle" type="button" aria-label="Kullanıcı menüsü" aria-haspopup="dialog" aria-expanded="false" aria-controls="user-menu">
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>
+      </button>
+      <dialog id="user-menu" class="user-menu" aria-label="Kullanıcı işlemleri">
+        <button class="user-grip" type="button" aria-label="Menüyü kapat"></button>
+        <div class="user-identity">
+          <span class="user-avatar" data-dc-portrait aria-hidden="true"><svg class="icon"><use href="#i-user"/></svg></span>
+          <div><p class="user-name">Nask</p><p class="user-sync" id="media-sync" role="status">Kayıtlar bu cihazda saklanır.</p></div>
+        </div>
+        <div id="account-guest">
+          <a class="user-action" href="/hesap/"><svg class="icon" aria-hidden="true"><use href="#i-sign-in"/></svg> Giriş yap</a>
+          <a class="user-action" href="/hesap/#uye-ol"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Üye ol</a>
+        </div>
+        <div id="account-member" hidden>
+          <a class="user-action" href="/hesap/"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg> Hesabı düzenle</a>
+          <button id="account-sign-out" class="user-action danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sign-out"/></svg> Çıkış yap</button>
+        </div>
+        <button id="media-refresh" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Eşitle</button>
+        <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
+        <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
+        <div class="user-theme" role="group" aria-label="Tema">
+          <span>Tema</span>
+          <div class="user-theme-options">
+            <button type="button" data-theme-choice="light" aria-label="Açık tema" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+            <button type="button" data-theme-choice="dark" aria-label="Koyu tema" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+            <button type="button" data-theme-choice="system" aria-label="Sistem teması" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-system"/></svg></button>
+          </div>
+        </div>
+      </dialog>
+    </div>
+</header>
+<main class="wrap"><section class="intro"><h1 id="media-heading">İzlenen Filmler</h1><button id="media-add" class="primary icon-action" type="button" aria-label="Yapım ekle"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button></section>
+<section id="media-year-summary" aria-label="Yıllık izleme özeti"><div class="shelf-heading"><h2>İzleme özeti</h2><label class="year-field"><span class="sr-only">İzleme yılı</span><select id="media-summary-year"></select></label></div><div id="media-summary-metrics" class="media-metrics"></div></section>
+<section id="media-list-panel"><div class="media-filters"><input id="media-query" type="search" placeholder="Arşivde ara" aria-label="Arşivde ara"><select id="media-kind" aria-label="Yapım türü" hidden><option value="">Tümü</option><option value="movie">Filmler</option><option value="tv">Diziler</option></select><select id="media-status" aria-label="Durum"><option value="">Tüm durumlar</option><option value="watching">İzleniyor</option><option value="finished">Bitirildi</option><option value="paused">Ara verildi</option><option value="dropped">Bırakıldı</option><option value="favorite">Favoriler</option></select></div><ul id="media-list" class="media-list"></ul><p id="media-empty" class="muted">Henüz kayıt yok.</p></section>
 <section id="media-stats" hidden><label class="field media-year">Yıl<select id="media-year"></select></label><div id="media-metrics" class="media-metrics"></div><h2>Tür dağılımı</h2><ul id="media-genres" class="media-list"></ul><p class="muted">İzleme süresi yalnızca süresi bilinen kayıtlı izlemeler ve bölümlerden hesaplanır.</p></section>
-<details class="media-settings"><summary>Hesap, yedekler ve kaynaklar</summary><div class="actions"><a href="/hesap/" class="quiet media-link">Dijital Çakı hesabı</a><button id="media-refresh" class="quiet">Eşitle</button><button id="media-export" class="quiet">Yedek indir</button><button id="media-import" class="quiet">Yedek birleştir</button><input id="media-file" type="file" accept=".json,application/json" hidden></div><p class="muted">Veri kaynakları: <a href="https://www.themoviedb.org/"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" width="40" height="29" style="vertical-align:middle"></a>, <a href="https://www.omdbapi.com/">OMDb</a>, <a href="https://www.tvmaze.com/">TVmaze</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></details></main>
-<footer class="wrap"><nav class="dc-footer-links"><a href="https://github.com/dogukaska/nask">GitHub</a> · <a href="https://dogukaska.github.io/">Dijital Çakı</a> · <a href="https://instagram.com/dogukaska">dogukaska</a> · <strong>v1.12.0</strong></nav></footer>
+</main>
+<footer class="wrap"><nav class="dc-footer-links"><a href="https://github.com/dogukaska/nask">GitHub</a> · <a href="https://dogukaska.github.io/">Dijital Çakı</a> · <a href="https://instagram.com/dogukaska">dogukaska</a> · <strong>v1.12.1</strong></nav></footer>
+<nav class="page-tabs media-page-tabs" aria-label="Film ve dizi bölümleri">
+<button data-panel="movie" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></svg>Filmlerim</button>
+<button data-panel="tv" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 2 4 3 4-3M10 9l5 3-5 3z"/></svg>Dizilerim</button>
+<button data-panel="watchlist" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-book-list"/></svg>İzleme Listem</button>
+<button data-panel="stats" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11h4v9M10 20V4h4v16M16 20v-6h4v6"/></svg>İstatistikler</button></nav>
+<dialog id="media-backup" aria-label="Yedekler ve kaynaklar"><div class="dialog-heading"><h2>Yedekler ve kaynaklar</h2><button class="quiet" type="button" data-close aria-label="Kapat">×</button></div><div class="actions"><button id="media-export" class="quiet">Yedek indir</button><button id="media-import" class="quiet">Yedek birleştir</button><input id="media-file" type="file" accept=".json,application/json" hidden></div><p class="muted">Veri kaynakları: <a href="https://www.themoviedb.org/"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_square_2-d537fb228cf3ded904ef09b136fe3fec72548ebc1fea3fbbd1ad9e36364db38b.svg" alt="TMDB" width="40" height="29" style="vertical-align:middle"></a>, <a href="https://www.omdbapi.com/">OMDb</a>, <a href="https://www.tvmaze.com/">TVmaze</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></dialog>
 <dialog id="media-finder"><div class="dialog-heading"><h2>Yapım ekle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="media-search-form" class="search-form"><input id="media-search" type="search" placeholder="Film veya dizi adı" aria-label="Film veya dizi adı" required minlength="2"><button class="primary">Ara</button></form><p id="media-search-note" class="muted" role="status"></p><ul id="media-search-results" class="media-list"></ul><div class="actions"><button id="media-manual" class="quiet">Manuel ekle</button></div></dialog>
 <dialog id="media-editor"><div class="dialog-heading"><h2>Yapımı düzenle</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><form id="media-form"><label class="field">Ad<input id="media-title" required></label><div class="fields"><label class="field">Tür<select id="media-edit-kind"><option value="movie">Film</option><option value="tv">Dizi</option></select></label><label class="field">Yıl<input id="media-edit-year" type="number" min="0" max="3000"></label><label class="field">Durum<select id="media-edit-status"></select></label><label class="field">Puan (1–10)<input id="media-rating" type="number" min="1" max="10" step=".5"></label></div><label class="field">İzleme / bitirme tarihi (isteğe bağlı)<input id="media-date" type="date"></label><label class="reading-check"><input id="media-favorite" type="checkbox"> Favorim</label><details><summary>Ayrıntılar</summary><label class="field">Orijinal ad<input id="media-original"></label><label class="field">Yönetmen / yaratıcı<input id="media-director"></label><label class="field">Türler<input id="media-edit-genres"></label><div class="fields"><label class="field">Süre (dakika)<input id="media-runtime" type="number" min="0"></label><label class="field" id="media-season-field">Sezon sayısı<input id="media-season-count" type="number" min="0" max="1000"></label></div><label class="field">Değerlendirme<textarea id="media-review" rows="3"></textarea></label><label class="field">Alıntılar<textarea id="media-quotes" rows="2"></textarea></label></details><p id="media-editor-error" class="error" role="alert"></p><div class="actions"><button class="primary" type="submit">Kaydet</button></div></form></dialog>
 <dialog id="media-detail"><div class="dialog-heading"><h2>Yapım</h2><button type="button" class="quiet" data-close aria-label="Kapat">×</button></div><div id="media-detail-body"></div><div class="actions" id="media-detail-actions"></div></dialog>
-<p id="notice" role="status" hidden></p><script type="module" src="./media.js?v=1"></script></body></html>
+<p id="notice" role="status" hidden></p><script type="module" src="./media.js?v=2"></script></body></html>

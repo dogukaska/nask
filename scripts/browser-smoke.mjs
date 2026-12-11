@@ -209,9 +209,10 @@ try {
   await page.getByRole('dialog').filter({has:page.getByRole('heading',{name:'Hikâye görseli'})}).getByRole('button',{name:'Kapat'}).click();
   await page.locator('#media-detail [data-close]').click();
   await page.reload();
+  await page.locator('[data-panel=tv]').click();
   await page.waitForFunction(() => document.querySelector('#media-list').textContent.includes('Test dizisi'));
   assert.match(await page.locator('#media-list').textContent(), /Bitirildi/);
-  await page.locator('.media-switch a').first().click();
+  await page.locator('a.media-switch').click();
   await page.waitForSelector('#main-title');
   assert.deepEqual(await readSaved(), booksBeforeMedia);
   assert.deepEqual(errors, []);
