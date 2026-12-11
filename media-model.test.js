@@ -7,3 +7,27 @@ test('independent changes merge, conflicts preserve both without write',()=>{con
 test('invalid backup and unsafe poster are rejected',()=>{assert.throws(()=>readMedia({version:1,books:[]}));assert.equal(normalizeMedia({...item,poster:'javascript:alert(1)'}).poster,'');});
 
 test('yearly runtime differentiates films and episodes, counts rewatches',()=>{const movie=normalizeMedia({id:'movie',kind:'movie',title:'Film',runtime:100,viewings:[{id:'a',date:'2026-01-01'},{id:'b',date:'2026-02-01'},{id:'c',date:'2025-12-31'}]});const tv=toggleEpisode(item,1,1,true,'2026-03-01');const s=mediaStats([movie,tv],'2026');assert.equal(s.films,1);assert.equal(s.filmViewings,2);assert.equal(s.filmMinutes,200);assert.equal(s.seriesMinutes,40);assert.equal(s.minutes,240);});
+
+test('marking an already watched episode preserves its viewing date',()=>{
+ const first=toggleEpisode(item,1,1,true,'2025-01-01');
+ assert.equal(toggleEpisode(first,1,1,true,'2026-01-01').watched[0].date,'2025-01-01');
+});
+test('partial catalog refresh preserves manual episodes, known runtime and history',async()=>{
+ const {mergeEpisodes}=await import('./media-model.js');
+ const first=toggleEpisode(item,1,2,true,'2025-01-01');
+ const merged=mergeEpisodes(first,[{season:1,number:1,title:'Updated',runtime:0}],1);
+ assert.equal(merged.episodes.length,2);assert.equal(merged.episodes[0].runtime,40);assert.deepEqual(merged.watched,first.watched);
+});
+test('stale editor never overwrites a concurrently changed record',async()=>{
+ const {saveMediaEdit}=await import('./media-model.js');
+ const base=saveMedia(emptyMedia(),item),current=saveMedia(base,{...item,rating:8});
+ assert.throws(()=>saveMediaEdit(current,{...item,rating:9},base.items[0]),/başka bir cihazda/);
+ assert.equal(saveMediaEdit(base,{...item,rating:9},base.items[0]).items[0].rating,9);
+ assert.throws(()=>saveMediaEdit(emptyMedia(),item,base.items[0]),/başka bir cihazda/);
+});
+test('clearing a viewing date does not silently delete the viewing entry',async()=>{
+ const {changeViewingDate}=await import('./media-model.js');
+ const first=normalizeMedia({...item,viewings:[{id:'v',date:'2025-01-01'}]});
+ assert.throws(()=>changeViewingDate(first,'v',''),/Geçerli/);
+ assert.equal(changeViewingDate(first,'v','2026-01-01').viewings[0].date,'2026-01-01');
+});

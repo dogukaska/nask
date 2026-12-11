@@ -20,7 +20,7 @@ function renderChart(events,year,years){
   detail.textContent='Toplam '+metricText(rows.reduce((n,r)=>n+r[metric],0),metric)+' · Ayrıntı için bir sütuna dokun.';
 }
 function renderCalendar(events,year){
-  const daily=dailyViewings(events),target=$('media-calendar'),detail=$('media-calendar-detail'),start=new Date(Date.UTC(Number(year),0,1)),end=new Date(Date.UTC(Number(year)+1,0,1));
+  const daily=dailyViewings(events),target=$('media-calendar'),detail=$('media-calendar-detail'),start=new Date(year+'-01-01T00:00:00Z'),end=new Date(start);end.setUTCFullYear(start.getUTCFullYear()+1);
   const max=Math.max(1,...[...daily.values()].map(r=>r.length)),fragment=document.createDocumentFragment();
   for(let i=0;i<(start.getUTCDay()+6)%7;i++){const s=el('span');s.setAttribute('aria-hidden','true');fragment.append(s);}
   for(let d=new Date(start);d<end;d.setUTCDate(d.getUTCDate()+1)){
