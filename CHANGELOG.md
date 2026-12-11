@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.12.4
+
+- Film ve dizi alanında açık ve koyu adaçayı yeşili renk paleti.
+
 ## v1.12.3
 
 - Film ve dizi alanına sıcak mürdüm teması; kitap ve film alanları arasında Dirav ile uyumlu yumuşak, yönlü geçiş.
