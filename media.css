@@ -28,3 +28,19 @@
   --background:#252d27; --surface:#303a32; --ink:#e8efe6;
   --muted:#b9c9b8; --line:#445448; --accent:#b5d1af; --on-accent:#293b2b;
 }
+
+/* Compact catalog finder, aligned with the book finder. */
+#media-search-form { align-items:center; gap:6px; }
+#media-search { width:100%; min-height:40px; height:40px; padding:6px 9px; font-size:1rem; }
+#media-search-form .media-search-submit { width:40px; height:40px; min-height:40px; }
+#media-search-note { margin:0; font-size:.78rem; }
+#media-search-note:empty { margin:0; }
+#media-search-results { margin:0; }
+#media-search-results .media-row { gap:8px; padding:6px 0; }
+#media-search-results .media-poster { width:40px; }
+#media-search-results .media-row button { width:36px; height:36px; min-height:36px; padding:0; }
+#media-finder .dialog-actions { justify-content:flex-end; }
+#media-finder #media-manual { display:inline-flex; align-items:center; justify-content:center; gap:5px; width:auto; flex:none; color:var(--accent); }
+#media-manual .icon { width:15px; height:15px; }
+.media-filters :is(input,select) { min-height:38px; padding:5px 8px; }
+@media(pointer:coarse) { .media-filters :is(input,select) { font-size:1rem; min-height:40px; } }

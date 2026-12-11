@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.12.5
+
+- Film ve dizi arama penceresi kitap bölümündeki kompakt düzene uyarlandı; küçük arama ve manuel ekleme kontrolleri.
+
 ## v1.12.4
 
 - Film ve dizi alanında açık ve koyu adaçayı yeşili renk paleti.
