@@ -193,6 +193,9 @@ try {
   await page.goto(origin + '/media.html');
   await page.waitForFunction(() => document.querySelector('#media-sync').textContent.includes('Bu cihazda'));
   await page.locator('#media-add').click();
+  assert.ok(await page.locator('#media-finder.compact-dialog').isVisible());
+  assert.ok((await page.getByRole('button',{name:'Ara',exact:true}).boundingBox()).width <= 44);
+  assert.ok((await page.locator('#media-manual').boundingBox()).width < 150);
   await page.locator('#media-manual').click();
   await page.locator('#media-title').fill('Test dizisi');
   await page.locator('[data-rating=media-rating] [role=slider]').press('End');
