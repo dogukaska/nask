@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.12.2
+
+- Kitap, film ve dizi düzenleyicilerinde ortak, kompakt yıldız puanlama; mevcut puan ölçekleri ve kayıtları korunur.
+
 ## v1.12.1
 
 - Film ve dizilerde kitaplarla aynı alt menü, hesap menüsü ve tek geçiş bağlantısı.

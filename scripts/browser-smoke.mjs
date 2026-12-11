@@ -76,11 +76,13 @@ try {
   await page.locator('#book-tags').fill('tarih, klasik');
   await page.locator('#editor .book-extra summary').nth(1).click();
   await page.locator('#book-notes').fill('Test notu');
-  await page.locator('#book-rating').selectOption('5');
+  await page.locator('[data-rating=book-rating] [role=slider]').press('End');
+  assert.equal(await page.locator('#book-rating').inputValue(),'5');
   await page.locator('#book-quotes').fill('12 | Test alıntısı');
   await page.locator('#book-form button[type=submit]').click();
   await page.locator('#editor').waitFor({state:'hidden'});
   const detailed=(await readSaved()).books.find(b=>b.notes==='Test notu');
+  assert.equal(detailed.rating,5);
   assert.deepEqual(detailed.tags,['tarih','klasik']);
   assert.equal(detailed.quotes[0].page,12);
   await page.locator('button[aria-controls="stats-view"]').click();
@@ -193,6 +195,9 @@ try {
   await page.locator('#media-add').click();
   await page.locator('#media-manual').click();
   await page.locator('#media-title').fill('Test dizisi');
+  await page.locator('[data-rating=media-rating] [role=slider]').press('End');
+  await page.locator('[data-rating=media-rating] [role=slider]').press('ArrowLeft');
+  assert.equal(await page.locator('#media-rating').inputValue(),'9.5');
   await page.locator('#media-edit-kind').selectOption('tv');
   await page.locator('#media-edit-status').selectOption('watching');
   await page.locator('#media-form button[type=submit]').click();

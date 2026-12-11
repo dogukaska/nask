@@ -380,3 +380,12 @@ form:not(.search-form) { display: grid; gap: 9px; }
 }
 
 #library-query { flex: 1; min-width: 0; max-width: 100%; }
+
+/* The same compact rating control in both archives. */
+.rating-control { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0; }
+.rating-stars { display:inline-flex; width:150px; max-width:100%; cursor:pointer; touch-action:manipulation; border-radius:5px; }
+.rating-star { position:relative; display:grid; place-items:center; flex:1; min-width:0; height:36px; color:var(--muted); }
+.rating-star svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linejoin:round; }
+.rating-star .rating-fill { position:absolute; inset:0; margin:auto; color:var(--accent); fill:currentColor; clip-path:inset(0 calc(100% - var(--fill,0%)) 0 0); transition:clip-path .12s ease; }
+.rating-value { color:var(--muted); font-size:.8rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+@media(prefers-reduced-motion:reduce) { .rating-star .rating-fill { transition:none; } }

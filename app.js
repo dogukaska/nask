@@ -1,3 +1,4 @@
+import {bindRating} from './rating.js?v=1';
 import {openStory} from './story-card.js?v=1';
 import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261221';
 import {matchesSearch} from './library-tools.js?v=20261217';
@@ -19,6 +20,7 @@ import { bindDeviceCoverEditor, readDeviceCover, legacyDeviceCovers } from './de
 import { bindShelf } from './shelf.js?v=20261211';
 
 const $ = id => document.getElementById(id);
+const bookRating = bindRating($('book-rating'));
 const guestKey = 'okuma-rafi-v1';
 let storageKey = guestKey;
 const currentYear = today().slice(0, 4);
@@ -724,7 +726,8 @@ function openEditor(book = {}) {
   $('first-finish').max = today();
   $('first-finish').value = book.firstFinishedOn || '';
   $('earlier-finish').value = (book.earlierFinishedOn ?? []).join('\n');
-  for (const key of ['genre','language','notes','review','rating']) $('book-'+key).value=book[key] ?? '';
+  for (const key of ['genre','language','notes','review']) $('book-'+key).value=book[key] ?? '';
+  bookRating.set(book.rating);
   $('book-tags').value=(book.tags ?? []).join(', ');
   $('book-quotes').value=formatQuotes(book.quotes);
   $('session-panel').hidden=!existing;
