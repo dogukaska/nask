@@ -1,8 +1,8 @@
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json'};
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
-const tmdbToken=Deno.env.get('TMDB_TOKEN'), omdbKey=Deno.env.get('OMDB_API_KEY');
+const tmdbToken=(Deno.env.get('TMDB_TOKEN')??Deno.env.get('TMDB_API_KEY')??'').trim().replace(/^Bearer\s+/i,''), omdbKey=(Deno.env.get('OMDB_API_KEY')??'').trim();
 async function json(url:string,opts:RequestInit={}){const r=await fetch(url,{...opts,signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('provider unavailable');return await r.json();}
-const tmdb=(path:string,params:Record<string,string>={})=>{if(!tmdbToken)throw Error('TMDB not configured');return json('https://api.themoviedb.org/3/'+path+'?'+new URLSearchParams({language:'tr-TR',...params}),{headers:{Authorization:'Bearer '+tmdbToken}});};
+const tmdb=(path:string,params:Record<string,string>={})=>{if(!tmdbToken)throw Error('TMDB not configured');const key=/^[a-f0-9]{32}$/i.test(tmdbToken);return json('https://api.themoviedb.org/3/'+path+'?'+new URLSearchParams({language:'tr-TR',...params,...(key?{api_key:tmdbToken}:{})}),key?{}:{headers:{Authorization:'Bearer '+tmdbToken}});};
 const omdb=(params:Record<string,string>)=>{if(!omdbKey)throw Error('OMDb not configured');return json('https://www.omdbapi.com/?'+new URLSearchParams({apikey:omdbKey,...params}));};
 const maze=(path:string)=>json('https://api.tvmaze.com/'+path);
 const year=(d:unknown)=>Number(String(d??'').slice(0,4))||0;
@@ -26,7 +26,7 @@ Deno.serve(async(req)=>{
   const q=typeof body.query==='string'?body.query.trim().slice(0,160):'';if(q.length<2)return reply({items:[]});
   const [m,o,v]=await Promise.all([optional(()=>tmdb('search/multi',{query:q,include_adult:'false'})),optional(()=>omdb({s:q})),optional(()=>maze('search/shows?q='+encodeURIComponent(q)))]);
   const items=[...(m?.results??[]).filter((x:any)=>['movie','tv'].includes(x.media_type)).map((x:any)=>mitem(x,x.media_type)),...(o?.Search??[]).filter((x:any)=>['movie','series'].includes(x.Type)).map(oitem),...(v??[]).map((x:any)=>vitem(x.show))];
-  const seen=new Set<string>();return reply({items:items.filter(x=>{const k=x.kind+'|'+String(x.title).toLowerCase()+'|'+x.year;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40),sources:{tmdb:!!m,omdb:!!o,tvmaze:!!v}});
+  const seen=new Set<string>();return reply({items:items.filter(x=>{const k=x.kind+'|'+String(x.title).toLowerCase()+'|'+x.year;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,40),sources:{tmdb:!!m,omdb:!!o&&o.Error!=='Invalid API key!',tvmaze:!!v}});
  }
  const type=body.kind==='tv'?'tv':body.kind==='movie'?'movie':null;if(!type)return reply({error:'Geçersiz tür.'},400);
  const id=Number(body.ids?.tmdb), mid=/^tt\d+$/.test(body.ids?.imdb??'')?body.ids.imdb:'', vid=Number(body.ids?.tvmaze);

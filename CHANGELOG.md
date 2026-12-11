@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## v1.12.1
+
+- Film ve dizilerde kitaplarla aynı alt menü, hesap menüsü ve tek geçiş bağlantısı.
+- Ayrı film/dizi listeleri ve yıllık izleme süresi özetleri.
+
 ## v1.12.0
 
 - Kitaplardan bağımsız film ve dizi arşivi, izleme geçmişi, sezon ve bölüm takibi.
