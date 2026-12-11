@@ -56,7 +56,7 @@ $('backup-open').onclick=()=>{closeUserMenu();$('media-backup').showModal();};
 $('media-refresh').onclick=()=>{closeUserMenu();void sync();};
 const themeButtons=[...document.querySelectorAll('[data-theme-choice]')];
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
-function applyTheme(theme){if(theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=(theme==='dark'||theme==='system'&&systemTheme.matches)?'#3e4940':'#f0f4ed';for(const b of themeButtons){const active=b.dataset.themeChoice===theme;b.setAttribute('aria-pressed',String(active));b.tabIndex=active?0:-1;}}
+function applyTheme(theme){if(theme==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;document.querySelector('meta[name="theme-color"]').content=(theme==='dark'||theme==='system'&&systemTheme.matches)?'#303234':'#f0f4ed';for(const b of themeButtons){const active=b.dataset.themeChoice===theme;b.setAttribute('aria-pressed',String(active));b.tabIndex=active?0:-1;}}
 let theme;try{theme=localStorage.getItem('okuma-rafi-tema');}catch{}applyTheme(['light','dark'].includes(theme)?theme:'system');systemTheme.addEventListener('change',()=>{if(!document.documentElement.dataset.theme)applyTheme('system');});for(const b of themeButtons)b.onclick=()=>{applyTheme(b.dataset.themeChoice);try{localStorage.setItem('okuma-rafi-tema',b.dataset.themeChoice);}catch{}};
 await setupAccount({notice:notify,closeUserMenu,onSession(id,c){void loadScope(id,id?c:undefined);}});
 if(!loaded&&!userId&&scopeVersion===0)await loadScope(undefined,undefined);

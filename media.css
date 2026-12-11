@@ -8,25 +8,15 @@
 /* Same header switch and fixed navigation as the book workspace. */
 .media-switch{color:var(--muted);text-decoration:none;display:inline-flex;gap:6px;align-items:center;font-weight:650;padding:7px 10px;border-radius:10px;background:transparent;border:1px solid var(--line);white-space:nowrap}.media-switch .icon{width:14px;height:14px;flex:none}.media-switch:hover{background:var(--surface)}.media-page-tabs{grid-template-columns:repeat(4,minmax(0,1fr));width:min(390px,calc(100% - 16px))}.media-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:14px 0 22px;gap:8px}.media-metrics .metric{min-width:0;padding:12px}.media-metrics .metric strong{font-size:clamp(1.1rem,3.5vw,1.8rem);overflow-wrap:anywhere}.media-filters{grid-template-columns: minmax(0,1fr) auto}.media-row .quiet{min-height:34px}.media-filters:has(#media-kind:not([hidden])){grid-template-columns:minmax(0,1fr) auto}.media-page-tabs .icon{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}@media(max-width:520px){.media-filters input{grid-column:auto}.media-metrics .metric{padding:9px}.media-metrics .metric span{font-size:.72rem}.media-switch{padding:6px 8px;font-size:.74rem}}
 
-/* A separate, muted sage palette; layout and shared components stay unchanged. */
+/* Only the light workspace palette differs. Dark tokens are shared in style.css. */
 :root[data-area="media"] {
-  --background:#f0f4ed;
-  --surface:#f9fbf6;
-  --ink:#303c32;
-  --muted:#596b5b;
-  --line:#d7e0d2;
-  --accent:#54745b;
-  --on-accent:#f7fcf5;
-}
-@media(prefers-color-scheme:dark) {
-  :root[data-area="media"]:not([data-theme]) {
-    --dialog-scrim:#2028205c; --background:#3e4940; --surface:#4a554c; --ink:#e8ece5;
-    --muted:#c6d1c1; --line:#69776a; --accent:#d4e4ce; --on-accent:#344534;
-  }
-}
-:root[data-area="media"][data-theme="dark"] {
-  --dialog-scrim:#2028205c; --background:#3e4940; --surface:#4a554c; --ink:#e8ece5;
-  --muted:#c6d1c1; --line:#69776a; --accent:#d4e4ce; --on-accent:#344534;
+  --light-background:#f0f4ed;
+  --light-surface:#f9fbf6;
+  --light-ink:#303c32;
+  --light-muted:#596b5b;
+  --light-line:#d7e0d2;
+  --light-accent:#54745b;
+  --light-on-accent:#f7fcf5;
 }
 
 /* Compact catalog finder, aligned with the book finder. */

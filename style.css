@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --background: #f4f2ee;
-  --surface: #faf9f6;
-  --ink: #293337;
-  --muted: #556368;
-  --line: #d9deda;
-  --accent: #455f6c;
-  --on-accent: #fdfcf8;
+  --background: var(--light-background, #f4f2ee);
+  --surface: var(--light-surface, #faf9f6);
+  --ink: var(--light-ink, #293337);
+  --muted: var(--light-muted, #556368);
+  --line: var(--light-line, #d9deda);
+  --accent: var(--light-accent, #455f6c);
+  --on-accent: var(--light-on-accent, #fdfcf8);
   --danger: #a13b35;
   --wood: #6e4d39;
   --interior: #392a24;
@@ -17,8 +17,8 @@
   scroll-padding-bottom: var(--page-nav-clearance);
   font-family: "Instrument Sans", system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --dialog-scrim: #1c25285c; --background: #3b454a; --surface: #465258; --ink: #e8ece9; --muted: #c3d0d1; --line: #647279; --accent: #d1e0e3; --on-accent: #304148; --danger: #f2b5aa; --wood: #75604e; --interior: #4b4038; --trim: #a28465; } }
-:root[data-theme="dark"] { color-scheme: dark; --dialog-scrim: #1c25285c; --background: #3b454a; --surface: #465258; --ink: #e8ece9; --muted: #c3d0d1; --line: #647279; --accent: #d1e0e3; --on-accent: #304148; --danger: #f2b5aa; --wood: #75604e; --interior: #4b4038; --trim: #a28465; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme: dark; --dialog-scrim: #1c1c1c5c; --background: #303234; --surface: #3b3d3f; --ink: #eeece7; --muted: #b9b9b3; --line: #55585a; --accent: #c7c9c3; --on-accent: #303234; --danger: #f2b5aa; --wood: #55524e; --interior: #363534; --trim: #77716a; } }
+:root[data-theme="dark"] { color-scheme: dark; --dialog-scrim: #1c1c1c5c; --background: #303234; --surface: #3b3d3f; --ink: #eeece7; --muted: #b9b9b3; --line: #55585a; --accent: #c7c9c3; --on-accent: #303234; --danger: #f2b5aa; --wood: #55524e; --interior: #363534; --trim: #77716a; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .reading-check { display: flex; align-items: center; gap: 8px; min-height: 42px; }
