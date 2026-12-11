@@ -20,7 +20,7 @@ test('account cache reads legacy data and stores unchanged collections only once
 });
 
 test('one shelf change fits in browser storage with a large library and survives sync', () => {
-  const owned = Array.from({ length: 6723 }, (_, index) => ({
+  const owned = Array.from({ length: 7000 }, (_, index) => ({
     ...ownedBook(String(index)),
     cover: 'https://covers.openlibrary.org/' + 'cover-'.repeat(22) + index + '.jpg',
   }));

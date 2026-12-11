@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## v1.13.3
+
+- Eşzamanlı kayıt değişiklikleri, izleme geçmişi, katalog sonuçları, hesap geçişleri ve çevrimdışı erişim için güvenilirlik iyileştirmeleri.
+- Kullanıcı belgeleri ve regresyon testleri güncellendi.
+
 ## v1.13.2
 
 - Her iki bölümde ortak mat antrasit ve kırık beyaz koyu tema; açık temalar değişmedi.
@@ -23,7 +28,7 @@
 
 ## v1.12.3
 
-- Film ve dizi alanına sıcak mürdüm teması; kitap ve film alanları arasında Dirav ile uyumlu yumuşak, yönlü geçiş.
+- Film ve dizi alanına sıcak mürdüm teması; kitap ve film alanları arasında yumuşak, yönlü geçiş.
 
 ## v1.12.2
 
@@ -125,7 +130,7 @@
 - Katalog kapak aramalarında bağımsız istek hatalarından sonra devam edebilme.
 - Ortak hesap modüllerini yeniden bağlanınca kontrol etme.
 - GitHub Actions test iş akışı, ek regresyon testleri ve kaynak doğrulaması.
-- İsteğe bağlı, henüz üretimde uygulanmamış bölümlenmiş Supabase şeması ve geriye uyumlu RPC istemcisi.
+- İsteğe bağlı bölümlenmiş Supabase şeması ve geriye uyumlu RPC istemcisi.
 
 ## Önceki durum
 
