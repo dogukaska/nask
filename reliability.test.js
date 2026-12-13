@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261217';
+import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261218';
 import { ownedBook } from './inventory-model.js?v=20261217';
 import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261217';
 import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';

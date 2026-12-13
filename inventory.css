@@ -323,3 +323,11 @@
 .reading-filter-controls select {font-size:.85rem;min-height:36px}
 .book-title-link {display:block}
 @media(max-width:380px){.intro-actions .icon-action {width:36px;height:36px}.intro h1{font-size:2.15rem}}
+
+/* Additional insights remain collapsed until requested; large distributions stay on one page. */
+#stats-annual details, #media-annual details { border-top:1px solid var(--line); padding:9px 0; }
+#stats-annual summary, #media-annual summary { cursor:pointer; font-size:.88rem; }
+#stats-annual details[open] summary, #media-annual details[open] summary {margin-bottom:5px;}
+#books-more, #media-more {display:block;margin:12px auto;}
+#books-more[hidden], #media-more[hidden] {display:none;}
+.collection-distribution-row {content-visibility:auto;contain-intrinsic-size:auto 48px;}

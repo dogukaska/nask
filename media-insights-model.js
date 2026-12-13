@@ -23,7 +23,9 @@ export function summarizeViewings(events) {
     days:new Set(events.map(e=>e.date)).size,missingDuration:[...films,...episodes].filter(e=>!e.minutes).length};
 }
 export function viewingPeriods(events,prefixes) {
-  return prefixes.map(label=>({label,...summarizeViewings(events.filter(e=>e.date.startsWith(label)))}));
+  const groups=new Map(prefixes.map(p=>[p,[]])), lengths=[...new Set(prefixes.map(p=>p.length))];
+  for(const e of events)for(const n of lengths)groups.get(e.date.slice(0,n))?.push(e);
+  return prefixes.map(label=>({label,...summarizeViewings(groups.get(label))}));
 }
 export function dailyViewings(events) {
   const days=new Map();

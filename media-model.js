@@ -16,6 +16,18 @@ export function readMedia(raw) {
  if(!raw||raw.version!==1||!Array.isArray(raw.items))throw Error('Sinema arşivi biçimi geçersiz.');
  const items=raw.items.map(normalizeMedia);if(new Set(items.map(x=>x.id)).size!==items.length)throw Error('Mükerrer kayıt kimliği.');return {version:1,items};
 }
+// Strict import validation: reject malformed histories rather than silently dropping events.
+export function readMediaBackup(raw){
+ const result=readMedia(raw);
+ for(const [index,item] of raw.items.entries()){
+  const parsed=result.items[index];
+  for(const key of ['viewings','watched','episodes']){
+   if(item[key]!==undefined&&(!Array.isArray(item[key])||item[key].length!==parsed[key].length))throw Error('Yedekte geçersiz veya mükerrer izleme kaydı var.');
+  }
+  if(new Set(parsed.viewings.map(v=>v.id)).size!==parsed.viewings.length||item.watched?.some(w=>w.date&&!validViewingDate(w.date)))throw Error('Yedekte geçersiz izleme geçmişi var.');
+ }
+ return result;
+}
 export const emptyMedia=()=>({version:1,items:[]});
 export function sameTitle(a,b){return a.kind===b.kind&&(['tmdb','imdb','tvmaze'].some(k=>a.sourceIds?.[k]&&a.sourceIds[k]===b.sourceIds?.[k])||(!Object.values(a.sourceIds??{}).some(Boolean)&&!Object.values(b.sourceIds??{}).some(Boolean)&&a.title.toLocaleLowerCase('tr')===b.title.toLocaleLowerCase('tr')&&a.year===b.year));}
 export function saveMedia(archive,item){const normalized=normalizeMedia(item);if(archive.items.some(x=>x.id!==normalized.id&&sameTitle(x,normalized)))throw Error('Bu yapım zaten arşivinde.');return {...archive,items:[normalized,...archive.items.filter(x=>x.id!==normalized.id)]};}
@@ -46,9 +58,9 @@ export function changeViewingDate(item,id,when){
  if(!item.viewings.some(v=>v.id===id))throw Error('İzleme kaydı bulunamadı.');
  return normalizeMedia({...item,viewings:item.viewings.map(v=>v.id===id?{...v,date:when}:v)});
 }
-export function progress(item){const total=item.episodeCount||item.episodes.filter(e=>e.season>0).length;const count=item.watched.filter(e=>e.season>0).length;const next=item.episodes.find(e=>e.season>0&&!item.watched.some(w=>w.season===e.season&&w.number===e.number));return {count,total,next};}
+export function progress(item){const total=item.episodeCount||item.episodes.filter(e=>e.season>0).length;const count=item.watched.filter(e=>e.season>0).length;const watched=new Set(item.watched.map(w=>w.season+':'+w.number));const next=item.episodes.find(e=>e.season>0&&!watched.has(e.season+':'+e.number));return {count,total,next};}
 export function mergeMedia(base,local,remote){const maps=[base,local,remote].map(a=>new Map(a.items.map(x=>[x.id,x])));const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const items=[],conflicts=[];for(const id of new Set(maps.flatMap(m=>[...m.keys()]))){const [b,l,r]=maps.map(m=>m.get(id));let chosen;if(equal(l,r)||equal(r,b))chosen=l;else if(equal(l,b))chosen=r;else{conflicts.push((l??r)?.title??id);chosen=l;}if(chosen)items.push(chosen);}return {archive:{version:1,items},conflicts};}
 export function mediaStats(items,year){
 const completed=items.filter(i=>i.viewings.some(v=>v.date.startsWith(year)));const films=completed.filter(i=>i.kind==='movie'),series=completed.filter(i=>i.kind==='tv');let filmMinutes=0,seriesMinutes=0,filmViewings=0;
-for(const i of items){if(i.kind==='movie'){const n=i.viewings.filter(v=>v.date.startsWith(year)).length;filmViewings+=n;filmMinutes+=i.runtime*n;}else for(const w of i.watched.filter(w=>w.date.startsWith(year)))seriesMinutes+=i.episodes.find(e=>e.season===w.season&&e.number===w.number)?.runtime||0;}
+for(const i of items){if(i.kind==='movie'){const n=i.viewings.filter(v=>v.date.startsWith(year)).length;filmViewings+=n;filmMinutes+=i.runtime*n;}else {const episodes=new Map(i.episodes.map(e=>[e.season+':'+e.number,e.runtime]));for(const w of i.watched)if(w.date.startsWith(year))seriesMinutes+=episodes.get(w.season+':'+w.number)||0;}}
 return {films:films.length,series:series.length,minutes:filmMinutes+seriesMinutes,filmMinutes,seriesMinutes,filmViewings,episodes:items.filter(i=>i.kind==='tv').reduce((n,i)=>n+i.watched.filter(w=>w.date.startsWith(year)).length,0)};}

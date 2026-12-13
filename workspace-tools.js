@@ -1,5 +1,5 @@
-import {matchesSearch} from './library-tools.js?v=20261217';
-import {readLibrary,lastPage,readingRuns,finishDates,validDate,today} from './model.js?v=20261217';
+import {matchesSearch} from './library-tools.js?v=20261218';
+import {readLibrary,lastPage,readingRuns,finishDates,validDate,today} from './model.js?v=20261218';
 import {searchKey} from './inventory-model.js?v=20261217';
 export function unifiedSearch(library,query,limit=30) {
   if(!query.trim())return [];

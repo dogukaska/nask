@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## v1.14.0
+
+- Kademeli listeleme, önbellekli arama ve daha verimli istatistik hesaplamaları.
+- Yıllık ve aylık karşılaştırmalar, puan dağılımları, tercih sıralamaları ve kültür özeti.
+- Atomik cihaz yedekleri ve içe aktarım önizlemesi.
+
 ## v1.13.3
 
 - Eşzamanlı kayıt değişiklikleri, izleme geçmişi, katalog sonuçları, hesap geçişleri ve çevrimdışı erişim için güvenilirlik iyileştirmeleri.
