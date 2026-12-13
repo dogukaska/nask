@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.14.1
+
+- Kitap ve film-dizi ekranlarında ortak başlık araması ve sade filtre düzeni.
+
 ## v1.14.0
 
 - Kademeli listeleme, önbellekli arama ve daha verimli istatistik hesaplamaları.

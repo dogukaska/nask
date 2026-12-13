@@ -1,3 +1,4 @@
+import {bindHeaderSearch} from './header-search.js?v=1';
 import {readingAnnual,renderAnnual,loadCulture} from './annual-insights.js?v=1';
 import {cachedSearch,renderWindow,debounce} from './performance.js?v=1';
 import {bindRating} from './rating.js?v=1';
@@ -375,7 +376,10 @@ function renderGlobalSearch() {
   }
   if(!results.length)target.append(make('p','Sonuç bulunamadı.','muted'));
 }
-$('global-search-open').onclick=()=>{$('global-search-query').value='';renderGlobalSearch();$('global-search').showModal();$('global-search-query').focus();};
+const headerSearch=bindHeaderSearch($('global-search-open'),$('book-header-search'),[$('library-query'),$('quotes-query'),$('owned-search')],()=>{$('global-search-query').value='';renderGlobalSearch();$('global-search').showModal();$('global-search-query').focus();});
+function updateHeaderSearch(){
+ headerSearch.show(!$('stats-view').hidden?null:!$('shelf-view').hidden?'global':!$('owned-view').hidden?$('owned-search'):$(readingPanel==='quotes'?'quotes-query':'library-query'));
+}
 $('global-search-query').oninput=renderGlobalSearch;
 let progressBookId;
 function openProgress(book){
@@ -395,6 +399,7 @@ function updateReadingPanel() {
   }
   const label=!$('books-view').hidden&&readingPanel==='quotes'?'Alıntı ekle':'Kitap ekle';
   $('add').setAttribute('aria-label',label);$('add').title=label;
+  updateHeaderSearch();
   if(!$('books-view').hidden)(readingPanel==='quotes'?renderQuotes:renderBookList)();
 }
 for(const panel of ['books','quotes'])$('reading-'+panel+'-tab').onclick=()=>{readingPanel=panel;updateReadingPanel();saveReadingPreferences();};
@@ -1117,6 +1122,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 setInterval(() => { if (!document.hidden) refreshSync(); }, 20_000);
 
 loadReadingPreferences();
+updateHeaderSearch();
 render();
 void migrateDeviceCovers();
 setupAccount({ notice, closeUserMenu, async onSession(id, client) {
@@ -1126,6 +1132,7 @@ setupAccount({ notice, closeUserMenu, async onSession(id, client) {
   for (const dialog of document.querySelectorAll('dialog[data-story-card][open]')) dialog.close();
   coverPreview.close();
   inventory.reset();
+  headerSearch.reset();
   $('reading-tag').value='';
   readingPanel='books';quoteSelection=null;quoteReference=null;favoritesOnly=false;$('quote-favorites').setAttribute('aria-pressed','false');$('quotes-query').value='';$('quote-results').replaceChildren();
   sync.connect(null);
