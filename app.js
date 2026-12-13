@@ -1,4 +1,4 @@
-import {bindHeaderSearch} from './header-search.js?v=1';
+import {bindHeaderSearch} from './header-search.js?v=2';
 import {readingAnnual,renderAnnual,loadCulture} from './annual-insights.js?v=1';
 import {cachedSearch,renderWindow,debounce} from './performance.js?v=1';
 import {bindRating} from './rating.js?v=1';
@@ -67,7 +67,7 @@ async function loadStorage() {
 }
 await loadStorage();
 
-const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'global-search', 'quick-progress', 'workspace-profile', 'timeline-dialog', 'quote-export', 'owned-filters-dialog', 'owned-actions-dialog'];
+const editDialogs = ['editor', 'finder', 'goal-dialog', 'backup', 'reading-import', 'sync-conflict', 'owned-editor', 'shelf-editor', 'shelf-manage', 'account-dialog', 'book-detail', 'bulk-dialog', 'duplicates-dialog', 'metadata-dialog', 'quote-editor', 'quick-progress', 'workspace-profile', 'timeline-dialog', 'quote-export', 'owned-filters-dialog', 'owned-actions-dialog'];
 const sync = createSync({
   read: () => ({ key: storageKey, raw: storageRaw, library, base }),
   async store(snapshot, next, remote) {
@@ -371,14 +371,17 @@ function renderGlobalSearch() {
   if(!query)return;
   const results=unifiedSearch(library,query);
   for(const entry of results){
-    const button=action('',()=>{$('global-search').close();openWorkspaceBook(entry);},'workspace-result');
+    const button=action('',()=>{headerSearch.close();openWorkspaceBook(entry);},'workspace-result');
     button.append(make('strong',entry.book.title),make('span',[entry.book.author,entry.source==='quote'?'Alıntı · '+entry.quote.text:entry.source==='owned'?'Kütüphanem':'Okuma Listem'].filter(Boolean).join(' · '),'muted'));target.append(button);
   }
   if(!results.length)target.append(make('p','Sonuç bulunamadı.','muted'));
 }
-const headerSearch=bindHeaderSearch($('global-search-open'),$('book-header-search'),[$('library-query'),$('quotes-query'),$('owned-search')],()=>{$('global-search-query').value='';renderGlobalSearch();$('global-search').showModal();$('global-search-query').focus();});
+const headerSearch=bindHeaderSearch($('global-search-open'),$('book-header-search'),[$('global-search-query'),$('library-query'),$('quotes-query'),$('owned-search')]);
 function updateHeaderSearch(){
- headerSearch.show(!$('stats-view').hidden?null:!$('shelf-view').hidden?'global':!$('owned-view').hidden?$('owned-search'):$(readingPanel==='quotes'?'quotes-query':'library-query'));
+ const field=!$('stats-view').hidden?null:!$('shelf-view').hidden?$('global-search-query'):!$('owned-view').hidden?$('owned-search'):$(readingPanel==='quotes'?'quotes-query':'library-query');
+ headerSearch.show(field);
+ $('global-results').hidden=field!==$('global-search-query');
+ if(!$('global-results').hidden)renderGlobalSearch();
 }
 $('global-search-query').oninput=renderGlobalSearch;
 let progressBookId;
@@ -570,6 +573,7 @@ function renderBookInsights(){
 }
 $('stats-year').addEventListener('change',()=>renderBookInsights());
 function render(animated) {
+  if (!$('shelf-view').hidden) renderGlobalSearch();
   if (animated) pendingSpine = animated;
   const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
   if (arriving) pendingSpine = undefined;
@@ -655,7 +659,7 @@ function resetSearch() {
   controller?.abort();
   controller = undefined;
   $('results').replaceChildren();
-  $('search-status').textContent = 'Kitabı ara, ardından kendi baskını seç.';
+  $('search-status').textContent = '';
   $('search-back').hidden = true;
 }
 function showResults(message) {
@@ -933,6 +937,7 @@ async function updateGoal(target) {
 }
 $('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
 $('goal-clear').addEventListener('click', () => updateGoal(0));
+$('book-refresh').onclick=()=>{closeUserMenu();void refreshSync();};
 $('reload-page').addEventListener('click', () => location.reload());
 async function downloadCheckpoint(suffix){
  const key=storageKey;
@@ -1126,6 +1131,7 @@ updateHeaderSearch();
 render();
 void migrateDeviceCovers();
 setupAccount({ notice, closeUserMenu, async onSession(id, client) {
+  $('book-refresh').hidden=!id;
   const nextKey = id ? guestKey + ':account:' + id : guestKey;
   if (nextKey === storageKey) return;
   for (const dialog of editDialogs) $(dialog).close();

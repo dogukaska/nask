@@ -1,5 +1,5 @@
 // One search affordance per screen. Keep a nonempty query visible until explicitly cleared.
-export function bindHeaderSearch(button, strip, inputs, openGlobal) {
+export function bindHeaderSearch(button, strip, inputs) {
   let active=null, expanded=false, mode=null;
   function draw(){
     button.hidden=mode===null;
@@ -12,9 +12,10 @@ export function bindHeaderSearch(button, strip, inputs, openGlobal) {
       button.setAttribute('aria-label',expanded?'Aramayı kapat ve temizle':active.getAttribute('aria-label')||'Ara');
     }else{
       button.removeAttribute('aria-expanded');
-      if(mode==='global'){button.setAttribute('aria-controls','global-search');button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-label','Tüm kayıtları ara');}
-      else {button.removeAttribute('aria-controls');button.removeAttribute('aria-haspopup');}
+      button.removeAttribute('aria-controls');button.removeAttribute('aria-haspopup');
     }
+    const icon=button.querySelector('use');
+    if(icon)icon.setAttribute('href',expanded?'#i-search-close':'#i-search');
     button.title=button.getAttribute('aria-label')||'Ara';
   }
   function close(){
@@ -23,7 +24,7 @@ export function bindHeaderSearch(button, strip, inputs, openGlobal) {
     expanded=false;draw();button.focus();
   }
   button.onclick=()=>{
-    if(mode==='global'){openGlobal?.();return;}
+
     if(!active)return;
     if(expanded){close();return;}
     expanded=true;draw();active.focus();
@@ -32,6 +33,7 @@ export function bindHeaderSearch(button, strip, inputs, openGlobal) {
     if(event.key==='Escape'&&active===input&&expanded){event.preventDefault();close();}
   });
   return {
+    close,
     show(next){
       if(next!==mode){mode=next;active=inputs.includes(next)?next:null;expanded=Boolean(active?.value);}
       draw();
