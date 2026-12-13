@@ -13,13 +13,14 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261216">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./media.css?v=9">
-  <link rel="stylesheet" href="./inventory.css?v=23">
+  <link rel="stylesheet" href="./media.css?v=10">
+  <link rel="stylesheet" href="./inventory.css?v=24">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-search-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16l-6 7v5l-4 2v-7Z"/></symbol>
     <symbol id="i-shelf" viewBox="0 0 24 24"><path d="M3 20h18M5 5h4v15H5zM9 7h4v13H9zM15 7l3-1 4 13-4 1z"/></symbol>
@@ -58,6 +59,7 @@
           <button id="account-sign-out" class="user-action danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-sign-out"/></svg> Çıkış yap</button>
         </div>
         <button id="sync-review" class="user-action" type="button" hidden>Eşitleme farklarını incele</button>
+        <button id="book-refresh" class="user-action" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Eşitle</button>
         <button id="reload-page" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg> Yenile</button>
         <button id="backup-open" class="user-action" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Yedekler</button>
         <div class="user-theme" role="group" aria-label="Tema">
@@ -80,6 +82,8 @@
     </section>
 
     <div class="header-search-strip" id="book-header-search" hidden>
+      <input id="global-search-query" type="search" placeholder="Kitap, yazar, alıntı veya ISBN" aria-label="Tüm kayıtları ara" maxlength="160" autocomplete="off" hidden>
+      <div id="global-results" class="workspace-results" aria-live="polite" hidden></div>
       <input id="library-query" type="search" placeholder="Okuma listesinde ara" aria-label="Okuma listesinde ara" maxlength="160" autocomplete="off" hidden>
       <input id="quotes-query" type="search" placeholder="Alıntı, kitap veya yazar ara" aria-label="Alıntılarda ara" maxlength="160" autocomplete="off" hidden>
       <input id="owned-search" type="search" placeholder="Kütüphanede ara" aria-label="Kütüphanede ara" maxlength="160" autocomplete="off" hidden>
@@ -197,7 +201,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.1</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.2</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -242,20 +246,20 @@
     <div class="dialog-heading"><h2 id="finder-title">Kitap bul</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
     <div class="dialog-body">
       <div id="owned-scan" hidden>
-        <button type="button" class="quiet" id="scan-isbn">Barkod okut</button>
         <video id="scan-video" muted playsinline hidden></video>
         <p id="scan-status" class="muted" role="status"></p>
       </div>
       <form id="search-form" class="search-form">
-        <label class="field" for="query">Kitap adı, yazar veya ISBN<input id="query" name="q" type="search" minlength="2" maxlength="160" required autocomplete="off" autofocus></label>
-        <button type="submit" class="primary">Ara</button>
+        <input id="query" name="q" type="search" placeholder="Kitap adı, yazar veya ISBN" aria-label="Kitap adı, yazar veya ISBN" minlength="2" maxlength="160" required autocomplete="off" autofocus>
+        <button class="primary icon-action" type="submit" aria-label="Ara" title="Ara"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
       </form>
-      <p id="search-status" class="muted" role="status">Kitabı ara, ardından kendi baskını seç.</p>
+      <p id="search-status" class="muted" role="status"></p>
       <ul id="results"></ul>
     </div>
     <div class="actions dialog-actions">
       <button type="button" class="quiet" id="search-back" hidden>Sonuçlara dön</button>
-      <button type="button" class="quiet" id="manual">Elle ekle</button>
+      <button type="button" class="quiet dialog-list-action" id="scan-isbn">Barkod okut</button>
+      <button type="button" class="quiet dialog-list-action manual-action" id="manual"><svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>Manuel ekle</button>
     </div>
   </dialog>
   <template id="book-cover-fields">
@@ -375,13 +379,6 @@
     <div class="dialog-body">
       <label class="field">Yıl<select id="timeline-year"></select></label>
       <div id="timeline-results" class="workspace-results"></div>
-    </div>
-  </dialog>
-  <dialog class="compact-dialog" id="global-search" aria-labelledby="global-search-title">
-    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="global-search-title">Ara</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
-    <div class="dialog-body">
-      <label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Tüm kayıtları ara</span><input id="global-search-query" type="search" placeholder="Kitap, yazar, alıntı veya ISBN" maxlength="160"></label>
-      <div id="global-results" class="workspace-results"></div>
     </div>
   </dialog>
   <dialog class="compact-dialog" id="quick-progress" aria-labelledby="progress-title">
@@ -553,6 +550,6 @@
     </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261231"></script>
+  <script type="module" src="./app.js?v=20261232"></script>
 </body>
 </html>

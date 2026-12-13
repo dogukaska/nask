@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## v1.14.2
+
+- Arama ve ekleme, liste satırları, özetler, düzenleme, ayrıntılar ve yedek pencerelerinde ortak arayüz.
+
 ## v1.14.1
 
 - Kitap ve film-dizi ekranlarında ortak başlık araması ve sade filtre düzeni.

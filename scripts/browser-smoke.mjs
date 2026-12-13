@@ -169,7 +169,9 @@ try {
   await page.locator('#global-search-open').click();
   await page.locator('#global-search-query').fill('Yeni alıntı');
   assert.match(await page.locator('#global-results').textContent(),/Yeni alıntı/);
-  await page.locator('#global-search [data-close]').click();
+  assert.equal(await page.locator('#global-search-open use').getAttribute('href'),'#i-search-close');
+  await page.locator('#global-search-open').click();
+  assert.equal(await page.locator('#global-search-query').isVisible(),false);
   await page.locator('button[aria-controls="books-view"]').click();
   assert.equal(await page.locator('#quotes-query').inputValue(),'Yeni alıntı');
   assert.equal(await page.locator('#quotes-query').isVisible(),true);
@@ -228,7 +230,7 @@ try {
   await page.locator('#media-edit-status').selectOption('watching');
   await page.locator('#media-form button[type=submit]').click();
   await page.locator('#media-editor').waitFor({state:'hidden'});
-  await page.getByRole('button',{name:'Aç',exact:true}).click();
+  await page.getByRole('button',{name:'Ayrıntılar · Test dizisi',exact:true}).click();
   await page.getByText('Bölümler · 0/—',{exact:true}).click();
   await page.getByRole('spinbutton',{name:'Bölüm numarası'}).fill('1');
   await page.getByRole('button',{name:'İzledim',exact:true}).click();
@@ -295,6 +297,41 @@ try {
   assert.equal(await page.locator('meta[name=theme-color]').getAttribute('content'),'#303234');
 
 
+  // Compare computed controls in both workspaces at phone and desktop widths.
+  for(const width of [320,390,1100]){
+    await page.setViewportSize({width,height:800});
+    let reference;
+    for(const media of [false,true]){
+      await page.goto(origin+(media?'/media.html':'/'));
+      await page.waitForSelector('.intro-actions button[aria-expanded=false]');
+      if(media)await page.waitForFunction(()=>document.querySelector('#media-sync').textContent.includes('Bu cihazda'));
+      const search=page.locator('.intro-actions button').first();
+      await search.click();
+      assert.equal(await page.locator('.header-search-strip input:visible').count(),1);
+      assert.equal(await page.locator('.header-search-strip input:visible').evaluate(e=>e===document.activeElement),true);
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('.header-search-strip').isVisible(),false);
+      await page.locator('.intro-actions .primary').click();
+      const finder=page.locator(media?'#media-finder':'#finder');
+      await finder.waitFor({state:'visible'});
+      const sizes=await page.evaluate(()=>{
+        const read=sel=>{const e=document.querySelector(sel),s=getComputedStyle(e);return [s.width,s.height,s.fontSize,s.borderRadius,s.padding];};
+        return ['.intro-actions .quiet','.intro-actions .primary','.page-tabs','dialog[open] .search-form input','dialog[open] .search-form button','dialog[open] .manual-action','dialog[open] .dialog-close'].map(read);
+      });
+      if(!media)reference=sizes;else assert.deepEqual(sizes,reference);
+      assert.ok(await finder.evaluate(d=>d.scrollWidth<=d.clientWidth));
+      await finder.locator('.manual-action').click();
+      const editor=page.locator(media?'#media-editor':'#editor');
+      await editor.waitFor({state:'visible'});
+      assert.ok(await editor.evaluate(d=>d.querySelector('.dialog-body').scrollWidth<=d.querySelector('.dialog-body').clientWidth+1));
+      await editor.locator('.dialog-close').click();
+      await page.locator('.user-toggle').click();
+      await page.locator('#backup-open').click();
+      await page.locator(media?'#media-backup':'#backup').waitFor({state:'visible'});
+      await page.keyboard.press('Escape');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    }
+  }
   assert.deepEqual(errors, []);
   console.log('Browser migration, persistence, offline launch and save: passed');
 } finally {
