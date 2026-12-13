@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blankLibrary,readLibrary} from './model.js?v=20261217';
+import {blankLibrary,readLibrary} from './model.js?v=20261218';
 import {quoteEntries,quoteBookOptions,quoteSelectionForOwned,writeQuote,removeQuote} from './quote-tools.js?v=20261219';
 const fixture=()=>readLibrary({...blankLibrary(),books:[
   {id:'a',title:'Deneme',author:'Yazar',status:'planned',log:[]},

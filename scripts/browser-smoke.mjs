@@ -49,15 +49,26 @@ try {
   await page.locator('#book-form button[type=submit]').click();
   await page.locator('#editor').waitFor({ state: 'hidden' });
   const readSaved = () => page.evaluate(async () => {
-    const { readStoredLibrary } = await import('/library-storage.js?v=20261211');
+    const { readStoredLibrary } = await import('/library-storage.js?v=20261212');
     return JSON.parse(await readStoredLibrary('okuma-rafi-v1'));
   });
   assert.match((await readSaved()).books[0].customCover, /^data:image\/jpeg;base64,/);
   // Compare-and-swap prevents an old tab from replacing a newer write.
   assert.equal(await page.evaluate(async () => {
-    const { storeLibrary } = await import('/library-storage.js?v=20261211');
+    const { storeLibrary } = await import('/library-storage.js?v=20261212');
     return (await storeLibrary('test-cas', null, 'first')) && !(await storeLibrary('test-cas', null, 'stale'));
   }), true);
+  assert.deepEqual(await page.evaluate(async()=>{
+    const {storeLibrary,readStoredLibrary}=await import('/library-storage.js?v=20261212');
+    const backup={suffix:':checkpoint',date:'2026-01-01'};
+    await storeLibrary('test-backup',null,'one');
+    await storeLibrary('test-backup','one','two',backup);
+    await storeLibrary('test-backup','two','three',backup);
+    const rejected=await storeLibrary('test-backup','one','stale',{...backup,force:true});
+    const first=JSON.parse(await readStoredLibrary('test-backup:checkpoint')).raw;
+    await storeLibrary('test-backup','three','four',{...backup,suffix:':before-restore',force:true});
+    return {first,rejected,current:await readStoredLibrary('test-backup'),restore:JSON.parse(await readStoredLibrary('test-backup:before-restore')).raw};
+  }),{first:'one',rejected:false,current:'four',restore:'three'});
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller && document.querySelector('#count').textContent === '1');
@@ -104,7 +115,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261217');
+    const { renderInsights } = await import('/insights.js?v=20261218');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
@@ -169,7 +180,7 @@ try {
   await page.locator('#duplicates-dialog [data-close]').click();
   // Seed two different editions in isolated browser storage, then review them without deleting.
   await page.evaluate(async()=>{
-    const {readStoredLibrary,storeLibrary}=await import('/library-storage.js?v=20261211');
+    const {readStoredLibrary,storeLibrary}=await import('/library-storage.js?v=20261212');
     const key='okuma-rafi-v1',raw=await readStoredLibrary(key),lib=JSON.parse(raw);
     lib.owned=[{id:'edition-a',title:'Aynı eser',author:'Yazar',publisher:'A',pages:100},{id:'edition-b',title:'Aynı eser',author:'Yazar',publisher:'B',pages:120}];
     if(!await storeLibrary(key,raw,JSON.stringify(lib)))throw Error('Seed failed');

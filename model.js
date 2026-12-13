@@ -181,6 +181,7 @@ export function withPageCount(book, pages) {
 const earlierReads = book => ownFinishDates(book).slice(0, -1).filter(date => date < book.finishedOn);
 export const runPages = (run, prefix = '') => run.log.reduce((sum, entry) => sum + (entry.date.startsWith(prefix) ? entry.pages : 0), 0)
   + earlierReads(run).filter(date => date.startsWith(prefix)).length * (run.pages ?? 0);
+export function readingPageEntries(run){return [...run.log,...earlierReads(run).map(date=>({date,pages:run.pages??0}))];}
 export const totalReadPages = book => readingRuns(book).reduce((sum, run) => sum + runPages(run), 0);
 export function startReadingSession(library, id) {
   const book = library.books.find(row => row.id === id);

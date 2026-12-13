@@ -1,7 +1,8 @@
+import {debounce} from './performance.js?v=1';
 import {initialLetter} from './workspace-tools.js?v=20261221';
-import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261217';
+import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261218';
 import { classificationText } from './book-details.js?v=20261211';
-import { tagOptions } from './insights.js?v=20261217';
+import { tagOptions } from './insights.js?v=20261218';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261217';
 import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { bindOwnedCsv } from './owned-csv.js?v=20261223';
@@ -30,7 +31,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     $('owned-selection-count').textContent=selected.size+' kitap seçildi';
     $('owned-bulk').disabled=!selected.size;
   }
-  let sortedBooks = [];
+  let sortedBooks = [], indexedReading, cachedReadingIndex, sortedModes=new Map(), duplicateIds;
   const searchTexts = new WeakMap();
   const rowCache = new Map();
   const pagers = [...document.querySelectorAll('[data-owned-pages]')];
@@ -118,7 +119,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     const { owned, books } = getLibrary();
     if(selected.size){const ids=new Set(owned.map(b=>b.id));for(const id of selected) if(!ids.has(id))selected.delete(id);}
     if (owned !== indexedBooks) {
-      indexedBooks = owned;
+      indexedBooks = owned;sortedModes.clear();duplicateIds=undefined;
       sortedBooks = [...owned].sort((a, b) => byName(a.title, b.title));
       const letter=$('owned-letter'),prior=letter.dataset.saved??letter.value;
       letter.replaceChildren(new Option('Tümü',''),...[...new Set(owned.map(b=>initialLetter(b.title)).filter(Boolean))].sort(byName).map(l=>new Option(l,l)));
@@ -126,11 +127,14 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     }
     const query = searchKey($('owned-search').value);
     const terms = query ? query.split(' ') : [];
-    const index=readingIndex(books);
+    if(indexedReading!==books){indexedReading=books;cachedReadingIndex=readingIndex(books);sortedModes.clear();}
+    const index=cachedReadingIndex;
     const mode=$('owned-smart').value;
-    const duplicates=mode==='duplicates'?new Set(duplicateGroups(owned).flat().map(b=>b.id)):null;
-    const shown = ($('owned-sort').value==='title'?sortedBooks:sortCollection(owned,$('owned-sort').value,index)).filter(book => {
-      if(duplicates ? !duplicates.has(book.id) : !smartMatch(book,mode,index)) return false;
+    const duplicates=mode==='duplicates'?(duplicateIds??=new Set(duplicateGroups(owned).flat().map(b=>b.id))):null;
+    const sort=$('owned-sort').value;
+    if(sort!=='title'&&!sortedModes.has(sort))sortedModes.set(sort,sortCollection(owned,sort,index));
+    const shown = (sort==='title'?sortedBooks:sortedModes.get(sort)).filter(book => {
+      if(duplicates ? !duplicates.has(book.id) : mode&&!smartMatch(book,mode,index)) return false;
       if (filter !== '*' && book.shelf !== selectedShelf()) return false;
       if ($('owned-letter').value && initialLetter(book.title)!==$('owned-letter').value)return false;
       if ($('owned-tag').value && !(book.tags ?? []).some(t=>t.toLocaleLowerCase('tr')===$('owned-tag').value)) return false;
@@ -140,7 +144,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
         text = searchKey([book.title, book.author, book.isbn, book.publisher, classificationText(book)].join(' '));
         searchTexts.set(book, text);
       }
-      return matchesSearch(text,query);
+      return matchesSearch(text,query,true);
     });
     const last = Math.max(1, Math.ceil(shown.length / pageSize));
     page = Math.min(page, last);
@@ -201,7 +205,7 @@ export function setupInventory({ getLibrary, getScope, commit, listRow, notice, 
     filter='*'; $('owned-filter').value=filter;
     showFirstPage();
   };
-  search.addEventListener('input', showFirstPage);
+  search.addEventListener('input', debounce(showFirstPage));
   search.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     event.preventDefault(); search.value=''; showFirstPage();

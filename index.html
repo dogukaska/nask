@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./style.css?v=20261216">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./media.css?v=8">
-  <link rel="stylesheet" href="./inventory.css?v=21">
+  <link rel="stylesheet" href="./inventory.css?v=22">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -123,7 +123,7 @@
           <div class="filter-options" role="group" aria-label="Filtreler" id="filter-options"><div class="reading-filter-controls"><label class="field">Etiket<select id="reading-tag"></select></label><label class="field">Baş harf<select id="reading-letter"><option value="">Tümü</option></select></label><label class="field">Sırala<select id="reading-sort"><option value="recent">Son kayıt sırası</option><option value="title">Kitap adı</option><option value="author">Yazar</option><option value="pages">Sayfa sayısı</option><option value="rating">Puan</option></select></label></div></div>
         </details>
       </div>
-      <ul id="books"></ul>
+      <ul id="books"></ul><button id="books-more" class="quiet" type="button" hidden></button>
       <p id="empty-books" class="muted"></p>
       </div>
       <div id="reading-quotes-panel" hidden>
@@ -176,6 +176,7 @@
         <section class="stats-card"><div class="stats-heading"><h3>Okuma takvimi</h3></div><div class="reading-calendar-scroll"><div id="reading-calendar" class="reading-calendar" role="group" aria-label="Günlük okuma"></div></div><p id="calendar-detail" class="stats-note muted" aria-live="polite"></p></section>
         <section class="stats-card"><div class="stats-heading"><h3>Okuma zaman çizelgesi</h3><button class="quiet" type="button" id="timeline-open">İncele</button></div><p class="muted stats-note">Kayıtlı ilerleme, bitirme ve yeniden okuma tarihleri.</p></section>
         <section class="stats-card"><div class="stats-heading"><h3>Yılın özeti</h3><button class="quiet" type="button" id="download-year-report">İndir</button></div><div id="year-report" class="year-report"></div></section>
+<section class="stats-card" id="stats-annual"><div class="stats-heading"><h3>Yıllar ve tercihler</h3></div><details><summary>Yılları karşılaştır</summary><div class="year-report" data-year-comparison></div></details><details><summary>Aylık karşılaştırma</summary><div class="year-report" data-month-comparison></div></details><details><summary>Yıllara göre puanlar</summary><div class="year-report" data-year-rating></div></details><details><summary>Türlere göre puanlar</summary><div class="year-report" data-genre-rating></div><p class="stats-note muted">Seçilen yıldaki farklı eserlerin güncel kişisel puanları; puansız eserler hariç.</p></details><details><summary>En çok okunan yazarlar</summary><div class="year-report" data-top="author"></div></details><details data-culture><summary>Yıllık kültür özeti</summary><div class="year-report" data-culture-result></div><p class="stats-note muted">Yalnızca bu hesaba ait cihazda mevcut arşivler. Bilinen süreler gösterilir.</p></details></section>
         <section class="stats-card">
           <div class="stats-heading"><h3>Okuma dağılımı</h3><label class="stats-select"><span class="sr-only">Okuma dağılımı ölçütü</span><select id="stats-reading-kind"><option value="author">Yazar</option><option value="publisher">Yayınevi</option><option value="genre">Tür</option><option value="language">Dil</option><option value="tags">Etiket</option></select></label></div>
           <div id="stats-reading-rank"></div>
@@ -198,7 +199,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.13.3</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.0</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -516,7 +517,7 @@
   <dialog class="compact-dialog" id="backup" aria-labelledby="backup-title">
     <div class="dialog-heading"><h2 tabindex="-1" autofocus id="backup-title">Yedekler</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
     <div class="dialog-body">
-      <button type="button" class="quiet dialog-list-action" id="checkpoint-download">Otomatik yedek</button>
+      <button type="button" class="quiet dialog-list-action" id="checkpoint-download">Otomatik yedek</button><button type="button" class="quiet dialog-list-action" id="restore-checkpoint-download">Son içe aktarım öncesi yedek</button>
     </div>
     <div class="actions dialog-actions">
       <input type="file" id="backup-file" accept=".json,application/json,.csv,text/csv" hidden>
@@ -554,6 +555,6 @@
     </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261229"></script>
+  <script type="module" src="./app.js?v=20261230"></script>
 </body>
 </html>

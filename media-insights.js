@@ -1,4 +1,4 @@
-import {viewingEvents,summarizeViewings,viewingPeriods,dailyViewings,mediaDistribution,topViewed} from './media-insights-model.js?v=1';
+import {viewingEvents,summarizeViewings,viewingPeriods,dailyViewings,mediaDistribution,topViewed} from './media-insights-model.js?v=2';
 const $=id=>document.getElementById(id),fmt=new Intl.NumberFormat('tr-TR'),percent=new Intl.NumberFormat('tr-TR',{style:'percent',maximumFractionDigits:1});
 const el=(tag,text='',cls='')=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
 const dateLabel=d=>new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));

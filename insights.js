@@ -1,5 +1,5 @@
-import {dailyReading} from './library-tools.js?v=20261217';
-import { finishDates, readingDates, runPages, readingRuns, yearStats, today } from './model.js?v=20261217';
+import {dailyReading} from './library-tools.js?v=20261218';
+import { finishDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261218';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();
@@ -13,11 +13,13 @@ export function distribution(books, key) {
   return [...counts.values()].sort((a,b) => b.value-a.value || a.label.localeCompare(b.label,'tr'));
 }
 export function readingTimeline(library, prefixes) {
-  return prefixes.map(prefix => ({
-    label: prefix,
-    completed: library.books.reduce((n,b) => n+finishDates(b).filter(d => d.startsWith(prefix)).length,0),
-    pages: library.books.reduce((n,b) => n+readingRuns(b).reduce((s,r)=>s+runPages(r,prefix),0),0)
-  }));
+  const rows=new Map(prefixes.map(label=>[label,{label,completed:0,pages:0}]));
+  const lengths=[...new Set(prefixes.map(p=>p.length))];
+  for(const b of library.books){
+    for(const d of finishDates(b))for(const n of lengths){const r=rows.get(d.slice(0,n));if(r)r.completed++;}
+    for(const run of readingRuns(b))for(const e of readingPageEntries(run))for(const n of lengths){const r=rows.get(e.date.slice(0,n));if(r)r.pages+=e.pages;}
+  }
+  return [...rows.values()];
 }
 export function tagOptions(select, books) {
   const current = select.value;

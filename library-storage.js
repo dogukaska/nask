@@ -8,7 +8,7 @@ function database() {
     request.onerror = () => reject(request.error);
   }).catch(error => { opening = undefined; throw error; });
 }
-async function transaction(key, expected, next, legacy) {
+async function transaction(key, expected, next, legacy, backup) {
   const db = await database();
   return new Promise((resolve, reject) => {
     const tx = db.transaction('libraries', 'readwrite');
@@ -22,7 +22,18 @@ async function transaction(key, expected, next, legacy) {
         store.put(legacy, key);
       } else if (next !== undefined) {
         if (current !== expected) { result = false; return; }
-        if (next !== current) store.put(next, key);
+        if (next !== current) {
+          if(backup && current!==null){
+            const backupKey=key+backup.suffix;
+            const earlier=store.get(backupKey);
+            earlier.onsuccess=()=>{
+              let keep=false;
+              if(!backup.force&&earlier.result)try{keep=JSON.parse(earlier.result).date===backup.date;}catch{}
+              if(!keep)store.put(JSON.stringify({date:backup.date,raw:current}),backupKey);
+            };
+          }
+          store.put(next, key);
+        }
         result = true;
       } else result = current;
     };
@@ -39,4 +50,4 @@ export async function readStoredLibrary(key) {
   // Keep the old copy as a recovery source; never overwrite it.
   return transaction(key, undefined, undefined, legacy);
 }
-export const storeLibrary = (key, expected, next) => transaction(key, expected, next);
+export const storeLibrary = (key, expected, next, backup) => transaction(key, expected, next, undefined, backup);

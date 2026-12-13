@@ -1,5 +1,5 @@
 import {searchKey, ownedBook, readInventory, canonicalIsbn} from './inventory-model.js?v=20261217';
-import {finishDates, readingRuns, runPages} from './model.js?v=20261217';
+import {finishDates, readingRuns, runPages, readingPageEntries} from './model.js?v=20261218';
 
 export const workKey = book => book.title && book.author ? [searchKey(book.title),searchKey(book.author)].join('|') : '';
 const words = text => searchKey(text).split(' ').filter(Boolean);
@@ -17,8 +17,8 @@ function near(a,b) {
   }
   return edits+(i<a.length||j<b.length?1:0)<=1;
 }
-export function matchesSearch(text, query) {
-  const normalized=searchKey(text);
+export function matchesSearch(text, query, preNormalized=false) {
+  const normalized=preNormalized?text:searchKey(text);
   const tokens=words(query);
   const candidates=normalized.split(' ');
   return tokens.every(t=>normalized.includes(t)||candidates.some(w=>near(t,w)));
@@ -157,11 +157,7 @@ export function quoteArchive(books,query='') {
 export function dailyReading(books,year) {
   const days=new Map();
   for(const book of books) for(const run of readingRuns(book)) {
-    const dates=new Set([...(run.log||[]).map(x=>x.date),...finishDates({...run,sessions:[]})]);
-    for(const date of dates) if(date.startsWith(year+'-')) {
-      const pages=runPages(run,date);
-      if(pages>0)days.set(date,(days.get(date)||0)+pages);
-    }
+    for(const {date,pages} of readingPageEntries(run)) if(date.startsWith(year+'-')&&pages>0)days.set(date,(days.get(date)||0)+pages);
   }
   return days;
 }
