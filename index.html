@@ -13,8 +13,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="./style.css?v=20261216">
   <link rel="stylesheet" href="./shelf.css">
-  <link rel="stylesheet" href="./media.css?v=8">
-  <link rel="stylesheet" href="./inventory.css?v=22">
+  <link rel="stylesheet" href="./media.css?v=9">
+  <link rel="stylesheet" href="./inventory.css?v=23">
   <title>Nask · Okuma Rafı</title>
 <link rel="stylesheet" href="/footer-links.css?v=1">
 </head>
@@ -79,6 +79,11 @@
       </button></div>
     </section>
 
+    <div class="header-search-strip" id="book-header-search" hidden>
+      <input id="library-query" type="search" placeholder="Okuma listesinde ara" aria-label="Okuma listesinde ara" maxlength="160" autocomplete="off" hidden>
+      <input id="quotes-query" type="search" placeholder="Alıntı, kitap veya yazar ara" aria-label="Alıntılarda ara" maxlength="160" autocomplete="off" hidden>
+      <input id="owned-search" type="search" placeholder="Kütüphanede ara" aria-label="Kütüphanede ara" maxlength="160" autocomplete="off" hidden>
+    </div>
     <div id="shelf-view">
       <section class="shelf-section" aria-label="Okuduğum kitapların rafı">
         <div class="shelf-heading">
@@ -114,7 +119,6 @@
       </div>
       <div id="reading-books-panel">
       <div class="library-heading">
-        <label class="sr-only" for="library-query">Okuma listesinde ara</label><input id="library-query" type="search" placeholder="Okuma listesinde ara" maxlength="160">
         <p class="muted" id="books-status" role="status"></p>
         <details class="status-filter" id="status-filter">
           <summary class="icon-action" id="filter-trigger" aria-label="Okuma durumuna göre filtrele" title="Okuma durumuna göre filtrele">
@@ -127,18 +131,12 @@
       <p id="empty-books" class="muted"></p>
       </div>
       <div id="reading-quotes-panel" hidden>
-        <label class="owned-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span class="sr-only">Alıntılarda ara</span><input id="quotes-query" type="search" placeholder="Alıntı, kitap veya yazar ara" maxlength="160"></label>
         <div class="quote-toolbar"><p class="muted quote-count" id="quote-count" role="status"></p><button class="quiet" type="button" id="quote-favorites" aria-pressed="false">Favoriler</button><button class="quiet" type="button" id="quote-export-open">İndir</button></div>
         <div id="quote-results"></div>
       </div>
     </section>
     <section class="library" id="owned-view" aria-labelledby="main-title" hidden>
       <div class="owned-toolbar">
-        <label class="owned-search" id="owned-search-field">
-          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-          <span class="sr-only">Kitap veya yazar ara</span>
-          <input id="owned-search" type="search" placeholder="Kütüphanede ara" autocomplete="off">
-        </label>
         <div class="owned-toolbar-options">
           <label class="owned-shelf"><span class="sr-only">Raf</span><select id="owned-filter"></select></label>
           <button class="quiet icon-action owned-filter-trigger" aria-label="Filtrele" title="Filtrele" aria-describedby="owned-filter-count" type="button" id="owned-filters-open" aria-haspopup="dialog" aria-controls="owned-filters-dialog"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><span id="owned-filter-count" hidden></span></button>
@@ -199,7 +197,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.0</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.1</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -555,6 +553,6 @@
     </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261230"></script>
+  <script type="module" src="./app.js?v=20261231"></script>
 </body>
 </html>
