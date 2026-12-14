@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLibrary, readLibrary, saveBook, yearStats } from './model.js';
+import { blankLibrary, readLibrary, saveBook, startReadingSession, yearStats } from './model.js';
 
 const end = '2026-12-09';
 test('progress from a previous year is kept separate when a book is finished', () => {
@@ -41,4 +41,36 @@ test('edited books keep their shelf position only within the same year', () => {
   assert.equal(lib.books[0].shelfIndex, 2);
   lib = saveBook(lib, { ...lib.books[0], date: '2026-01-03' }, end);
   assert.equal(lib.books[0].shelfIndex, undefined);
+});
+
+test('only recorded pages count for abandoned books, counted once in the year they stop', () => {
+  let lib = saveBook(blankLibrary(), { title: 'Bırakılan', status: 'paused', pages: 400, current: '', date: end }, end);
+  assert.equal(yearStats(lib, 2026).paused, 1);
+  assert.equal(yearStats(lib, 2026).finished.length, 0);
+  assert.equal(yearStats(lib, 2026).pages, 0);
+  assert.equal(yearStats(lib, 2025).paused, 0);
+
+  lib = saveBook(lib, { ...lib.books[0], current: 70, date: end }, end);
+  lib = saveBook(lib, { ...lib.books[0], current: '', date: end }, end);
+  assert.equal(yearStats(lib, 2026).pages, 70);
+  assert.equal(yearStats(lib, 2026).paused, 1);
+  lib = startReadingSession(lib, lib.books[0].id);
+  assert.equal(yearStats(lib, 2026).paused, 1);
+  lib = saveBook(lib, { ...lib.books[0], status: 'paused', current: 30, date: end }, end);
+  assert.equal(yearStats(lib, 2026).paused, 1);
+  assert.equal(yearStats(lib, 2026).pages, 100);
+  assert.deepEqual(readLibrary(JSON.parse(JSON.stringify(lib))), lib);
+});
+
+test('correcting a completed book to abandoned with no page keeps only earlier recorded progress', () => {
+  let lib = saveBook(blankLibrary(), {
+    title: 'Yanlış tamamlanan kitap', status: 'reading', pages: 400, current: 37, date: '2025-12-31',
+  }, end);
+  lib = saveBook(lib, { ...lib.books[0], status: 'finished', date: end }, end);
+  assert.equal(yearStats(lib, 2026).pages, 363);
+  lib = saveBook(lib, { ...lib.books[0], status: 'paused', current: '', date: end }, end);
+  assert.equal(yearStats(lib, 2026).finished.length, 0);
+  assert.equal(yearStats(lib, 2026).paused, 1);
+  assert.equal(yearStats(lib, 2026).pages, 0);
+  assert.equal(yearStats(lib, 2025).pages, 37);
 });

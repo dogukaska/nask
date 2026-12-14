@@ -122,7 +122,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261235');
+    const { renderInsights } = await import('/insights.js?v=20261236');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);

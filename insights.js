@@ -1,5 +1,5 @@
 import {dailyReading} from './library-tools.js?v=20261218';
-import { finishDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261235';
+import { finishDates, pauseDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261236';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();
@@ -119,7 +119,7 @@ function renderYearReport(library,year,stats,daily) {
 }
 export function renderInsights(library) {
   const current=today().slice(0,4);
-  const years=[...new Set([current,...Object.keys(library.goals),...Object.keys(library.pageGoals ?? {}),...library.books.flatMap(b=>[...finishDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
+  const years=[...new Set([current,...Object.keys(library.goals),...Object.keys(library.pageGoals ?? {}),...library.books.flatMap(b=>[...finishDates(b),...pauseDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
   const select=$('stats-year'), previous=select.value;
   select.replaceChildren(...years.map(y=>new Option(y,y)));
   select.value=years.includes(previous)?previous:current;

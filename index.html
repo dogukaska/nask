@@ -100,7 +100,7 @@
       </section>
 
       <section class="summary" aria-label="Seçilen yılın okuma özeti">
-        <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong><span id="all-books"></span></div>
+        <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong><span id="all-books"></span><span id="paused-count" hidden></span></div>
         <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span><span id="missing-pages" hidden></span></div>
         <div class="metric goal">
           <span class="goal-heading">Yıllık hedefler</span>
@@ -213,7 +213,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.3</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.4</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -306,7 +306,7 @@
           <label class="field">Okuma durumu<select id="status"><option value="planned">Okuyacağım</option><option value="reading">Okuyorum</option><option value="finished">Okudum</option><option value="paused">Yarıda bıraktım</option></select></label>
           <label class="field" id="date-field"><span id="date-label">Okuma tarihi</span><input id="read-date" type="date"></label>
         </div>
-        <label class="field" id="current-field">Okuduğum sayfa<input id="current-page" type="number" inputmode="numeric" min="0" max="100000"></label>
+        <label class="field" id="current-field"><span id="current-label">Okuduğum sayfa</span><input id="current-page" type="number" inputmode="numeric" min="0" max="100000" aria-describedby="book-hint"></label>
         <label class="reading-check" id="read-twice-field" hidden><input id="read-twice" type="checkbox"> Birden fazla okudum</label>
         <label class="field" id="first-finish-field" hidden>Önceki bitirme tarihi (isteğe bağlı)<input id="first-finish" type="date"></label>
         <label class="field" id="earlier-finish-field" hidden>Daha eski bitirme tarihleri (her satıra YYYY-AA-GG)<textarea id="earlier-finish" rows="3" maxlength="11000"></textarea></label>
@@ -565,6 +565,6 @@
     </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261235"></script>
+  <script type="module" src="./app.js?v=20261236"></script>
 </body>
 </html>

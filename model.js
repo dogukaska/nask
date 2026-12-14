@@ -10,6 +10,8 @@ export const lastPage = book => book.log.reduce((sum, entry) => sum + entry.page
 const ownFinishDates = book => [...(book.earlierFinishedOn ?? []), book.firstFinishedOn, book.finishedOn].filter(Boolean);
 export const readingRuns = book => [...(book.sessions ?? []), book];
 export const finishDates = book => readingRuns(book).flatMap(ownFinishDates);
+export const pauseDates = book => readingRuns(book).filter(run => run.status === 'paused' && run.pausedOn)
+  .map(run => run.pausedOn);
 export const readingDates = book => readingRuns(book).flatMap(run => run.log.map(entry => entry.date));
 export const sessionCount = book => readingRuns(book).length;
 
@@ -124,10 +126,20 @@ export function saveBook(library, details, maxDate = today()) {
   if (!validDate(date) || date > maxDate) throw new Error('Bugün ya da geçmiş bir okuma tarihi seç.');
   const pages = details.pages === '' || details.pages == null ? null : count(details.pages);
   const finished = details.status === 'finished';
+  const paused = details.status === 'paused';
   const readTwice = finished && details.readTwice === true;
   const undated = readTwice && !details.date;
   const previousPage = original ? lastPage(original) : 0;
-  const current = undated ? previousPage : finished && pages ? pages : count(details.current || 0, true);
+  const pauseWithoutPage = paused && (details.current === '' || details.current == null);
+  const log = (original?.log ?? []).map(entry => ({ ...entry }));
+  // When correcting a finish, the edition total may have been added automatically.
+  // Keep any separate progress already logged before or on that date.
+  if (pauseWithoutPage && original?.finishedOn && original.pages) {
+    const completion = log.find(entry => entry.date === original.finishedOn);
+    if (completion) completion.pages -= original.completionPages ?? completion.pages;
+  }
+  const current = pauseWithoutPage ? log.reduce((sum, entry) => sum + entry.pages, 0)
+    : undated ? previousPage : finished && pages ? pages : count(details.current || 0, true);
   if (details.status === 'planned' && current) throw new Error('İlerleme kaydetmek için okuma durumunu değiştir.');
   const nextPage = details.status === 'planned' ? previousPage : current;
   if (readTwice && details.firstFinishedOn
@@ -138,7 +150,6 @@ export function saveBook(library, details, maxDate = today()) {
   if (readTwice && details.earlierFinishedOn?.some(value => !validDate(value) || value > (details.firstFinishedOn || date))) {
     throw new Error('Önceki bitirme tarihleri geçersiz.');
   }
-  const log = (original?.log ?? []).map(entry => ({ ...entry }));
   let completionPages = original?.completionPages ?? 0;
   if (original?.finishedOn && finished && !undated && date !== original.finishedOn && completionPages) {
     const completion = log.find(entry => entry.date === original.finishedOn);
@@ -152,7 +163,7 @@ export function saveBook(library, details, maxDate = today()) {
     throw new Error('Bitiş tarihi, son okuma kaydından önce olamaz.');
   }
   log.sort((a, b) => a.date.localeCompare(b.date));
-  let change = nextPage - (original ? lastPage(original) : 0);
+  let change = nextPage - log.reduce((sum, entry) => sum + entry.pages, 0);
   if (change > 0) {
     const prior = log.find(entry => entry.date === date);
     if (prior) prior.pages += change;
@@ -168,7 +179,7 @@ export function saveBook(library, details, maxDate = today()) {
   }
   const book = { ...details, id: original?.id ?? crypto.randomUUID(), pages,
     finishedOn: finished && !undated ? date : '', readTwice,
-    pausedOn: details.status === 'paused' ? date : '', completionPages, log: log.filter(entry => entry.pages) };
+    pausedOn: paused ? date : '', completionPages, log: log.filter(entry => entry.pages) };
   if (original?.finishedOn.slice(0, 4) !== book.finishedOn.slice(0, 4)) delete book.shelfIndex;
   return readLibrary({ ...library, books: [...library.books.filter(row => row.id !== book.id), book] });
 }
@@ -202,8 +213,11 @@ export function startReadingSession(library, id) {
 export function yearStats(library, year) {
   const prefix = String(year) + '-';
   const finished = library.books.filter(book => finishDates(book).some(date => date.startsWith(prefix)));
+  const completed = new Set(finished);
+  const paused = library.books.filter(book => !completed.has(book) && pauseDates(book).some(date => date.startsWith(prefix))).length;
   return {
     finished,
+    paused,
     pages: library.books.reduce((sum, book) => sum + readingRuns(book).reduce((total, run) => total + runPages(run, prefix), 0), 0),
     missingPages: finished.filter(book => readingRuns(book).some(run => !run.pages && ownFinishDates(run).some(date => date.startsWith(prefix)) && (!lastPage(run) || earlierReads(run).some(date => date.startsWith(prefix))))).length,
     goal: library.goals[year] ?? 0,

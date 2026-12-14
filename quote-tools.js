@@ -1,4 +1,4 @@
-import {readLibrary} from './model.js?v=20261235';
+import {readLibrary} from './model.js?v=20261236';
 import {matchesSearch, workKey} from './library-tools.js?v=20261218';
 import {searchKey} from './inventory-model.js?v=20261217';
 

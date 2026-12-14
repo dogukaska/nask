@@ -7,10 +7,10 @@ import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,
 import {matchesSearch} from './library-tools.js?v=20261218';
 import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261235';
+import { renderInsights, tagOptions } from './insights.js?v=20261236';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261212';
 import { setupInventory } from './inventory.js?v=20261225';
-import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261235';
+import { blankLibrary, finishDates, pauseDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261236';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { setupUserMenu } from './user-menu.js?v=20261211';
@@ -594,12 +594,14 @@ function render(animated) {
   const years = new Set([currentYear, year, ...Object.keys(library.goals), ...Object.keys(library.pageGoals ?? {})]);
   for (const book of library.books) {
     for (const date of finishDates(book)) years.add(date.slice(0, 4));
-    for (const date of readingDates(book)) years.add(date.slice(0, 4));
+    for (const date of [...pauseDates(book), ...readingDates(book)]) years.add(date.slice(0, 4));
   }
   $('year').replaceChildren(...[...years].sort().reverse().map(item => new Option(item, item)));
   $('year').value = year;
   const stats = yearStats(library, year);
   $('count').textContent = amount.format(stats.finished.length);
+  $('paused-count').hidden = !stats.paused;
+  $('paused-count').textContent = 'Yarıda bırakılan · ' + amount.format(stats.paused);
   $('all-books').textContent = 'Tüm yıllar · ' + amount.format(library.books.filter(book => book.status === 'finished' || finishDates(book).length).length);
   $('pages-read').textContent = stats.pages || !stats.missingPages ? amount.format(stats.pages) : '—';
   const allPages = library.books.reduce((sum, book) => sum + totalReadPages(book), 0);
@@ -718,12 +720,15 @@ function editorFields() {
   $('earlier-finish').disabled = !twice;
   $('current-field').hidden = status === 'planned' || automatic;
   $('current-page').disabled = $('current-field').hidden;
+  $('current-label').textContent = status === 'paused' ? 'Bıraktığın sayfa (isteğe bağlı)' : 'Okuduğum sayfa';
   $('date-field').hidden = status === 'planned';
   $('read-date').disabled = status === 'planned';
   $('date-label').textContent = twice ? 'Kayıtlı bitirme tarihi' : finished ? 'Bitiş tarihi'
     : status === 'paused' ? 'Yarıda bırakma tarihi' : 'İlerleme tarihi';
   $('book-hint').textContent = automatic ? 'Bittiğinde baskının toplam sayfası ilerlemene işlenir.'
-    : status === 'planned' ? (editing.id && lastPage(editing) ? 'Önceki okuma ilerlemen saklanır.' : '') : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
+    : status === 'planned' ? (editing.id && lastPage(editing) ? 'Önceki okuma ilerlemen saklanır.' : '')
+    : status === 'paused' ? 'Boş bırakırsan yeni sayfa eklenmez. Toplam sayfa, baskının uzunluğudur.'
+    : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
@@ -744,7 +749,7 @@ function openEditor(book = {}) {
   $('book-isbn').value = book.isbn || '';
   $('status').value = book.status || 'planned';
   $('book-pages').value = book.pages ?? '';
-  $('current-page').value = existing ? lastPage(existing) : '';
+  $('current-page').value = (existing && lastPage(existing)) || '';
   $('read-date').max = today();
   $('read-date').value = book.finishedOn || book.pausedOn || (book.readTwice ? '' : today());
   $('read-twice').checked = Boolean(book.readTwice);
@@ -803,7 +808,11 @@ $('manual').addEventListener('click', () => {
   try { isbn = canonicalIsbn(query); } catch {}
   openEditor(isbn ? { isbn } : { title: query });
 });
-$('status').addEventListener('change', editorFields);
+$('status').addEventListener('change', () => {
+  if ($('status').value === 'paused' && editing.finishedOn && editing.pages
+      && $('current-page').valueAsNumber === lastPage(editing)) $('current-page').value = '';
+  editorFields();
+});
 $('read-twice').addEventListener('change', editorFields);
 $('book-pages').addEventListener('input', editorFields);
 $('book-form').addEventListener('submit', async event => {
@@ -822,6 +831,7 @@ $('book-form').addEventListener('submit', async event => {
     const newSpine = book.finishedOn && !editing.finishedOn;
     if (!await readingCoverEditor.save(book.id, (customCover) => commit(customCover === undefined ? next : readLibrary({ ...next, books: next.books.map(row => row.id === book.id ? { ...row, customCover } : row) })))) return;
     if (newSpine) year = book.finishedOn.slice(0, 4);
+    else if (book.pausedOn && book.pausedOn !== editing.pausedOn) year = book.pausedOn.slice(0, 4);
     $('editor').close();
     render(newSpine ? book.id : '');
     $('add').focus({ preventScroll: true });
