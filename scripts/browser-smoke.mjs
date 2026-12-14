@@ -75,7 +75,12 @@ try {
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#count').textContent === '1');
+  await page.locator('#goal-open').click();
+  await page.locator('#page-goal-input').fill('150');
+  await page.locator('#goal-form button[type=submit]').click();
+  await page.waitForFunction(() => document.querySelector('#page-goal-value').textContent === '100 / 150');
   await addBook('Çevrimdışı kitap');
+  assert.equal(await page.locator('#page-goal-percent').textContent(), 'Hedefe ulaştın');
   assert.equal(await page.locator('#count').textContent(), '2');
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#count').textContent === '2');
@@ -117,7 +122,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261218');
+    const { renderInsights } = await import('/insights.js?v=20261235');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
@@ -315,10 +320,19 @@ try {
       const finder=page.locator(media?'#media-finder':'#finder');
       await finder.waitFor({state:'visible'});
       const sizes=await page.evaluate(()=>{
-        const read=sel=>{const e=document.querySelector(sel),s=getComputedStyle(e);return [s.width,s.height,s.fontSize,s.borderRadius,s.padding];};
+        const read=sel=>{const e=document.querySelector(sel),s=getComputedStyle(e);return [s.width,sel==='.page-tabs'?s.minHeight:s.height,s.fontSize,s.borderRadius,s.padding];};
         return ['.intro-actions .quiet','.intro-actions .primary','.page-tabs','dialog[open] .search-form input','dialog[open] .search-form button','dialog[open] .manual-action','dialog[open] .dialog-close'].map(read);
       });
       if(!media)reference=sizes;else assert.deepEqual(sizes,reference);
+      // Navigation labels may wrap to different row heights on different fonts.
+      assert.ok(await page.locator('.page-tabs').evaluate(nav => {
+        const bounds = nav.getBoundingClientRect();
+        return [...nav.querySelectorAll('button')].every(button => {
+          const box = button.getBoundingClientRect();
+          return box.left >= bounds.left && box.right <= bounds.right && box.height >= 44
+            && button.scrollWidth <= button.clientWidth + 1;
+        });
+      }));
       assert.ok(await finder.evaluate(d=>d.scrollWidth<=d.clientWidth));
       await finder.locator('.manual-action').click();
       const editor=page.locator(media?'#media-editor':'#editor');
