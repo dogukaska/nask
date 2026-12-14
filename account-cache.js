@@ -1,4 +1,4 @@
-import { readLibrary } from './model.js?v=20261218';
+import { readLibrary } from './model.js?v=20261235';
 
 const same = (left, right) => left === right || JSON.stringify(left) === JSON.stringify(right);
 
@@ -51,12 +51,13 @@ function restoreBooks(books, { added, previous, order }) {
 export function readAccountCache(data) {
   const library = readLibrary(data.library);
   if (Object.hasOwn(data, 'basePatch')) {
-    const { books, owned, goals, shelves } = data.basePatch;
+    const { books, owned, goals, pageGoals, shelves } = data.basePatch;
     const base = readLibrary({
       ...library,
       books: books ? restoreBooks(library.books, books) : library.books,
       owned: owned ? restoreBooks(library.owned, owned) : library.owned,
       goals: goals ?? library.goals,
+      pageGoals: pageGoals ?? library.pageGoals,
       shelves: shelves ?? library.shelves,
     });
     return { library, base };
@@ -72,8 +73,8 @@ export function writeAccountCache(library, base) {
     const patch = bookPatch(library[key], base[key]);
     if (patch) basePatch[key] = patch;
   }
-  for (const key of ['goals', 'shelves']) {
-    if (!same(library[key], base[key])) basePatch[key] = base[key];
+  for (const key of ['goals', 'pageGoals', 'shelves']) {
+    if (!same(library[key], base[key])) basePatch[key] = base[key] ?? {};
   }
   return JSON.stringify(Object.keys(basePatch).length ? { library, basePatch } : { library, baseChanges: {} });
 }

@@ -103,13 +103,19 @@ export function readLibrary(value) {
     }
     return parsed;
   });
-  const goals = Object.fromEntries(Object.entries(value.goals).map(([year, target]) => {
-    if (!/^\d{4}$/.test(year) || !Number.isSafeInteger(target) || target < 1 || target > 999) {
-      throw new Error('Yedekteki okuma hedefi geçersiz.');
-    }
+  const goals = readGoals(value.goals, 999);
+  const pageGoals = readGoals(value.pageGoals === undefined ? {} : value.pageGoals, 9_999_999);
+  return { version: 1, books, goals, ...readInventory(value),
+    ...(Object.keys(pageGoals).length ? { pageGoals } : {}) };
+}
+
+function readGoals(goals, limit) {
+  const invalid = () => new Error('Yedekteki okuma hedefi geçersiz.');
+  if (!goals || typeof goals !== 'object' || Array.isArray(goals)) throw invalid();
+  return Object.fromEntries(Object.entries(goals).map(([year, target]) => {
+    if (!/^\d{4}$/.test(year) || !Number.isSafeInteger(target) || target < 1 || target > limit) throw invalid();
     return [year, target];
   }));
-  return { version: 1, books, goals, ...readInventory(value) };
 }
 
 export function saveBook(library, details, maxDate = today()) {
@@ -201,5 +207,6 @@ export function yearStats(library, year) {
     pages: library.books.reduce((sum, book) => sum + readingRuns(book).reduce((total, run) => total + runPages(run, prefix), 0), 0),
     missingPages: finished.filter(book => readingRuns(book).some(run => !run.pages && ownFinishDates(run).some(date => date.startsWith(prefix)) && (!lastPage(run) || earlierReads(run).some(date => date.startsWith(prefix))))).length,
     goal: library.goals[year] ?? 0,
+    pageGoal: library.pageGoals?.[year] ?? 0,
   };
 }

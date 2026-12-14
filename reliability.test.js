@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261218';
+import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261235';
 import { ownedBook } from './inventory-model.js?v=20261217';
-import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261217';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';
+import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261235';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261235';
 import { readFileSync } from 'node:fs';
 
 const cover = 'data:image/jpeg;base64,/9j/4AAQ';
@@ -34,10 +34,25 @@ test('partitioned RPC read and compare-and-swap write, with legacy fallback only
   const signal = new AbortController().signal;
   const data = { revision: 'old', library: blankLibrary() };
   const calls = [];
-  const client = { rpc(name, args) { calls.push([name,args]); return { abortSignal: async () => ({ data: name === 'nask_read_library' ? data : true }) }; } };
+  const client = { rpc(name, args) {
+    calls.push([name,args]);
+    return { abortSignal: async () => {
+      if (name === 'nask_read_library_with_page_goals') return { error: { code: 'PGRST202' } };
+      return { data: name === 'nask_read_library' ? data : true };
+    } };
+  } };
   assert.deepEqual(await readCloudLibrary(client, 'user', signal), { row: data, partitioned: true });
   assert.equal(await writeCloudLibrary(client, 'user', data, 'new', data.library, true, signal), true);
-  assert.equal(calls[1][1].expected, 'old');
+  assert.equal(calls[2][1].expected, 'old');
+  const current = { ...data, library: { ...data.library, pageGoals: { 2026: 10_000 } } };
+  const latest = { rpc(name, args) {
+    calls.push([name, args]);
+    return { abortSignal: async () => ({ data: name === 'nask_read_library_with_page_goals' ? current : true }) };
+  } };
+  assert.deepEqual(await readCloudLibrary(latest, 'user', signal), { row: current, partitioned: true, pageGoalsSupported: true });
+  assert.equal(await writeCloudLibrary(latest, 'user', current, 'new', current.library, true, signal, true), true);
+  assert.equal(calls.at(-1)[0], 'nask_write_library_with_page_goals');
+  assert.equal(calls.at(-1)[1].snapshot.pageGoals[2026], 10_000);
   const fallback = { rpc: () => ({ abortSignal: async () => ({ error: { code: 'PGRST202' }}) }),
     from: () => ({ select: () => ({ eq: () => ({ abortSignal: () => ({ maybeSingle: async () => ({ data }) }) }) }) }) };
   assert.deepEqual(await readCloudLibrary(fallback, 'user', signal), { row: data, partitioned: false });
@@ -76,4 +91,24 @@ test('footer version matches package version', () => {
   const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
   const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('<strong id="app-version">v' + version + '</strong>'), 'Update footer version alongside package.json');
+});
+
+test('page targets survive backup and cache and merge independently of book targets', () => {
+  const old = { ...blankLibrary(), goals: { 2026: 30 } };
+  assert.deepEqual(readLibrary(old), old);
+  const next = saveBook({ ...old, pageGoals: { 2026: 10_000 } }, {
+    title: 'Kitap', status: 'reading', pages: 500, current: 150, date,
+  }, date);
+  assert.equal(yearStats(next, 2026).pages, 150);
+  assert.equal(yearStats(next, 2026).finished.length, 0);
+  assert.equal(yearStats(next, 2026).pageGoal, 10_000);
+  assert.deepEqual(readLibrary(JSON.parse(JSON.stringify(next))), next);
+  assert.deepEqual(readAccountCache(JSON.parse(writeAccountCache(next, old))), { library: next, base: old });
+  const merged = mergeLibraries(old, next, { ...old, goals: { 2026: 20 } });
+  assert.equal(merged.library.goals[2026], 20);
+  assert.equal(merged.library.pageGoals[2026], 10_000);
+  assert.deepEqual(merged.conflicts, []);
+  const cleared = readLibrary({ ...next, pageGoals: {} });
+  assert.deepEqual(mergeLibraries(next, cleared, next).library, cleared);
+  assert.throws(() => readLibrary({ ...old, pageGoals: { 2026: -1 } }), /geçersiz/);
 });

@@ -1,4 +1,4 @@
-import { blankLibrary, readLibrary } from './model.js?v=20261218';
+import { blankLibrary, readLibrary } from './model.js?v=20261235';
 
 const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -36,12 +36,18 @@ export function mergeLibraries(base, local, remote, decisions = new Map()) {
   const shelves = [...new Set([...remoteShelves, ...localShelves])].filter(name =>
     !baseShelves.has(name) || (localShelves.has(name) && remoteShelves.has(name)));
 
-  const goals = {};
-  for (const year of new Set([...Object.keys(remote.goals), ...Object.keys(local.goals)])) {
-    const goal = choose(local.goals[year], remote.goals[year], base.goals[year], year + ' okuma hedefi', ['goal', year]);
-    if (goal !== undefined) goals[year] = goal;
+  function mergeGoals(key, label) {
+    const here = local[key] ?? {}, there = remote[key] ?? {}, prior = base[key] ?? {};
+    const goals = {};
+    for (const year of new Set([...Object.keys(there), ...Object.keys(here)])) {
+      const target = choose(here[year], there[year], prior[year], year + ' ' + label, [key, year]);
+      if (target !== undefined) goals[year] = target;
+    }
+    return goals;
   }
-  return { library: readLibrary({ version: 1, books, goals, owned, shelves }), conflicts };
+  const goals = mergeGoals('goals', 'kitap hedefi');
+  const pageGoals = mergeGoals('pageGoals', 'sayfa hedefi');
+  return { library: readLibrary({ version: 1, books, goals, pageGoals, owned, shelves }), conflicts };
 }
 
 class SyncUnavailable extends Error {}
@@ -52,8 +58,17 @@ function checked(result) {
   return result.data;
 }
 
+const clientsWithoutPageGoals = new WeakSet();
+
 export async function readCloudLibrary(client, id, signal) {
   if (typeof client.rpc === 'function') {
+    if (!clientsWithoutPageGoals.has(client)) {
+      const withGoals = await client.rpc('nask_read_library_with_page_goals').abortSignal(signal);
+      if (!['PGRST202', '42883'].includes(withGoals.error?.code)) {
+        return { row: checked(withGoals), partitioned: true, pageGoalsSupported: true };
+      }
+      clientsWithoutPageGoals.add(client);
+    }
     const response = await client.rpc('nask_read_library').abortSignal(signal);
     if (!['PGRST202', '42883'].includes(response.error?.code)) {
       return { row: checked(response), partitioned: true };
@@ -64,9 +79,9 @@ export async function readCloudLibrary(client, id, signal) {
   return { row, partitioned: false };
 }
 
-export async function writeCloudLibrary(client, id, row, revision, library, partitioned, signal) {
+export async function writeCloudLibrary(client, id, row, revision, library, partitioned, signal, pageGoalsSupported = false) {
   if (partitioned) {
-    return checked(await client.rpc('nask_write_library', {
+    return checked(await client.rpc(pageGoalsSupported ? 'nask_write_library_with_page_goals' : 'nask_write_library', {
       expected: row?.revision ?? null, next_revision: revision, snapshot: library,
     }).abortSignal(signal));
   }
@@ -95,11 +110,17 @@ export function createSync({ read, store, ready, report, showConflicts }) {
     const timeout = setTimeout(() => current.abort(), 20_000);
     try {
       for (let attempt = 0; attempt < 4; attempt++) {
-        const { row, partitioned } = await readCloudLibrary(active.client, active.id, signal);
+        const { row, partitioned, pageGoalsSupported } = await readCloudLibrary(active.client, active.id, signal);
         signal.throwIfAborted();
         if (!ready()) { queued = true; return; }
         const snapshot = read();
-        const remote = row ? readLibrary(row.library) : snapshot.base;
+        const cloudView = library => {
+          if (pageGoalsSupported || !library.pageGoals) return library;
+          const { pageGoals, ...withoutPageGoals } = library;
+          return withoutPageGoals;
+        };
+        const remote = row ? readLibrary(pageGoalsSupported ? row.library
+          : { ...row.library, pageGoals: snapshot.base.pageGoals }) : snapshot.base;
         const merged = mergeLibraries(snapshot.base, snapshot.library, remote, decisions);
         conflicts = merged.conflicts;
         showConflicts(conflicts);
@@ -109,22 +130,27 @@ export function createSync({ read, store, ready, report, showConflicts }) {
         }
         if (!await store(snapshot, merged.library, remote)) continue;
         signal.throwIfAborted();
-        if (row ? same(merged.library, remote) : same(merged.library, blankLibrary())) {
+        const cloudLibrary = cloudView(merged.library);
+        const synced = () => report(!pageGoalsSupported && (merged.library.pageGoals || remote.pageGoals)
+          ? 'Sayfa hedefleri bu cihazda saklanıyor.' : 'Kayıtlar hesabınla eşitlendi.');
+        if (same(cloudLibrary, cloudView(row ? remote : blankLibrary()))) {
           decisions.clear();
-          report('Kayıtlar hesabınla eşitlendi.');
+          synced();
           return;
         }
 
         const revision = crypto.randomUUID();
-        if (!await writeCloudLibrary(active.client, active.id, row, revision, merged.library, partitioned, signal)) continue;
+        if (!await writeCloudLibrary(active.client, active.id, row, revision, cloudLibrary, partitioned, signal, pageGoalsSupported)) continue;
         signal.throwIfAborted();
 
         const latest = read();
-        if (!same(latest.base, remote) || !await store(latest, latest.library, merged.library)) continue;
+        const syncedBase = pageGoalsSupported ? merged.library
+          : readLibrary({ ...cloudLibrary, pageGoals: remote.pageGoals });
+        if (!same(latest.base, remote) || !await store(latest, latest.library, syncedBase)) continue;
         signal.throwIfAborted();
         if (!same(latest.library, merged.library)) { queued = true; return; }
         decisions.clear();
-        report('Kayıtlar hesabınla eşitlendi.');
+        synced();
         return;
       }
       report('Diğer cihazda kayıt değişti. Eşitleme yeniden denenecek.');

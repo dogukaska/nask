@@ -1,5 +1,5 @@
 // Cache only public Nask assets, never account responses or private data.
-const CACHE = 'nask-shell-v31';
+const CACHE = 'nask-shell-v32';
 const ASSETS = [
   "./",
   "./media.html",
@@ -13,11 +13,11 @@ const ASSETS = [
   "./media-insights.js?v=3",
   "./media-insights-model.js?v=2",
   "./story-card.js?v=2",
-  "./account-cache.js?v=20261217",
+  "./account-cache.js?v=20261235",
   "./account.js?v=20261211",
-  "./app.js?v=20261232",
+  "./app.js?v=20261235",
   "./book-details.js?v=20261211",
-  "./insights.js?v=20261218",
+  "./insights.js?v=20261235",
   "./catalog.js?v=20261217",
   "./device-cover.js?v=20261211",
   "./icon.svg?v=4",
@@ -38,14 +38,14 @@ const ASSETS = [
   "./quote-tools.js?v=20261219",
   "./workspace-tools.js?v=20261221",
   "./manifest.webmanifest?v=4",
-  "./model.js?v=20261218",
+  "./model.js?v=20261235",
   "./owned-csv.js?v=20261223",
   "./reading-csv.js?v=20261223",
   "./scanner.js?v=20261211",
   "./shelf.css",
   "./shelf.js?v=20261211",
-  "./style.css?v=20261216",
-  "./sync.js?v=20261217",
+  "./style.css?v=20261235",
+  "./sync.js?v=20261235",
   "./user-menu.js?v=20261211",
   "./vendor/ean13.js?v=20261211"
 ];

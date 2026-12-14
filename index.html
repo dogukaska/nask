@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Nask">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="stylesheet" href="./style.css?v=20261216">
+  <link rel="stylesheet" href="./style.css?v=20261235">
   <link rel="stylesheet" href="./shelf.css">
   <link rel="stylesheet" href="./media.css?v=10">
   <link rel="stylesheet" href="./inventory.css?v=24">
@@ -103,14 +103,25 @@
         <div class="metric"><span>Bitirilen kitap</span><strong id="count">0</strong><span id="all-books"></span></div>
         <div class="metric"><span>Okunan sayfa</span><strong id="pages-read">0</strong><span id="all-pages"></span><span id="missing-pages" hidden></span></div>
         <div class="metric goal">
-          <div><span>Yıllık hedef</span><strong id="goal-value">—</strong></div>
-          <button class="quiet icon-action" type="button" id="goal-open" aria-label="Yıllık hedefi düzenle" title="Yıllık hedefi düzenle">
+          <span class="goal-heading">Yıllık hedefler</span>
+          <button class="quiet icon-action" type="button" id="goal-open" aria-label="Yıllık hedefleri düzenle" title="Yıllık hedefleri düzenle">
             <svg class="icon" aria-hidden="true"><use href="#i-pencil"/></svg>
           </button>
-          <div class="goal-meter" id="goal-meter" hidden>
-            <progress class="sr-only" id="goal-progress" aria-label="Yıllık kitap hedefi"></progress>
-            <span class="goal-track" aria-hidden="true"><span class="goal-fill"></span></span>
-            <span class="goal-percent" id="goal-percent" aria-hidden="true"></span>
+          <div class="goal-row">
+            <span>Kitap hedefi</span><strong id="goal-value">—</strong>
+            <div class="goal-meter" id="goal-meter" hidden>
+              <progress class="sr-only" id="goal-progress" aria-label="Yıllık kitap hedefi"></progress>
+              <span class="goal-track" aria-hidden="true"><span class="goal-fill"></span></span>
+              <span class="goal-percent" id="goal-percent"></span>
+            </div>
+          </div>
+          <div class="goal-row">
+            <span>Sayfa hedefi</span><strong id="page-goal-value">—</strong>
+            <div class="goal-meter" id="page-goal-meter" hidden>
+              <progress class="sr-only" id="page-goal-progress" aria-label="Yıllık sayfa hedefi"></progress>
+              <span class="goal-track" aria-hidden="true"><span class="goal-fill"></span></span>
+              <span class="goal-percent" id="page-goal-percent"></span>
+            </div>
           </div>
         </div>
       </section>
@@ -161,10 +172,11 @@
       </div>
       <div id="stats-reading-panel">
         <div class="stats-heading"><h2>Okuma özeti</h2><label class="stats-select"><span class="sr-only">Okuma yılı</span><select id="stats-year"></select></label></div>
-        <div class="stats-metrics" aria-label="Yıllık okuma özeti">
+        <div class="stats-metrics reading-metrics" aria-label="Yıllık okuma özeti">
           <div><span>Kitap</span><strong id="stats-book-count">0</strong></div>
           <div><span>Okunan sayfa</span><strong id="stats-page-count">0</strong></div>
-          <div><span>Hedef</span><strong id="stats-goal">—</strong></div>
+          <div><span>Kitap hedefi</span><strong id="stats-goal">—</strong></div>
+          <div><span>Sayfa hedefi</span><strong id="stats-page-goal">—</strong></div>
         </div>
         <p id="stats-reading-summary" class="stats-note muted"></p>
         <section class="stats-card">
@@ -201,7 +213,7 @@
       </div>
     </section>
   </main>
-  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.2</strong></nav></footer>
+  <footer class="wrap"><nav class="dc-footer-links" aria-label="Uygulama bağlantıları"><a href="https://github.com/dogukaska/nask">GitHub</a><span aria-hidden="true">·</span><a href="https://dogukaska.github.io/">Dijital Çakı</a><span aria-hidden="true">·</span><a href="https://instagram.com/dogukaska">dogukaska</a><span aria-hidden="true">·</span><strong id="app-version">v1.14.3</strong></nav></footer>
   <nav class="page-tabs" aria-label="Kitaplık bölümleri">
     <button type="button" aria-controls="shelf-view" aria-pressed="true">
       <svg class="icon" aria-hidden="true"><use href="#i-shelf"/></svg>Rafım
@@ -498,13 +510,16 @@
     </form>
   </dialog>
   <dialog class="compact-dialog" id="goal-dialog" aria-labelledby="goal-title">
-    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="goal-title">Yıllık hedef</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
+    <div class="dialog-heading"><h2 tabindex="-1" autofocus id="goal-title">Yıllık hedefler</h2><button class="quiet icon-action dialog-close" type="button" data-close aria-label="Kapat">×</button></div>
     <form class="dialog-form" id="goal-form">
       <div class="dialog-body">
-        <label class="field">Bu yıl kaç kitap okuyacaksın?<input id="goal-input" type="number" min="1" max="999" inputmode="numeric" required></label>
+        <div class="fields">
+          <label class="field">Kitap hedefi<input id="goal-input" type="number" min="1" max="999" step="1" inputmode="numeric" placeholder="30"></label>
+          <label class="field">Sayfa hedefi<input id="page-goal-input" type="number" min="1" max="9999999" step="1" inputmode="numeric" placeholder="10000"></label>
+        </div>
+        <p class="muted">Hedef koymak istemediğin alanı boş bırakabilirsin.</p>
       </div>
       <div class="actions dialog-actions">
-        <button type="button" class="quiet" id="goal-clear" hidden>Hedefi kaldır</button>
         <button type="submit" class="primary">Kaydet</button>
       </div>
     </form>
@@ -550,6 +565,6 @@
     </div>
   </dialog>
   <p id="notice" role="status" hidden></p>
-  <script type="module" src="./app.js?v=20261232"></script>
+  <script type="module" src="./app.js?v=20261235"></script>
 </body>
 </html>

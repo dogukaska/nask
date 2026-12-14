@@ -7,17 +7,17 @@ import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,
 import {matchesSearch} from './library-tools.js?v=20261218';
 import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261218';
+import { renderInsights, tagOptions } from './insights.js?v=20261235';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261212';
 import { setupInventory } from './inventory.js?v=20261225';
-import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261218';
+import { blankLibrary, finishDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261235';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { setupUserMenu } from './user-menu.js?v=20261211';
 import { setupAccount } from './account.js?v=20261211';
-import { createSync } from './sync.js?v=20261217';
+import { createSync } from './sync.js?v=20261235';
 import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261223';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261217';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261235';
 
 import { bindDeviceCoverEditor, readDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
 import { bindShelf } from './shelf.js?v=20261211';
@@ -572,12 +572,26 @@ function renderBookInsights(){
  details.ontoggle=()=>{if(details.open)void load();};if(details.open)void load();
 }
 $('stats-year').addEventListener('change',()=>renderBookInsights());
+function renderGoal(id, current, target) {
+  $(id + '-value').textContent = target ? amount.format(current) + ' / ' + amount.format(target) : '—';
+  const meter = $(id + '-progress');
+  const complete = Boolean(target && current >= target);
+  meter.max = target || 1;
+  meter.value = Math.min(current, target);
+  const fraction = meter.value / meter.max;
+  const row = $(id + '-meter');
+  row.hidden = !target;
+  row.style.setProperty('--goal-fill', fraction * 100 + '%');
+  row.toggleAttribute('data-complete', complete);
+  $(id + '-percent').textContent = complete ? 'Hedefe ulaştın' : percent.format(fraction);
+}
+
 function render(animated) {
   if (!$('shelf-view').hidden) renderGlobalSearch();
   if (animated) pendingSpine = animated;
   const arriving = $('shelf-view').hidden ? undefined : pendingSpine;
   if (arriving) pendingSpine = undefined;
-  const years = new Set([currentYear, year, ...Object.keys(library.goals)]);
+  const years = new Set([currentYear, year, ...Object.keys(library.goals), ...Object.keys(library.pageGoals ?? {})]);
   for (const book of library.books) {
     for (const date of finishDates(book)) years.add(date.slice(0, 4));
     for (const date of readingDates(book)) years.add(date.slice(0, 4));
@@ -593,16 +607,8 @@ function render(animated) {
     ? amount.format(allPages) : '—');
   $('missing-pages').hidden = !stats.missingPages;
   $('missing-pages').textContent = amount.format(stats.missingPages) + ' kitabın sayfa bilgisi eksik';
-  $('goal-value').textContent = stats.goal ? amount.format(stats.finished.length) + ' / ' + amount.format(stats.goal) : '—';
-  const meter = $('goal-progress');
-  meter.max = stats.goal || 1;
-  meter.value = Math.min(stats.finished.length, stats.goal);
-  const goalMeter = $('goal-meter');
-  const fraction = meter.value / meter.max;
-  goalMeter.hidden = !stats.goal;
-  goalMeter.style.setProperty('--goal-fill', fraction * 100 + '%');
-  goalMeter.toggleAttribute('data-complete', fraction === 1);
-  $('goal-percent').textContent = percent.format(fraction);
+  renderGoal('goal', stats.finished.length, stats.goal);
+  renderGoal('page-goal', stats.pages, stats.pageGoal);
   const dateInYear = book => finishDates(book).find(date => date.startsWith(year + '-'));
   const finished = stats.finished.sort((a, b) => (a.shelfIndex ?? Infinity) - (b.shelfIndex ?? Infinity)
     || dateInYear(a).localeCompare(dateInYear(b)));
@@ -919,24 +925,34 @@ function positionFilter() {
 filterPanel.addEventListener('toggle', positionFilter);
 window.addEventListener('resize', positionFilter);
 $('goal-open').addEventListener('click', () => {
-  $('goal-title').textContent = year + ' okuma hedefi';
+  $('goal-title').textContent = year + ' okuma hedefleri';
   $('goal-input').value = library.goals[year] ?? '';
-  $('goal-clear').hidden = !library.goals[year];
+  $('page-goal-input').value = library.pageGoals?.[year] ?? '';
   $('goal-dialog').showModal();
 });
-async function updateGoal(target) {
+$('goal-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = event.submitter ?? $('goal-form').querySelector('[type="submit"]');
+  if (submit.disabled) return;
+  submit.disabled = true;
   try {
     const goals = { ...library.goals };
-    if (target) goals[year] = target;
-    else delete goals[year];
-    await commit(readLibrary({ ...library, goals }));
+    const pageGoals = { ...library.pageGoals };
+    for (const [targets, input] of [[goals, 'goal-input'], [pageGoals, 'page-goal-input']]) {
+      if ($(input).value) targets[year] = $(input).valueAsNumber;
+      else delete targets[year];
+    }
+    await commit(readLibrary({ ...library, goals, pageGoals }));
     $('goal-dialog').close();
     render();
-    notice('Okuma hedefi güncellendi.');
-  } catch (error) { $('goal-dialog').close(); notice(error.message); }
-}
-$('goal-form').addEventListener('submit', event => { event.preventDefault(); updateGoal(Number($('goal-input').value)); });
-$('goal-clear').addEventListener('click', () => updateGoal(0));
+    notice('Okuma hedefleri güncellendi.');
+  } catch (error) {
+    $('goal-dialog').close();
+    notice(error.message);
+  } finally {
+    submit.disabled = false;
+  }
+});
 $('book-refresh').onclick=()=>{closeUserMenu();void refreshSync();};
 $('reload-page').addEventListener('click', () => location.reload());
 async function downloadCheckpoint(suffix){

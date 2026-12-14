@@ -1,4 +1,4 @@
-import {finishDates,readingRuns,readingPageEntries} from './model.js?v=20261218';
+import {finishDates,readingRuns,readingPageEntries} from './model.js?v=20261235';
 import {viewingEvents,summarizeViewings} from './media-insights-model.js?v=2';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1});
 export function readingAnnual(books){
@@ -61,7 +61,7 @@ export async function loadCulture(target,kind,scope,current,year,isCurrent){
   if(raw){
    const parsed=JSON.parse(raw);
    if(kind==='book'){const {readMedia}=await import('./media-model.js?v=4');other=readMedia(parsed.archive);}
-   else {const {readLibrary}=await import('./model.js?v=20261218');other=readLibrary(parsed.library??parsed);}
+   else {const {readLibrary}=await import('./model.js?v=20261235');other=readLibrary(parsed.library??parsed);}
   }
  }catch{/* Missing or invalid local cache is reported as unavailable. */}
  if(isCurrent())renderCulture(target,kind==='book'?current:other,kind==='book'?other:current,year);

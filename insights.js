@@ -1,5 +1,5 @@
 import {dailyReading} from './library-tools.js?v=20261218';
-import { finishDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261218';
+import { finishDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261235';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();
@@ -110,7 +110,7 @@ function renderYearReport(library,year,stats,daily) {
   const top=distribution(stats.finished,'author').find(x=>x.label!=='Belirtilmemiş');
   const longest=stats.finished.filter(b=>b.pages).sort((a,b)=>b.pages-a.pages)[0];
   const rereads=library.books.reduce((n,b)=>n+finishDates(b).filter(x=>x.startsWith(year+'-')).length,0);
-  const report=[['Bitirilen kitap',fmt.format(stats.finished.length)],['Okuma bitirişi',fmt.format(rereads)],['Okunan sayfa',fmt.format(stats.pages)],['Kayıtlı okuma günü',fmt.format(daily.size)],['Hedef',stats.goal?fmt.format(stats.finished.length)+' / '+fmt.format(stats.goal):'Belirlenmedi'],['En çok okunan yazar',top?top.label+' · '+fmt.format(top.value):'—'],['En uzun kitap',longest?longest.title+' · '+fmt.format(longest.pages)+' sayfa':'—']];
+  const report=[['Bitirilen kitap',fmt.format(stats.finished.length)],['Okuma bitirişi',fmt.format(rereads)],['Okunan sayfa',fmt.format(stats.pages)],['Kayıtlı okuma günü',fmt.format(daily.size)],['Kitap hedefi',stats.goal?fmt.format(stats.finished.length)+' / '+fmt.format(stats.goal):'Belirlenmedi'],['Sayfa hedefi',stats.pageGoal?fmt.format(stats.pages)+' / '+fmt.format(stats.pageGoal):'Belirlenmedi'],['En çok okunan yazar',top?top.label+' · '+fmt.format(top.value):'—'],['En uzun kitap',longest?longest.title+' · '+fmt.format(longest.pages)+' sayfa':'—']];
   const target=$('year-report');target.replaceChildren(...report.map(([label,value])=>{const row=document.createElement('div');const name=document.createElement('span');name.textContent=label;const text=document.createElement('strong');text.textContent=value;row.append(name,text);return row;}));
   $('download-year-report').onclick=()=>{
     const text='NASK · '+year+' okuma özeti\n\n'+report.map(([label,value])=>label+': '+value).join('\n')+(stats.missingPages?'\nEksik sayfa bilgisi: '+stats.missingPages:'');
@@ -119,7 +119,7 @@ function renderYearReport(library,year,stats,daily) {
 }
 export function renderInsights(library) {
   const current=today().slice(0,4);
-  const years=[...new Set([current,...library.books.flatMap(b=>[...finishDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
+  const years=[...new Set([current,...Object.keys(library.goals),...Object.keys(library.pageGoals ?? {}),...library.books.flatMap(b=>[...finishDates(b),...readingDates(b)].map(d=>d.slice(0,4)))])].sort().reverse();
   const select=$('stats-year'), previous=select.value;
   select.replaceChildren(...years.map(y=>new Option(y,y)));
   select.value=years.includes(previous)?previous:current;
@@ -130,6 +130,7 @@ export function renderInsights(library) {
   $('stats-book-count').textContent=fmt.format(stats.finished.length);
   $('stats-page-count').textContent=fmt.format(stats.pages);
   $('stats-goal').textContent=stats.goal ? fmt.format(stats.finished.length)+'/'+fmt.format(stats.goal) : '—';
+  $('stats-page-goal').textContent=stats.pageGoal ? fmt.format(stats.pages)+'/'+fmt.format(stats.pageGoal) : '—';
   $('stats-reading-summary').textContent=stats.missingPages ? fmt.format(stats.missingPages)+' kitabın sayfa bilgisi eksik. ' : 'Grafikte yeniden okumalar da sayılır.';
   $('stats-owned-count').textContent=fmt.format(library.owned.length);
   $('stats-owned-pages').textContent=fmt.format(library.owned.reduce((s,b)=>s+(b.pages||0),0));
