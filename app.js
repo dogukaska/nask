@@ -1,23 +1,23 @@
 import {bindHeaderSearch} from './header-search.js?v=2';
-import {readingAnnual,renderAnnual,loadCulture} from './annual-insights.js?v=1';
+import {readingAnnual,renderAnnual,loadCulture} from './annual-insights.js?v=2';
 import {cachedSearch,renderWindow,debounce} from './performance.js?v=1';
 import {bindRating} from './rating.js?v=1';
 import {openStory} from './story-card.js?v=2';
-import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261221';
-import {matchesSearch} from './library-tools.js?v=20261218';
-import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261219';
+import {unifiedSearch,quickProgress,authorBooks,seriesTags,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261222';
+import {matchesSearch} from './library-tools.js?v=20261219';
+import {quoteEntries, quoteBookOptions, quoteSelectionForOwned, writeQuote, removeQuote} from './quote-tools.js?v=20261220';
 import { classificationText, formatQuotes, parseQuotes } from './book-details.js?v=20261211';
-import { renderInsights, tagOptions } from './insights.js?v=20261236';
+import { renderInsights, tagOptions } from './insights.js?v=20261237';
 import { readStoredLibrary, storeLibrary } from './library-storage.js?v=20261212';
-import { setupInventory } from './inventory.js?v=20261225';
-import { blankLibrary, finishDates, pauseDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261236';
+import { setupInventory } from './inventory.js?v=20261226';
+import { blankLibrary, finishDates, pauseDates, readingDates, readingRuns, startReadingSession, lastPage, readLibrary, saveBook, states, today, totalReadPages, yearStats } from './model.js?v=20261237';
 import { canonicalIsbn, localBookMatches, safeCover, searchKey } from './inventory-model.js?v=20261217';
 import { findReadingCovers, searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { setupUserMenu } from './user-menu.js?v=20261211';
 import { setupAccount } from './account.js?v=20261211';
-import { createSync } from './sync.js?v=20261235';
-import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261223';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261235';
+import { createSync } from './sync.js?v=20261236';
+import { importReadingBooks, readReadingCsv } from './reading-csv.js?v=20261224';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261236';
 
 import { bindDeviceCoverEditor, readDeviceCover, legacyDeviceCovers } from './device-cover.js?v=20261211';
 import { bindShelf } from './shelf.js?v=20261211';
@@ -73,7 +73,8 @@ const sync = createSync({
   async store(snapshot, next, remote) {
     if (snapshot.key !== storageKey || snapshot.raw !== storageRaw) return false;
     const changed = JSON.stringify(next) !== JSON.stringify(library);
-    if (!await writeLibrary(next, remote)) return false;
+    // Keep the object bound to the annual summary on a base-only sync.
+    if (!await writeLibrary(changed ? next : library, remote)) return false;
     if (changed) render();
     return true;
   },
@@ -730,6 +731,9 @@ function editorFields() {
     : status === 'paused' ? 'Boş bırakırsan yeni sayfa eklenmez. Toplam sayfa, baskının uzunluğudur.'
     : 'Ulaştığın sayfayı gir. Yıllık toplam yalnızca yeni okunan sayfalarla artar.';
 }
+let autoClearedPage=false, initialReadDate='', dateEdited=false;
+$('read-date').addEventListener('input',()=>{dateEdited=true;});
+$('current-page').addEventListener('input',()=>{autoClearedPage=false;});
 function openEditor(book = {}) {
   const existing = book.id ? book : null;
   const match = !existing && library.books.find(row => (book.key && row.key === book.key)
@@ -751,7 +755,10 @@ function openEditor(book = {}) {
   $('book-pages').value = book.pages ?? '';
   $('current-page').value = (existing && lastPage(existing)) || '';
   $('read-date').max = today();
-  $('read-date').value = book.finishedOn || book.pausedOn || (book.readTwice ? '' : today());
+  initialReadDate = book.finishedOn || book.pausedOn || (book.readTwice ? '' : today());
+  $('read-date').value = initialReadDate;
+  dateEdited=false;
+  autoClearedPage=false;
   $('read-twice').checked = Boolean(book.readTwice);
   $('first-finish').max = today();
   $('first-finish').value = book.firstFinishedOn || '';
@@ -809,8 +816,18 @@ $('manual').addEventListener('click', () => {
   openEditor(isbn ? { isbn } : { title: query });
 });
 $('status').addEventListener('change', () => {
-  if ($('status').value === 'paused' && editing.finishedOn && editing.pages
-      && $('current-page').valueAsNumber === lastPage(editing)) $('current-page').value = '';
+  const status=$('status').value;
+  if (!dateEdited && editing.pausedOn) {
+    $('read-date').value = status === 'paused' ? initialReadDate : today();
+  }
+  if (status === 'paused' && editing.finishedOn && editing.pages
+      && $('current-page').valueAsNumber === lastPage(editing)) {
+    $('current-page').value = '';
+    autoClearedPage = true;
+  } else if (status !== 'paused' && autoClearedPage) {
+    $('current-page').value = lastPage(editing);
+    autoClearedPage = false;
+  }
   editorFields();
 });
 $('read-twice').addEventListener('change', editorFields);

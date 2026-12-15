@@ -195,7 +195,8 @@ export function withPageCount(book, pages) {
   return { ...book, pages, log, completionPages: (book.completionPages ?? 0) + remaining };
 }
 
-const earlierReads = book => ownFinishDates(book).slice(0, -1).filter(date => date < book.finishedOn);
+// Distinct completions may share a date; only the last one is in the page log.
+const earlierReads = book => book.finishedOn ? ownFinishDates(book).slice(0, -1) : [];
 export const runPages = (run, prefix = '') => run.log.reduce((sum, entry) => sum + (entry.date.startsWith(prefix) ? entry.pages : 0), 0)
   + earlierReads(run).filter(date => date.startsWith(prefix)).length * (run.pages ?? 0);
 export function readingPageEntries(run){return [...run.log,...earlierReads(run).map(date=>({date,pages:run.pages??0}))];}

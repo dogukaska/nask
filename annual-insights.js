@@ -1,11 +1,15 @@
-import {finishDates,readingRuns,readingPageEntries} from './model.js?v=20261236';
+import {finishDates,pauseDates,readingRuns,readingPageEntries} from './model.js?v=20261237';
 import {viewingEvents,summarizeViewings} from './media-insights-model.js?v=2';
 const fmt=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1});
 export function readingAnnual(books){
  const years=new Map();
- const get=y=>{if(!years.has(y))years.set(y,{year:y,books:new Map(),completions:0,pages:0,months:Array.from({length:12},()=>({completed:0,pages:0}))});return years.get(y);};
+ const get=y=>{if(!years.has(y))years.set(y,{year:y,books:new Map(),paused:0,completions:0,pages:0,months:Array.from({length:12},()=>({completed:0,pages:0}))});return years.get(y);};
  for(const b of books){
   for(const d of finishDates(b)){const r=get(d.slice(0,4));r.books.set(b.id,b);r.completions++;r.months[Number(d.slice(5,7))-1].completed++;}
+  for(const y of new Set(pauseDates(b).map(d=>d.slice(0,4)))){
+   const r=get(y);
+   if(!r.books.has(b.id))r.paused++;
+  }
   for(const run of readingRuns(b))for(const e of readingPageEntries(run)){const r=get(e.date.slice(0,4));r.pages+=e.pages;r.months[Number(e.date.slice(5,7))-1].pages+=e.pages;}
  }
  return [...years.values()].sort((a,b)=>b.year.localeCompare(a.year));
@@ -34,7 +38,7 @@ function rows(target,entries){
 const score=(r,max)=>fmt.format(r.average)+'/'+max+' · '+r.count+' puan · '+Object.entries(r.ratings).sort((a,b)=>Number(a[0])-Number(b[0])).map(([p,n])=>p+': '+n).join(' · ');
 export function renderAnnual(target,annual,year,kind){
  const isBook=kind==='book',max=isBook?5:10,records=r=>isBook?[...r.books.values()]:r.items;
- rows(target.querySelector('[data-year-comparison]'),annual.map(r=>[r.year,isBook?fmt.format(r.completions)+' bitiriş · '+fmt.format(r.pages)+' sayfa':fmt.format(r.filmViewings)+' film izlemesi · '+fmt.format(r.episodes)+' bölüm · '+fmt.format(r.completions)+' dizi bitirişi · '+fmt.format(r.minutes)+' dk']));
+ rows(target.querySelector('[data-year-comparison]'),annual.map(r=>[r.year,isBook?fmt.format(r.completions)+' bitiriş · '+fmt.format(r.pages)+' sayfa'+(r.paused?' · '+fmt.format(r.paused)+' yarıda bırakılan':''):fmt.format(r.filmViewings)+' film izlemesi · '+fmt.format(r.episodes)+' bölüm · '+fmt.format(r.completions)+' dizi bitirişi · '+fmt.format(r.minutes)+' dk']));
  rows(target.querySelector('[data-year-rating]'),annual.flatMap(r=>ratingGroups(records(r),()=>[r.year],max).map(g=>[r.year,score(g,max)])));
  const selected=annual.find(r=>r.year===year),previous=annual.find(r=>Number(r.year)===Number(year)-1),items=selected?records(selected):[];
  const metric=(r,i)=>{const m=r?.months[i];if(!m)return '—';return isBook?fmt.format(m.completed)+' bitiriş / '+fmt.format(m.pages)+' sf.':fmt.format(m.filmViewings)+' film / '+fmt.format(m.episodes)+' bölüm / '+fmt.format(m.minutes)+' dk';};
@@ -60,8 +64,8 @@ export async function loadCulture(target,kind,scope,current,year,isCurrent){
   const raw=await readStoredLibrary(otherKey);
   if(raw){
    const parsed=JSON.parse(raw);
-   if(kind==='book'){const {readMedia}=await import('./media-model.js?v=4');other=readMedia(parsed.archive);}
-   else {const {readLibrary}=await import('./model.js?v=20261236');other=readLibrary(parsed.library??parsed);}
+   if(kind==='book'){const {readMedia}=await import('./media-model.js?v=5');other=readMedia(parsed.archive);}
+   else {const {readLibrary}=await import('./model.js?v=20261237');other=readLibrary(parsed.library??parsed);}
   }
  }catch{/* Missing or invalid local cache is reported as unavailable. */}
  if(isCurrent())renderCulture(target,kind==='book'?current:other,kind==='book'?other:current,year);

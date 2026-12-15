@@ -37,3 +37,14 @@ test('strict media import rejects invalid and duplicate viewing histories',async
  assert.throws(()=>readMediaBackup({version:1,items:[{...item,viewings:[{id:'v',date:'invalid'}]}]}));
  assert.throws(()=>readMediaBackup({version:1,items:[{...item,viewings:[...item.viewings,...item.viewings]}]}));
 });
+
+test('annual totals include pauses without pages and multiple dated finishes on the same day',()=>{
+ let lib=saveBook(blankLibrary(),{title:'Yarım',status:'paused',pages:300,date:'2025-02-01'},'2026-06-10');
+ lib=saveBook(lib,{title:'Öykü',status:'finished',pages:25,readTwice:true,firstFinishedOn:'2026-01-01',date:'2026-01-01'},'2026-06-10');
+ const [latest,previous]=readingAnnual(lib.books);
+ assert.equal(latest.completions,2);
+ assert.equal(latest.months[0].pages,50);
+ assert.equal(previous.year,'2025');
+ assert.equal(previous.paused,1);
+ assert.equal(previous.pages,0);
+});

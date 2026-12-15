@@ -1,5 +1,5 @@
-import {readLibrary} from './model.js?v=20261236';
-import {matchesSearch, workKey} from './library-tools.js?v=20261218';
+import {readLibrary} from './model.js?v=20261237';
+import {matchesSearch, workKey} from './library-tools.js?v=20261219';
 import {searchKey} from './inventory-model.js?v=20261217';
 
 export function quoteEntries(library, query='') {

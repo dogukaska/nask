@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261236';
+import { blankLibrary, readLibrary, saveBook, totalReadPages, yearStats, finishDates } from './model.js?v=20261237';
 import { ownedBook } from './inventory-model.js?v=20261217';
-import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261235';
-import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261235';
+import { mergeLibraries, readCloudLibrary, writeCloudLibrary } from './sync.js?v=20261236';
+import { readAccountCache, writeAccountCache } from './account-cache.js?v=20261236';
 import { readFileSync } from 'node:fs';
 
 const cover = 'data:image/jpeg;base64,/9j/4AAQ';
@@ -89,8 +89,10 @@ test('moving a completion date moves only the pages recorded by the finish actio
 
 test('footer version matches package version', () => {
   const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
-  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('<strong id="app-version">v' + version + '</strong>'), 'Update footer version alongside package.json');
+  for (const page of ['index.html','media.html']) {
+    const html = readFileSync(new URL('./'+page, import.meta.url), 'utf8');
+    assert.ok(html.includes('<strong id="app-version">v' + version + '</strong>'), 'Update footer version in '+page);
+  }
 });
 
 test('page targets survive backup and cache and merge independently of book targets', () => {

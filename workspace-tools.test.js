@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blankLibrary,readLibrary,today,lastPage} from './model.js?v=20261236';
-import {unifiedSearch,quickProgress,authorBooks,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261221';
+import {blankLibrary,readLibrary,today,lastPage} from './model.js?v=20261237';
+import {unifiedSearch,quickProgress,authorBooks,seriesBooks,timeline,quoteKey,exportQuotes,initialLetter} from './workspace-tools.js?v=20261222';
 const fixture=()=>readLibrary({...blankLibrary(),books:[{id:'r',title:'İstanbul',author:'Yazar',pages:100,status:'reading',log:[{date:'2025-01-01',pages:12}],tags:['Seri: Öyküler'],quotes:[{text:'Önemli söz',page:12}]}],owned:[{id:'o',title:'Öykü 2',author:'Yazar',tags:['Seri: Öyküler'],shelf:'Raf',pages:200}]});
 test('unified search covers title, author, quote and inventory',()=>{
  const f=fixture();assert.deepEqual(unifiedSearch(f,' '),[]);

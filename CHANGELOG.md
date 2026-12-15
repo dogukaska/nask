@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## v1.14.5
+
+- Film ve dizi arşivinde sekmeler arası eşitleme, eksik bulut kaydı ve sıralama düzeltmeleri.
+- Yedek önizlemesinde mükerrer kayıtlar, bölüm ilerlemesi ve izleme tarihi doğrulaması düzeltildi.
+- CSV içe aktarımında bitirme ve yarıda bırakma geçmişi korunuyor. Yıllık özet, takvim ve aynı gün tekrar okumalarında hesaplamalar düzeltildi.
+- İki bölümdeki sürüm bilgileri eşitlendi.
+
 ## v1.14.2
 
 - Arama ve ekleme, liste satırları, özetler, düzenleme, ayrıntılar ve yedek pencerelerinde ortak arayüz.

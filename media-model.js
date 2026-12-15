@@ -29,7 +29,28 @@ export function readMediaBackup(raw){
  return result;
 }
 export const emptyMedia=()=>({version:1,items:[]});
-export function sameTitle(a,b){return a.kind===b.kind&&(['tmdb','imdb','tvmaze'].some(k=>a.sourceIds?.[k]&&a.sourceIds[k]===b.sourceIds?.[k])||(!Object.values(a.sourceIds??{}).some(Boolean)&&!Object.values(b.sourceIds??{}).some(Boolean)&&a.title.toLocaleLowerCase('tr')===b.title.toLocaleLowerCase('tr')&&a.year===b.year));}
+function matchKeys(item) {
+ const keys=['tmdb','imdb','tvmaze'].filter(k=>item.sourceIds?.[k])
+   .map(k=>JSON.stringify([item.kind,k,item.sourceIds[k]]));
+ return keys.length?keys:[JSON.stringify([item.kind,'title',item.title.toLocaleLowerCase('tr'),item.year])];
+}
+export function sameTitle(a,b){
+ const right=matchKeys(b);
+ return matchKeys(a).some(k=>right.includes(k));
+}
+// Plan against normalized records, including accepted rows from this same file.
+export function planMediaImport(archive,incoming){
+ const ids=new Set(archive.items.map(i=>i.id)), keys=new Set(archive.items.flatMap(matchKeys));
+ const additions=[];
+ for(const item of incoming.items){
+  const candidates=matchKeys(item);
+  if(ids.has(item.id)||candidates.some(k=>keys.has(k)))continue;
+  ids.add(item.id);
+  for(const key of candidates)keys.add(key);
+  additions.push(item);
+ }
+ return {archive:{...archive,items:[...additions,...archive.items]},added:additions.length,skipped:incoming.items.length-additions.length};
+}
 export function saveMedia(archive,item){const normalized=normalizeMedia(item);if(archive.items.some(x=>x.id!==normalized.id&&sameTitle(x,normalized)))throw Error('Bu yapım zaten arşivinde.');return {...archive,items:[normalized,...archive.items.filter(x=>x.id!==normalized.id)]};}
 export function toggleEpisode(item,season,number,checked,when=day()){
  const old=item.watched.find(e=>e.season===season&&e.number===number);
@@ -49,6 +70,7 @@ export function mergeEpisodes(item,incoming,season){
 }
 // Prevent a form opened before a concurrent sync from overwriting newer data.
 export function saveMediaEdit(archive,item,original){
+ if(item.viewings?.some(v=>!validViewingDate(v?.date)))throw Error('Geçerli bir izleme tarihi seç.');
  const current=archive.items.find(x=>x.id===item.id);
  if(JSON.stringify(current)!==JSON.stringify(original))throw Error('Kayıt başka bir cihazda değişti. Düzenleyiciyi yeniden aç.');
  return saveMedia(archive,item);
@@ -59,7 +81,23 @@ export function changeViewingDate(item,id,when){
  return normalizeMedia({...item,viewings:item.viewings.map(v=>v.id===id?{...v,date:when}:v)});
 }
 export function progress(item){const total=item.episodeCount||item.episodes.filter(e=>e.season>0).length;const count=item.watched.filter(e=>e.season>0).length;const watched=new Set(item.watched.map(w=>w.season+':'+w.number));const next=item.episodes.find(e=>e.season>0&&!watched.has(e.season+':'+e.number));return {count,total,next};}
-export function mergeMedia(base,local,remote){const maps=[base,local,remote].map(a=>new Map(a.items.map(x=>[x.id,x])));const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const items=[],conflicts=[];for(const id of new Set(maps.flatMap(m=>[...m.keys()]))){const [b,l,r]=maps.map(m=>m.get(id));let chosen;if(equal(l,r)||equal(r,b))chosen=l;else if(equal(l,b))chosen=r;else{conflicts.push((l??r)?.title??id);chosen=l;}if(chosen)items.push(chosen);}return {archive:{version:1,items},conflicts};}
+export function mergeMedia(base,local,remote){
+ // A missing row is not an explicit deletion. Only an actual archive can remove records.
+ remote ??= base;
+ const maps=[base,local,remote].map(a=>new Map(a.items.map(x=>[x.id,x])));
+ const equal=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+ const items=[],conflicts=[];
+ const order=equal(remote,base)?[maps[1],maps[2]]:[maps[2],maps[1]];
+ for(const id of new Set(order.flatMap(m=>[...m.keys()]))){
+  const [b,l,r]=maps.map(m=>m.get(id));
+  let chosen;
+  if(equal(l,r)||equal(r,b))chosen=l;
+  else if(equal(l,b))chosen=r;
+  else{conflicts.push((l??r)?.title??id);chosen=l;}
+  if(chosen)items.push(chosen);
+ }
+ return {archive:{version:1,items},conflicts};
+}
 export function mediaStats(items,year){
 const completed=items.filter(i=>i.viewings.some(v=>v.date.startsWith(year)));const films=completed.filter(i=>i.kind==='movie'),series=completed.filter(i=>i.kind==='tv');let filmMinutes=0,seriesMinutes=0,filmViewings=0;
 for(const i of items){if(i.kind==='movie'){const n=i.viewings.filter(v=>v.date.startsWith(year)).length;filmViewings+=n;filmMinutes+=i.runtime*n;}else {const episodes=new Map(i.episodes.map(e=>[e.season+':'+e.number,e.runtime]));for(const w of i.watched)if(w.date.startsWith(year))seriesMinutes+=episodes.get(w.season+':'+w.number)||0;}}

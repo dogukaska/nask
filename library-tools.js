@@ -1,5 +1,5 @@
 import {searchKey, ownedBook, readInventory, canonicalIsbn} from './inventory-model.js?v=20261217';
-import {finishDates, readingRuns, runPages, readingPageEntries} from './model.js?v=20261236';
+import {finishDates, readingRuns, runPages, readingPageEntries} from './model.js?v=20261237';
 
 export const workKey = book => book.title && book.author ? [searchKey(book.title),searchKey(book.author)].join('|') : '';
 const words = text => searchKey(text).split(' ').filter(Boolean);
