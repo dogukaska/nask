@@ -43,6 +43,12 @@ try {
   });
   await page.locator('#shelf [data-book-id]').click();
   await page.locator('#editor').waitFor({ state: 'visible' });
+  // A temporary status change must not silently clear all previously read pages.
+  await page.locator('#status').selectOption('paused');
+  assert.equal(await page.locator('#current-page').inputValue(),'');
+  await page.locator('#status').selectOption('reading');
+  assert.equal(await page.locator('#current-page').inputValue(),'100');
+  await page.locator('#status').selectOption('finished');
   await page.locator('#book-form [data-cover-file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
   await page.waitForFunction(() => document.querySelector('#book-form [data-cover-status]').textContent !== '' && !document.querySelector('#book-form button[type=submit]').disabled);
   assert.match(await page.locator('#book-form [data-cover-status]').textContent(), /hazır/);
@@ -122,7 +128,7 @@ try {
   assert.match(await page.locator('#stats-collection-rank').textContent(), /Henüz kayıt yok/);
   // Exercise all groups, true percentage shares and filtering with an isolated synthetic collection.
   await page.evaluate(async () => {
-    const { renderInsights } = await import('/insights.js?v=20261236');
+    const { renderInsights } = await import('/insights.js?v=20261237');
     renderInsights({books:[], goals:{}, shelves:[], owned:Array.from({length:9},(_,i)=>({title:'Kitap '+i, shelf:'Raf '+i, author:'Aynı Yazar', pages:100}))});
   });
   assert.equal(await page.locator('#stats-collection-rank [role=listitem]').count(),9);
@@ -240,6 +246,7 @@ try {
   await page.getByRole('spinbutton',{name:'Bölüm numarası'}).fill('1');
   await page.getByRole('button',{name:'İzledim',exact:true}).click();
   await page.waitForFunction(() => document.querySelector('.media-episode input')?.checked);
+  assert.match(await page.locator('#media-detail-body').textContent(), /Bölümler · 1\/1/);
   await page.getByRole('button',{name:'Diziyi bitirdim'}).click();
   await page.waitForFunction(() => document.querySelector('#media-detail-body').textContent.includes('Bitirildi'));
   await page.getByRole('button',{name:'Hikâye görseli'}).click();
@@ -278,6 +285,35 @@ try {
   assert.match(await page.locator('#media-distribution').textContent(), /9,5\/10/);
   await page.locator('#media-stats-period').selectOption('yearly');
   assert.equal(await page.locator('#media-chart button').count(),1);
+  // Independent tabs share an offline guest archive. Neither tab may clobber an open edit.
+  await page.locator('[data-panel=tv]').click();
+  const sibling=await context.newPage();
+  sibling.on('pageerror',error=>errors.push(error.message));
+  await sibling.goto(origin+'/media.html');
+  await sibling.waitForFunction(()=>document.querySelector('#media-sync').textContent.includes('Bu cihazda'));
+  await sibling.locator('[data-panel=tv]').click();
+  async function editSeries(tab,title){
+    await tab.getByRole('button',{name:'Ayrıntılar · '+title,exact:true}).click();
+    await tab.locator('#media-detail-actions').getByRole('button',{name:'Düzenle',exact:true}).click();
+  }
+  async function renameSeries(tab,title){
+    await tab.locator('#media-title').fill(title);
+    await tab.locator('#media-form button[type=submit]').click();
+  }
+  await editSeries(sibling,'Test dizisi');
+  await renameSeries(sibling,'Yeni başlık');
+  await page.waitForFunction(()=>document.querySelector('#media-list').textContent.includes('Yeni başlık'));
+  await editSeries(page,'Yeni başlık');
+  await editSeries(sibling,'Yeni başlık');
+  await renameSeries(sibling,'Son başlık');
+  await sibling.locator('#media-editor').waitFor({state:'hidden'});
+  assert.equal(await page.locator('#media-title').inputValue(),'Yeni başlık');
+  await renameSeries(page,'Eski kopya');
+  await page.waitForFunction(()=>document.querySelector('#media-editor-error').textContent.includes('başka bir sekmede'));
+  await page.locator('#media-editor [data-close]').click();
+  await page.waitForFunction(()=>document.querySelector('#media-list').textContent.includes('Son başlık'));
+  await sibling.close();
+
   await page.locator('a.media-switch').click();
   await page.waitForSelector('#main-title');
   assert.deepEqual(await readSaved(), booksBeforeMedia);

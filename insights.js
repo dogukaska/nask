@@ -1,5 +1,5 @@
-import {dailyReading} from './library-tools.js?v=20261218';
-import { finishDates, pauseDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261236';
+import {dailyReading} from './library-tools.js?v=20261219';
+import { finishDates, pauseDates, readingDates, runPages, readingRuns, readingPageEntries, yearStats, today } from './model.js?v=20261237';
 const fmt = new Intl.NumberFormat('tr');
 export function distribution(books, key) {
   const counts = new Map();
@@ -89,14 +89,16 @@ function timelineChart(target, items, metric) {
 }
 function renderCalendar(library,year) {
   const daily=dailyReading(library.books,year), target=$('reading-calendar'), detail=$('calendar-detail');
-  const start=new Date(Date.UTC(Number(year),0,1)), end=new Date(Date.UTC(Number(year)+1,0,1));
+  const start=new Date(year+'-01-01T00:00:00Z'), end=new Date(start);
+  end.setUTCFullYear(start.getUTCFullYear()+1);
+  const dayLabel=new Intl.DateTimeFormat('tr',{dateStyle:'medium',timeZone:'UTC'});
   const weekday=(start.getUTCDay()+6)%7;
   const max=Math.max(1,...daily.values()), fragment=document.createDocumentFragment();
   for(let i=0;i<weekday;i++){const space=document.createElement('span');space.setAttribute('aria-hidden','true');fragment.append(space);}
   for(let d=new Date(start);d<end;d.setUTCDate(d.getUTCDate()+1)){
     const date=d.toISOString().slice(0,10), count=daily.get(date)||0;
     const button=document.createElement('button');button.type='button';button.className='calendar-day';
-    const label=new Intl.DateTimeFormat('tr',{dateStyle:'medium',timeZone:'UTC'}).format(d)+' · '+fmt.format(count)+' sayfa';
+    const label=dayLabel.format(d)+' · '+fmt.format(count)+' sayfa';
     button.title=label;button.setAttribute('aria-label',label);
     button.dataset.level=count?String(Math.max(1,Math.ceil(count/max*4))):'0';
     button.onclick=button.onfocus=()=>{detail.textContent=label;};
@@ -110,7 +112,7 @@ function renderYearReport(library,year,stats,daily) {
   const top=distribution(stats.finished,'author').find(x=>x.label!=='Belirtilmemiş');
   const longest=stats.finished.filter(b=>b.pages).sort((a,b)=>b.pages-a.pages)[0];
   const rereads=library.books.reduce((n,b)=>n+finishDates(b).filter(x=>x.startsWith(year+'-')).length,0);
-  const report=[['Bitirilen kitap',fmt.format(stats.finished.length)],['Okuma bitirişi',fmt.format(rereads)],['Okunan sayfa',fmt.format(stats.pages)],['Kayıtlı okuma günü',fmt.format(daily.size)],['Kitap hedefi',stats.goal?fmt.format(stats.finished.length)+' / '+fmt.format(stats.goal):'Belirlenmedi'],['Sayfa hedefi',stats.pageGoal?fmt.format(stats.pages)+' / '+fmt.format(stats.pageGoal):'Belirlenmedi'],['En çok okunan yazar',top?top.label+' · '+fmt.format(top.value):'—'],['En uzun kitap',longest?longest.title+' · '+fmt.format(longest.pages)+' sayfa':'—']];
+  const report=[['Bitirilen kitap',fmt.format(stats.finished.length)],...(stats.paused?[['Yarıda bırakılan',fmt.format(stats.paused)]]:[]),['Okuma bitirişi',fmt.format(rereads)],['Okunan sayfa',fmt.format(stats.pages)],['Kayıtlı okuma günü',fmt.format(daily.size)],['Kitap hedefi',stats.goal?fmt.format(stats.finished.length)+' / '+fmt.format(stats.goal):'Belirlenmedi'],['Sayfa hedefi',stats.pageGoal?fmt.format(stats.pages)+' / '+fmt.format(stats.pageGoal):'Belirlenmedi'],['En çok okunan yazar',top?top.label+' · '+fmt.format(top.value):'—'],['En uzun kitap',longest?longest.title+' · '+fmt.format(longest.pages)+' sayfa':'—']];
   const target=$('year-report');target.replaceChildren(...report.map(([label,value])=>{const row=document.createElement('div');const name=document.createElement('span');name.textContent=label;const text=document.createElement('strong');text.textContent=value;row.append(name,text);return row;}));
   $('download-year-report').onclick=()=>{
     const text='NASK · '+year+' okuma özeti\n\n'+report.map(([label,value])=>label+': '+value).join('\n')+(stats.missingPages?'\nEksik sayfa bilgisi: '+stats.missingPages:'');

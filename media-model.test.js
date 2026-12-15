@@ -31,3 +31,38 @@ test('clearing a viewing date does not silently delete the viewing entry',async(
  assert.throws(()=>changeViewingDate(first,'v',''),/Geçerli/);
  assert.equal(changeViewingDate(first,'v','2026-01-01').viewings[0].date,'2026-01-01');
 });
+
+test('a missing cloud row is not an explicit delete; real deletions still propagate',()=>{
+ const base=saveMedia(emptyMedia(),item);
+ assert.deepEqual(mergeMedia(base,base,null),{archive:base,conflicts:[]});
+ assert.deepEqual(mergeMedia(base,base,emptyMedia()).archive,emptyMedia());
+ const local=saveMedia(base,{...item,rating:9});
+ assert.deepEqual(mergeMedia(base,local,null),{archive:local,conflicts:[]});
+ assert.deepEqual(mergeMedia(base,local,emptyMedia()).conflicts,[item.title]);
+});
+test('sync retains the order of new and edited titles on each side',()=>{
+ const base=saveMedia(emptyMedia(),item);
+ const local=saveMedia(base,{id:'two',kind:'movie',title:'Yeni film'});
+ assert.deepEqual(mergeMedia(base,local,base).archive,local);
+ assert.deepEqual(mergeMedia(base,base,local).archive,local);
+ const reordered=saveMedia(local,{...item,rating:7});
+ assert.deepEqual(mergeMedia(local,reordered,local).archive,reordered);
+});
+test('media import preview deduplicates the file and never replaces existing reviews',async()=>{
+ const {planMediaImport,readMediaBackup}=await import('./media-model.js');
+ const base=saveMedia(emptyMedia(),{...item,review:'Önceki'});
+ const movie={id:'m',title:'Film',kind:'movie',year:2000};
+ const other={id:'n',title:'Başka',kind:'tv',sourceIds:{tmdb:123,imdb:'tt999'}};
+ const incoming=readMediaBackup({version:1,items:[{...item,id:'new'},movie,{...movie,id:'m2',title:'film'},
+   {...movie,id:'m3',year:2001},other,{...other,id:'n2',sourceIds:{imdb:'tt999'}}]});
+ const plan=planMediaImport(base,incoming);
+ assert.equal(plan.added,3);assert.equal(plan.skipped,3);
+ assert.deepEqual(plan.archive.items.map(i=>i.id),['m','m3','n','one']);
+ assert.equal(plan.archive.items.at(-1).review,'Önceki');
+ assert.equal(base.items.length,1);
+ assert.equal(planMediaImport(plan.archive,incoming).added,0);
+});
+test('the editor refuses invalid dates rather than silently discarding history',async()=>{
+ const {saveMediaEdit}=await import('./media-model.js');
+ assert.throws(()=>saveMediaEdit(emptyMedia(),{...item,viewings:[{id:'e',date:'10000-12-01'}]}),/Geçerli/);
+});

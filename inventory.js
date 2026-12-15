@@ -1,8 +1,8 @@
 import {debounce} from './performance.js?v=1';
-import {initialLetter} from './workspace-tools.js?v=20261221';
-import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261218';
+import {initialLetter} from './workspace-tools.js?v=20261222';
+import {matchesSearch, readingIndex, smartMatch, sortCollection, duplicateGroups, duplicateMergePreview, resolveDuplicateGroup, bulkEdit, suggestedMetadata, fillMetadata} from './library-tools.js?v=20261219';
 import { classificationText } from './book-details.js?v=20261211';
-import { tagOptions } from './insights.js?v=20261236';
+import { tagOptions } from './insights.js?v=20261237';
 import { canonicalIsbn, changeShelf, importOwned, localBookMatches, searchKey, ownedBook, ownedIdentity, readInventory, safeCover } from './inventory-model.js?v=20261217';
 import { searchBookCatalogs, searchEditions } from './catalog.js?v=20261217';
 import { bindOwnedCsv } from './owned-csv.js?v=20261223';

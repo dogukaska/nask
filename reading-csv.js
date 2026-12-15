@@ -1,5 +1,5 @@
 import { canonicalIsbn, safeCover } from './inventory-model.js?v=20261217';
-import { readLibrary, today, validDate, withPageCount } from './model.js?v=20261236';
+import { readLibrary, today, validDate, withPageCount } from './model.js?v=20261237';
 import { readCsvRecords } from './owned-csv.js?v=20261223';
 
 const idColumn = '1000Kitap v1 Book Id';
@@ -70,16 +70,25 @@ export function readReadingCsv(source, maxDate = today()) {
     }
     const dated = events.filter(({ date }) => validDate(date) && date > '1970-01-01' && date <= maxDate);
     const finishes = dated.filter(event => event.status === 1).map(event => event.date).sort();
-    const pausedOn = dated.filter(event => event.status === 3).map(event => event.date).sort().at(-1);
+    const pauses = [...new Set(dated.filter(event => event.status === 3).map(event => event.date))].sort();
+    const pausedOn = pauses.at(-1);
     const finishedOn = finishes.at(-1) ?? '';
     const readTwice = rereads.has(id) || relevant.filter(([status]) => status === 1).length >= 2;
     if (!finishedOn && !pausedOn && !readTwice) continue;
-    const finished = readTwice || Boolean(finishedOn && (!pausedOn || finishedOn >= pausedOn));
+    const finished = !pausedOn || Boolean(finishedOn && finishedOn >= pausedOn);
+    const sessions = pauses.slice(0, finished ? pauses.length : -1).map(date => ({
+      status: 'paused', pausedOn: date, finishedOn: '', pages: null, log: [],
+    }));
+    // A later abandoned reread must not erase earlier completions or their page totals.
+    const history = {status:'finished', finishedOn, readTwice,
+      firstFinishedOn: finishes.at(-2) || '', earlierFinishedOn: finishes.slice(0, -2)};
+    if (!finished && finishedOn) sessions.push(withPageCount({...history, pages:null, log:[]}, pages));
+    sessions.sort((a,b)=>(a.pausedOn||a.finishedOn).localeCompare(b.pausedOn||b.finishedOn));
     const book = { id: '1000kitap-' + id, title, author, isbn, pages: null, log: [],
       cover: suppliedCover || (isbn ? 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg?default=false' : ''),
       suppliedCover: Boolean(suppliedCover),
-      status: finished ? 'finished' : 'paused', finishedOn: finished ? finishedOn : '',
-      readTwice, firstFinishedOn: finishes.length > 1 ? finishes.at(-2) : '', earlierFinishedOn: finishes.slice(0, -2), pausedOn };
+      ...(finished ? history : {status:'paused', pausedOn, finishedOn:''}),
+      ...(sessions.length ? {sessions} : {}) };
     books.push(withPageCount(book, pages));
   }
   return { books, errors };

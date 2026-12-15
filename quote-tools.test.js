@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {blankLibrary,readLibrary} from './model.js?v=20261236';
-import {quoteEntries,quoteBookOptions,quoteSelectionForOwned,writeQuote,removeQuote} from './quote-tools.js?v=20261219';
+import {blankLibrary,readLibrary} from './model.js?v=20261237';
+import {quoteEntries,quoteBookOptions,quoteSelectionForOwned,writeQuote,removeQuote} from './quote-tools.js?v=20261220';
 const fixture=()=>readLibrary({...blankLibrary(),books:[
   {id:'a',title:'Deneme',author:'Yazar',status:'planned',log:[]},
   {id:'b',title:'İstanbul',author:'Yılmaz',status:'reading',pages:300,log:[{date:'2025-01-01',pages:12}],quotes:[{text:'Merhaba',page:12},{text:'Merhaba',page:12}]}

@@ -108,3 +108,22 @@ test('CSV page counts repair both old imports and new imports without counting p
     assert.deepEqual(next.books[1].log, []);
   }
 });
+
+test('a later abandoned reread preserves earlier finishes; earlier pauses survive a later finish',()=>{
+ const source=csv([
+  row(41,'İlk','',[event(1,'2024-05-01'),event(3,'2025-02-10')]),
+  row(42,'İkinci','',[event(3,'2023-05-02'),event(1,'2024-11-12')]),
+  row(43,'Üçüncü','',[event(1,'2022-01-09'),event(1,'2024-01-09'),event(3,'2025-01-09')]),
+ ]).split('\r\n').map((line,i)=>line+(i?',"120"':',"Pages"')).join('\r\n');
+ const {books,errors}=readReadingCsv(source,'2026-01-01');
+ assert.deepEqual(errors,[]);
+ const {next}=importReadingBooks(blankLibrary(),books);
+ assert.deepEqual(next.books.map(b=>b.status),['paused','finished','paused']);
+ assert.equal(yearStats(next,2023).paused,1);
+ assert.equal(yearStats(next,2024).finished.length,3);
+ assert.equal(yearStats(next,2024).pages,360);
+ assert.equal(yearStats(next,2022).pages,120);
+ assert.equal(yearStats(next,2025).paused,2);
+ assert.equal(yearStats(next,2025).pages,0);
+ assert.deepEqual(importReadingBooks(next,books).next,next);
+});
